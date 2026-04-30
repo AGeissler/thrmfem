@@ -3,43 +3,42 @@ requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.package-data]
-'felupe.view' = ['logo.png']
+'thrmfem.view' = ['logo.png']
 
 [tool.isort]
 profile = "black"
 
 [project]
-name = "felupe"
+name = "thrmfem"
 description = "Finite Element Analysis"
 readme = "README.md"
 authors = [
-  {name = "Andreas Dutzler", email = "a.dutzler@gmail.com"},
+  {name = "Achim Geissler", email = "achim.geissler@acatalepsy.ch"},
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 keywords = [
-  "computational-mechanics",
   "fea",
   "fem",
   "finite-elements",
   "finite-elements-analysis",
   "finite-elements-methods",
-  "hyperelasticity",
   "partial-differential-equations",
   "pde",
   "python", 
   "scientific-computing",
-  "solid-mechanics-codes",
+  "heat transfer",
+  "heat flow",
+  "thermal domain",
 ]
 classifiers = [
-  "Development Status :: 5 - Production/Stable",
+  "Development Status :: 1 - Development",
   "Programming Language :: Python",
   "Intended Audience :: Science/Research",
   "Operating System :: OS Independent",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
@@ -67,7 +66,6 @@ docs = [
 ]
 autodiff = ["tensortrax", "jax"]
 examples = [
-    "contique",
     "imageio",
     "pypardiso",
     "torch",
@@ -80,14 +78,12 @@ parallel = ["einsumt"]
 progress = ["tqdm"]
 plot = ["matplotlib"]
 view = ["pyvista[jupyter]"]
-all = ["felupe[autodiff,io,parallel,plot,progress,view]"]
+all = ["thrmfem[autodiff,io,parallel,plot,progress,view]"]
 
 [tool.setuptools.dynamic]
-version = {attr = "felupe.__about__.__version__"}
+version = {attr = "thrmfem.__about__.__version__"}
 
 [project.urls]
-Homepage = "https://felupe.readthedocs.io/en/latest"
-Documentation = "https://felupe.readthedocs.io/en/latest"
-Repository = "https://github.com/adtzlr/felupe"
-Issues = "https://github.com/adtzlr/felupe/issues"
-Changelog = "https://github.com/adtzlr/felupe/blob/main/CHANGELOG.md"
+Homepage = "https://thrmfem.readthedocs.io/en/latest"
+Documentation = "https://thrmfem.readthedocs.io/en/latest"
+Repository = "https://github.com/AGeissler/thrmfem"

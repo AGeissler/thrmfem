@@ -33,15 +33,15 @@ os.environ["PYVISTA_BUILDING_GALLERY"] = "true"
 # if os.environ.get("READTHEDOCS") or os.environ.get("CI"):
 #     pyvista.start_xvfb()
 
-# FElupe: turn off logging
-os.environ["FELUPE_VERBOSE"] = "false"
+# thrmFEM: turn off logging
+os.environ["THRMFEM_VERBOSE"] = "false"
 
 # -- Project information -----------------------------------------------------
 
-project = "FElupe"
+project = "thrmFEM"
 year = datetime.date.today().year
-copyright = f"2021-{year}, Andreas Dutzler"
-author = "Andreas Dutzler"
+copyright = f"2026-{year}, Achim Geissler"
+author = "Achim Geissler"
 
 
 # -- General configuration ---------------------------------------------------
@@ -86,7 +86,6 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3/", None),
     "pyvista": ("https://docs.pyvista.org/version/stable/", None),
     "scipy": ("https://docs.scipy.org/doc/scipy/", None),
-    "tensortrax": ("https://tensortrax.readthedocs.io/en/latest/", None),
 }
 
 # Add any paths that contain templates here, relative to this directory.
@@ -115,41 +114,23 @@ pyvista_plot_include_source = True
 # a list of builtin themes.
 #
 html_theme = "pydata_sphinx_theme"
-html_title = "FElupe"
+html_title = "thrmFEM"
 
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_theme_options = {
     "icon_links": [
         {
-            "name": "Discussions",
-            "url": "https://github.com/adtzlr/felupe/discussions",
-            "icon": "fa-solid fa-comment",
-            "type": "fontawesome",
-        },
-        {
             "name": "GitHub",
-            "url": "https://github.com/adtzlr/felupe",
+            "url": "https://github.com/AGeissler/felupe_fork",
             "icon": "fa-brands fa-github",
-            "type": "fontawesome",
-        },
-        {
-            "name": "Read the Docs",
-            "url": "https://readthedocs.org/projects/felupe",
-            "icon": "fa-solid fa-book",
-            "type": "fontawesome",
-        },
-        {
-            "name": "PyPI",
-            "url": "https://pypi.org/project/felupe/",
-            "icon": "fa-solid fa-box",
             "type": "fontawesome",
         },
     ],
     "logo": {
-        "text": "FElupe",
-        "image_light": "_static/logo_without_text.svg",
-        "image_dark": "_static/logo_without_text.svg",
+        "text": "thrmFEM",
+        "image_light": "_static/re_model.svg",
+        "image_dark": "_static/re_model.svg",
     },
     "use_edit_page_button": True,
 }
