@@ -1,0 +1,384 @@
+# %% [markdown]
+# ---
+# jupyter:
+#   jupytext:
+#     formats: qmd,py:percent
+#     text_representation:
+#       extension: .py
+#       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.16.2
+#   kernelspec:
+#     display_name: Python 3 (ipykernel)
+#     language: python
+#     name: python3
+# ---
+
+# %%
+#| code-summary: "Imports"
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
+import meshio
+
+# Local imports
+from load_data import fem_models
+
+# %% [markdown]
+# # FEM utility functions
+#
+# ## Material regions {#sec-material-regions}
+#
+# For a well-defined and -structured mesh it may be desirable that all
+# material regions are merged into as few rectangular areas as possible. To
+# this end, the geometry defined by "material_matrix" as given above can
+# optionally be optimised. However, the `merge` option should be used with
+# caution, it does not always lead to a correct result, see @fig-merge-success
+# for a successful merge and @fig-merge-failure for a botched merge.
+
+# %%
+#| code-summary: "merge_blocks()"
+def merge_blocks(mat_matrix, _dx, _dy, xmin, ymin, merge=True):
+    """
+    Merge contiguous cells with the same material into maximal, grid-aligned
+    rectangles, or return individual cells.
+    mat_matrix: 2D numpy array of material indices
+    dx, dy: lists of cell sizes in x and y
+    xmin, ymin: origin coordinates, typically 0, 0
+    merge: if True, merge contiguous cells; if False, return individual cells
+    Returns: list of (mat_id, x0, y0, w, h, run_w, run_h)
+    """
+    ny, nx = mat_matrix.shape
+
+    if not merge:
+        # Return individual cells without merging
+        merged_rects = []
+        for j in range(ny):  # row index (y direction)
+            for i in range(nx):  # column index (x direction)
+                mat_id = mat_matrix[j, i]
+
+                # Calculate cell geometry
+                x0 = xmin + 0 if i == 0 else round(sum(_dx[0:i]),4)
+                y0 = ymin + 0 if j == 0 else round(sum(_dy[0:j]),4)
+                w = _dx[i]  # individual cell width
+                h = _dy[j]  # individual cell height
+
+                merged_rects.append((mat_id, x0, y0, w, h, 1, 1))
+        return merged_rects
+
+    # Original merging logic (skip np.nan materials)
+    processed = np.zeros_like(mat_matrix, dtype=bool)
+    merged_rects = []
+    for j in range(ny):  # row index (y direction)
+        for i in range(nx):  # column index (x direction)
+            if processed[j, i]:
+                continue
+            mat_id = mat_matrix[j, i]
+
+            # Skip np.nan materials - treat them as individual cells
+            if isinstance(mat_id, float) and np.isnan(mat_id):
+                # Calculate cell geometry for np.nan
+                x0 = xmin + 0 if i == 0 else round(sum(_dx[0:i]),4)
+                y0 = ymin + 0 if j == 0 else round(sum(_dy[0:j]),4)
+                w = _dx[i]
+                h = _dy[j]
+                merged_rects.append((mat_id, x0, y0, w, h, 1, 1))
+                processed[j, i] = True
+                continue
+
+            # 1. horizontal run length.
+            run_w = 1
+            while (i + run_w < nx and
+                   not processed[j, i + run_w] and
+                   mat_matrix[j, i + run_w] == mat_id):
+                run_w += 1
+
+            # 2. vertical run length, keeping same width (i.e. columns).
+            run_h = 1
+            while j + run_h < ny:
+                row_seg = mat_matrix[j + run_h, i:i + run_w]
+                proc_seg = processed[j + run_h, i:i + run_w]
+                if np.all(row_seg == mat_id) and not np.any(proc_seg):
+                    run_h += 1
+                else:
+                    break
+
+            # 3. record this rectangle (geometry units).
+            # <first_expr> if <condition> else <second_expr>
+            x0 = xmin + 0 if i == 0 else round(sum(_dx[0:i]),4)
+            y0 = ymin + 0 if j == 0 else round(sum(_dy[0:j]),4)
+            w  = _dx[0] if i == 0 else round(sum(_dx[0:(i + run_w)]) - x0,4)
+            h  = round(sum(_dy[0:(j + run_h)]) - y0,4)
+
+            merged_rects.append((mat_id, x0, y0, w, h, run_w, run_h))
+
+            # 4. mark processed cells.
+            processed[j:j+run_h, i:i+run_w] = True
+
+    return merged_rects
+
+
+# %% [markdown]
+# ## Construction visualisation
+#
+# A bespoke function to generate a colored graphic from the material
+# matrix entry (merged or not) of a construction system is defined (based on
+# code outlined by [@openai_gpt_buddy_fhnw]).
+
+# %%
+#| code-summary: "visualize_model_colored()"
+def visualize_model_colored(construction_name,
+                            outfolder='./files/fem/', merge=True):
+    """
+    Visualize (merged) rectangles with colored materials.
+    construction_name: name of the construction
+    merged_rects: list of (mat_id, x0, y0, w, h, run_w, run_h)
+    materials: list of material names
+    """
+    data = fem_models[construction_name]
+    merged_rects = merge_blocks(data["material_matrix"], data["dx"], data["dy"],
+                                data["xmin"], data["ymin"], merge)
+    materials = data["materials"]
+    fig, ax = plt.subplots()
+    ax.set_aspect("equal")
+
+    # Create color map for materials (excluding np.nan)
+    material_ids = []
+    for mat_id, _, _, _, _, _, _ in merged_rects:
+        if not (isinstance(mat_id, float) and np.isnan(mat_id)):
+            material_ids.append(int(mat_id))
+
+    unique_materials = sorted(set(material_ids))
+
+    # Use different colors for each material
+    cmap_colors = list(mcolors.TABLEAU_COLORS.values())
+    color_map = {mat_id: cmap_colors[i % len(cmap_colors)]
+                 for i, mat_id in enumerate(unique_materials)}
+
+    # Add color for np.nan (empty space).
+    color_map[np.nan] = 'white'
+
+    # Draw rectangles.
+    for mat_id, x0, y0, w, h, _, _ in merged_rects:
+        if isinstance(mat_id, float) and np.isnan(mat_id):
+            # Skip or draw empty space
+            rect = plt.Rectangle((x0, y0), w, h,
+                                facecolor='white',
+                                edgecolor='gray',
+                                linewidth=0.5,
+                                alpha=0.3)
+            ax.add_patch(rect)
+        else:
+            mat_id_int = int(mat_id)
+            color = color_map[mat_id_int]
+            mat_name = materials[mat_id_int] if mat_id_int < len(materials)\
+                           else f"Material_{mat_id_int}"
+
+            rect = plt.Rectangle((x0, y0), w, h,
+                                facecolor=color,
+                                edgecolor='black',
+                                linewidth=1,
+                                alpha=0.7,
+                                label=mat_name if mat_name not in\
+                                   [p.get_label() for p in ax.patches] else "")
+            ax.add_patch(rect)
+
+    # Set plot limits and labels
+    ax.set_title(f"Construction: {construction_name}")
+    ax.set_xlabel("X [m]")
+    ax.set_ylabel("Y [m]")
+    ax.grid(True, alpha=0.3)
+
+    # Create legend.
+    handles = []
+    labels = []
+    for mat_id in unique_materials:
+        if mat_id < len(materials):
+            handles.append(plt.Rectangle((0, 0), 1, 1,
+                                         facecolor=color_map[mat_id],
+                                         alpha=0.7))
+            labels.append(materials[mat_id])
+
+    if handles:
+        ax.legend(handles, labels, loc='upper right')
+
+    # Auto-scale
+    ax.relim()
+    ax.autoscale_view()
+
+    merge_str = ''
+    if merge:
+        merge_str = '_merged'
+
+    fnam = outfolder + construction_name + merge_str + '.png'
+
+    plt.savefig(fnam, dpi=300, bbox_inches='tight')
+    plt.close()
+
+    return fnam
+
+
+imgf = './images/'
+UNMERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf,
+                                    merge=False)
+MERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf)
+
+UNMERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf,
+                                   merge=False)
+MERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf)
+
+
+# %% [markdown]
+# ::: {#fig-merge-success layout-ncol=2}
+#
+# ![not merged](`{python} UNMERGED0`){#fig-construction-unmerged0 .lightbox}
+#
+# ![merged](`{python} MERGED0`){#fig-construction-merged0 .lightbox}
+#
+# Example construction system model derived from a dict entry according to the
+# format described in @sec-fem-model-description-dict. Unmerged on the left,
+# successfully merged on the right.
+# :::
+#
+#
+# ::: {#fig-merge-failure layout-ncol=2}
+#
+# ![not merged](`{python} UNMERGED1`){#fig-construction-unmerged1 .lightbox}
+#
+# ![merged](`{python} MERGED1`){#fig-construction-merged1 .lightbox}
+#
+# More complex example construction system model derived from a dict entry
+# according to the format described in @sec-fem-model-description-dict.
+# Unmerged on the left, unsuccessfully merged on the right.
+# :::
+
+# %%
+def write_felupe_model_to_vtk(cn_sys, field, material_index):
+    """
+    Write a FElupe model to vtk file.
+    """
+    # cell_data: dict[str, list[ArrayLike]] | None = None,
+    matdat = []
+    for blk in range(len(field.mesh_container.cells())):
+        # Build arrays of material tags (material list index + 1).
+        matdat.append(
+            np.full((len(field.mesh_container.cells()[blk][1]),),
+                    material_index[blk]+1)
+            )
+
+    # --- from 'write .vtk': if 2D expand with z=0 to avoid warning. DOLFINx
+    #     also expects 3d points.
+    def pad(array):
+        return np.pad(array, ((0, 0), (0, 1)), "constant")
+
+    if field.mesh_container.points.shape[1] == 2:
+        field.mesh_container.points = pad(field.mesh_container.points)
+
+    # Works including material & bc tags (tbc)
+    mio_msh = meshio.Mesh(field.mesh_container.points,
+                          field.mesh_container.cells(),
+                          cell_data = {"materials": matdat},
+                          )
+    mio_msh.write("./files/fem/" + cn_sys +".vtk")
+    # Does not seem to work:
+    # mio_msh.write("./files/fem/" + cn_sys +".msh", binary=False)
+    # Basically seems to work, however, no boundary conditions:
+    # mio_msh.write("./files/fem/" + cn_sys +".xdmf")
+
+
+# %% [markdown]
+# ### Bell grid tester
+#
+# Tester function for the generation of a set of (symmetric) bell grid points.
+# See @sec-symmetric-bell-grid-func.
+
+# %%
+#| code-summary: "bell_grid_tester()"
+def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
+    gtype = ['exponential', 'linear', 'polynomial2', 'polynomial3', 'custom']
+
+    xx_ = {}
+    for typ in gtype:
+        if 'polynom' in typ:
+            exp_ = float(typ[-1])
+        else:
+            exp_ = 2.0
+
+        xx_[typ] = bell_fun(p0,
+                            p1,
+                            (p1-p0)/40,
+                            (p1-p0)/10,
+                            growth_type=typ,
+                            poly_power=exp_,
+                            growth_func=growth_fun(1)
+                            )
+
+    xx_ = pd.DataFrame({(key, pd.Series(value)) for key, value in xx_.items()})
+    xx_.index.set_names("idx", inplace=True)
+    xx_.to_csv('./symm_bell_' + str(p0) + '-' + str(p1) + '.csv', float_format='%.5f')
+
+
+# %% [markdown]
+# ### FEM Postprocessor
+#
+# A simple postprocessor function is defined. It calculates 'internal thermal
+# capacity' according to the approach described in [@krec_berechnung_2007].
+
+# %%
+#| code-summary: "postprocess()"
+def postprocess(construction_name, resdf, dt):
+    """ --------------
+        Postprocessing
+        --------------"""
+    # Use last day of data.
+    resdf = resdf.iloc[-int(24*3600/dt+1):]
+
+    # Calculate lenght of construction
+    if fem_models[construction_name]["type"] == "wall":
+        _len = sum(fem_models[construction_name]["dy"])
+    else:
+        _len = sum(fem_models[construction_name]["dx"])
+
+    # U-value (partition): (2*0.13 + 2*0.018/0.4 + 0.25/0.035)^(-1) =
+    # 1/7.49285714 = 0.13346 W(m2 K)
+    # q(20 K) = 2.6692 W/m2
+    #
+    # resdf.iloc[-1]['q_int_avg (W/m2)']
+    # Out[26]: 2.672
+
+    excite_dt = round(max(resdf["T_int (°C)"]) - min(resdf["T_int (°C)"]), 4)
+
+    m_phi = round(max(resdf["q_int_avg (W/m2)"]), 4)
+    amp_t = excite_dt/2
+
+    c_wh = round(crangf(m_phi, amp_t, l=_len), 3)
+    # w/o wood frame: SIA: 6.27, HTflux: 6.173 (-1.5 %)
+    # func_fem_felupe: 6.157 => -0.3 % (vs. HTflux)
+    # w/ wood frame HTflux: 6.465
+    # func_fem_felupe: 6.368 => -1.5 %
+
+    return {construction_name:
+               {"excite dt": excite_dt,
+                "m phi": m_phi,
+                "amp t": amp_t,
+                "c Wh/m2": c_wh,
+                "res": resdf}
+           }
+
+# Test
+# postprocess(con_name, res_, params['dt'])
+
+
+# %%
+#| echo: true
+#| code-summary: "crangf()"
+def crangf(phi, a_t, l=1.0):
+    """Calculate specific transient thermal capacity C in Wh/(m2 K) based
+       on heat flux amplitude and exitation temperature amplitude from
+       2d transient results."""
+    ret = 24/np.pi/2/l
+    ret *= phi
+    if a_t > 0:
+        return ret/a_t
+    return 0

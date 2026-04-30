@@ -1,0 +1,555 @@
+# %% [markdown]
+# ---
+# jupyter:
+#   jupytext:
+#     formats: qmd,py:percent
+#     text_representation:
+#       extension: .py
+#       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.16.2
+#   kernelspec:
+#     display_name: Python 3 (ipykernel)
+#     language: python
+#     name: python3
+# ---
+
+# %%
+#| code-summary: "Imports"
+import importlib.metadata
+import math
+import numpy as np
+import pandas as pd
+import felupe as fp
+
+# Local imports
+from load_data import fem_models, the_db
+from func_fem_utility import write_felupe_model_to_vtk, postprocess
+
+FELUPE_VERSION = importlib.metadata.version('felupe')
+
+# %% [markdown]
+# # FEM using FElupe
+#
+# [FElupe](https://felupe.readthedocs.io/en/latest/index.html) is a
+# light-weight FEM package. The version `{python} FELUPE_VERSION` is used.
+# The code concerned with actually solving FEM problems in the thermal domain
+# given in this section would not be possible without the great support and
+# specific development of 'SolidBodyThermal' by Andreas Dutzler (adtzlr), the
+# developer of the FElupe system [@dutzler_felupe_2026].
+#
+#
+# ## Installation requirements
+#
+# Set up a 'minimal' virtual environment for FElupe by installing following
+# packages (spyder-kernels are necessary if a 'central' Spyder app is used).
+#
+# |  `mamba create -n felupe-3.12 python=3.12`
+# |  `mamba install spyder-kernels=3.1`
+# |  `mamba install felupe`
+# |  `mamba install meshio`
+# |  `mamba install matplotlib`
+# |  `mamba install pyvista`
+# |  `mamba install pandas`
+# |  `pip install ~/ProjectsGit/ISO_13786/.`
+#
+# ## FElupe 'region' approach
+#
+# Advantages of a 'region-based' structure are (text by FHNW GPT Buddy)
+#
+#  * simple extension: for new materials and geometries only additional
+#    fp.Region definitions are required
+#
+#  * flexible: regions can be derived from multiple coordinate restraints or
+#    from a .msh-file
+#
+#  * transparent: material definitions and allocation is de-coupled from the
+#    assembly
+#
+#  * complex construction systems: multiple-layer systems and other complex
+#    geometries require a new region list, nothing more (?)
+#
+#
+# ## Base model description dict {#sec-fem-model-description-dict}
+#
+# In @sec-fem-construction-systems the base data for constructions systems for
+# FEM analysis is given. The structure of a system definition is based on
+# a dict entry:
+#
+# |  `"<str:construction-system-name>": {`
+# |      `# Model origin.`
+# |      `"xmin": <float>,`
+# |      `"ymin": <float>,`
+# |      `# Model cell x,y sizes.`
+# |      `"dx": <list of delta-x values>,`
+# |      `"dy": <list of delta-y values>,`
+# |      `"materials": <list of materials>,`
+# |      `"material_matrix": np.array([`
+# |      `    <lists of material index per cell>`
+# |      `], dtype=int)`
+# |  `}`
+#
+#
+# ## Symmetric bell-grid {#sec-symmetric-bell-grid-func}
+# ### Grid point generation
+#
+# A function is defined which generates the grid-points required for a
+# symmetric bell grid on any given line [u0, u1] using a given ('exponential',
+# 'linear' or 'polynomial') or bespoke (custom) distribution function (see
+# @sec-custom-distribution-func for an example of such a function).
+
+# %%
+#| code-summary: "symmetric_bell_grid()"
+def symmetric_bell_grid(
+    start: float,
+    stop: float,
+    initial_interval: float,
+    max_interval: float,
+    growth_type: str = "exponential",  # exponential, linear, polynomial, custom
+    fraction_to_max: float = 0.3,  # portion of half-range for growth phase
+    poly_power: float = 2.0,  # polynomial exponent
+    growth_func=None  # optional custom growth function
+):
+    """
+    Generate a symmetric bell-shaped simulation grid for FEM mesh. Adapted
+    from base code by FHNW GPT Buddy, 19.02.2026.
+
+    Required parameters:
+    - start: float              First grid point
+    - stop: float               Last grid point
+    - initial_interval: float   Minimum spacing at ends
+    - max_interval: float       Maximum spacing in the middle
+
+    Optional parameters:
+    - growth_type: str          'exponential', 'linear', 'polynomial', 'custom'
+    - fraction_to_max: float    Fraction of half-range used for growth phase
+    - poly_power: float         Polynomial exponent
+    - growth_func: callable     Custom growth function(distance_fraction) -> step_size
+    """
+    total_range = stop - start
+    half_range = total_range/2
+    distance_to_max = round(fraction_to_max*half_range, 5)
+    half_range -= max_interval/2
+
+    # Compute exponential growth factor if needed.
+    if growth_type == "exponential":
+        approx_steps_to_max = int(distance_to_max / initial_interval)
+        growth_factor = (max_interval / initial_interval)\
+                                         ** (1.0 / max(approx_steps_to_max, 1))
+    else:
+        growth_factor = None
+
+    # --- Left half step sizes ---
+    step_sizes_left = []
+    step = initial_interval
+    distance = 0.0
+
+    # Growth phase
+    while step < max_interval and distance < distance_to_max:
+        step_sizes_left.append(round(step,5))
+        distance += step
+        if distance_to_max > 0:
+            frac = min(distance / distance_to_max, 1.0)
+        else:
+            frac = 1.0
+
+        if growth_type == "exponential":
+            step *= growth_factor
+        elif growth_type == "linear":
+            step = initial_interval + (max_interval - initial_interval) * frac
+        elif growth_type[:7] == "polynom":
+            step = initial_interval +\
+                       (max_interval - initial_interval) * (frac ** poly_power)
+        elif growth_type == "custom" and callable(growth_func):
+            step = growth_func(frac, f1=initial_interval, f2=max_interval)
+
+    # Plateau between steps left endpoint and right startpoint (from left).
+    growth_endpoint = sum(step_sizes_left)
+    plateau_length = total_range - 2*growth_endpoint  # symmetrical growth
+    if plateau_length/max_interval > 1:
+        # Possibly more than one 'plateau step' required.
+        if plateau_length/max_interval > 2:
+            # More than one 'plateau steps' required.
+            num_max = plateau_length/max_interval - plateau_length/max_interval % 2
+            num_max /= 2
+            for _ in range(int(num_max)):
+                step_sizes_left.append(max_interval)
+            filler = round((plateau_length/max_interval % 2)*max_interval, 5)
+        else:
+            # Final step-size is 1/2 of plateau length, no filler needed.
+            step_sizes_left.append(round(plateau_length/2, 5))
+            filler = 0
+    else:
+        # Required 'filler' is the full plateau length (single central element).
+        filler = plateau_length
+
+    # Mirror to right half.
+    step_sizes_right = step_sizes_left[::-1]
+
+    # Combine step sizes.
+    all_step_sizes = step_sizes_left + [filler] + step_sizes_right
+
+    # Build points from step sizes.
+    points = [start]
+    for s in all_step_sizes:
+        points.append(points[-1] + s)
+
+    # Scale to exact stop.
+    if (points[-1] - start) > 0:
+        scale_factor = (stop - start) / (points[-1] - start)
+    else:
+        scale_factor = 1
+    points = np.array(start + (np.array(points) - start) * scale_factor)
+
+    return points
+
+
+# %% [markdown]
+# ### Example custom distribution function {#sec-custom-distribution-func}
+#
+# An example custom distribution function based on 'sinusoidal easing' is
+# defined.
+
+# %%
+#| code-summary: "smooth_growth()"
+def smooth_growth(frac, f1=0.01, f2=0.08):
+    """
+    Custom smooth-step growth: sinusoidal easing.
+    frac = min(cur_distance / distance_to_max, 1.0)
+    """
+    return f1 + (f2 - f1) * (math.sin(frac * math.pi / 2) ** 2)
+
+
+# %% [markdown]
+# ## FElupe mesh builder
+#
+
+# %%
+#| code-summary: "build_felupe_mesh()"
+def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
+    """
+    Build mesh using FElupe.mesh.Grid() function which allows for using
+    pre-defined x,y-coordinates for cell vertices.
+    """
+    cn_type = fem_models[cn_sys]["type"]
+    # Region start- and end coordinates.
+    xse = [fem_models[cn_sys]["xmin"]] +\
+            list(np.round(np.cumsum(fem_models[cn_sys]["dx"]), 5))
+    yse = [fem_models[cn_sys]["ymin"]] +\
+            list(np.round(np.cumsum(fem_models[cn_sys]["dy"]), 5))
+
+    if 'polynom' in growth_type:
+        exp = float(growth_type[-1])
+    else:
+        exp = 2.0
+
+    # Use bespoke symmetric_bell_grid() function.
+    mesh_list = []
+    material_index = []
+    for x_ in range(len(xse)-1):
+        # x0[i], x1[i] start- and stop x-coordinates of rectangle 'i'
+        x0 = xse[:len(xse)-1][x_]
+        x1 = xse[1:][x_]
+        for y_ in range(len(yse)-1):
+            # y0[i], y1[i] start- and stop y-coordinates of rectangle 'i'
+            y0 = yse[:len(yse)-1][y_]
+            y1 = yse[1:][y_]
+            x = symmetric_bell_grid(x0,
+                                    x1,
+                                    (x1-x0)/40,  # Minimum spacing at ends
+                                    (x1-x0)/10,  # Maximum spacing in the middle
+                                    growth_type=growth_type,
+                                    poly_power=exp,
+                                    growth_func=smooth_growth(1)
+                                    )
+            y = symmetric_bell_grid(y0,
+                                    y1,
+                                    (y1-y0)/40,
+                                    (y1-y0)/10,
+                                    growth_type=growth_type,
+                                    poly_power=exp,
+                                    growth_func=smooth_growth(1)
+                                    )
+            mesh_list.append(fp.mesh.Grid(x, y))
+            material_index.append(fem_models[cn_sys]["material_matrix"].T[x_][y_])
+
+    # ------------ Define region meshes and fields ---------
+    regions = [fp.RegionQuad(m) for m in mesh_list]
+
+    field_list, field = fp.FieldContainer([fp.Field(r, dim=1)
+                                           for r in regions]).merge()
+
+    temperature = field[0]  # define top-level field values as temperature
+
+    x, y = field.mesh_container.points.T
+
+    # -------- Define region meshes and fields, alternative approach ----------
+    # sub meshes, regions and fields
+    mesh_container = fp.MeshContainer(mesh_list, merge=True)
+    regions = [fp.RegionQuad(m) for m in mesh_container]
+    field_list = [fp.Field(r, dim=1).as_container() for r in regions]
+    
+    # top level
+    mesh = mesh_container.stack()
+    region = fp.RegionQuad(mesh)
+    field = fp.Field(region, dim=1).as_container()
+    # ---------- END region meshes and fields, alternative approach -----------
+
+    if cn_type == 'wall':
+        internal_loc = fp.RegionQuadBoundary(mesh, mask=mesh.x == x.max())
+        external_loc = fp.RegionQuadBoundary(mesh, mask=mesh.x == x.min())
+    else:  # 'ceil'
+        internal_loc = fp.RegionQuadBoundary(mesh, mask=mesh.y == y.min())
+        external_loc = fp.RegionQuadBoundary(mesh, mask=mesh.y == y.max())
+
+    def surface_heat_transfer(_loc, _h):
+        _temp = fp.Field(_loc, dim=1)
+        _fld = fp.FieldContainer([_temp])
+        return fp.thermal.SolidBodySurfaceHeatTransfer(
+                   field=_fld,
+                   coefficient=_h,  # W/(m^2 K)
+                   temperature=20.0,  # °C
+               )
+
+    materials = []
+    for imat, fld in enumerate(field_list):
+        cur_mat = the_db.materials[
+                fem_models[cn_sys]['materials'][material_index[imat]]
+            ]
+        materials.append(
+            fp.thermal.SolidBodyThermal(
+                fld,
+                cur_mat.density,
+                cur_mat.specific_heat,
+                cur_mat.thermal_conductivity)
+            )
+
+    fp_model = {
+        'mesh_list': mesh_list,
+        'field': field,
+        'field_list': field_list,
+        'temperature': temperature,
+        'heat_transfer': [surface_heat_transfer(external_loc, h_ext()),
+                          surface_heat_transfer(internal_loc, h_int())],
+        'materials': materials,
+        'material_index': material_index  # [mat_idx, ...], N=num_regions
+    }
+
+    if write_vtk:
+        write_felupe_model_to_vtk(cn_sys, field, material_index)
+
+    return fp_model
+
+# Test
+# con_name = "wood-frame_18x60x250"
+# my_model = build_felupe_model(con_name, growth_type='polynomial3', write_vtk=True)
+
+
+# %% [markdown]
+# ## Helper functions
+#
+# Boundary condition definition functions and an 'apply' function for the
+# boundary condition allocation in the system of equations are defined for
+# brevity and flexibility issues.
+#
+# ### Heat transfer coefficients
+#
+# Heat transfer coefficients are assumed to be combined radiative and
+# convective coefficients and are based on the corresponding heat transfer
+# resistance
+#
+# $\qquad h\,=\,\frac{1}{R}$
+#
+# where
+#
+# $\qquad R\,=\,\frac{1}{h_r + h_c}$.
+
+
+# %%
+#| code-summary: "h_int(), h_ext()"
+def h_int(r=0.13):
+    """
+    Internal heat transfer coefficient in W/(m2 K).
+    """
+    return round(1/r, 5)
+
+def h_ext(r=0.13):
+    """
+    External heat transfer coefficient in W/(m2 K).
+    """
+    return round(1/r, 5)
+
+# %% [markdown]
+# ### Internal and external temperatures
+#
+# For the time being, either steady-state temperatures or sinusoidal changing
+# temperatures are of interest. The latter is for the calculation of thermal
+# capacity according to ISO 13786 [@sn_en_iso_13786_2018].
+
+# %%
+#| code-summary: "t_int(), t_ext()"
+def t_int(t_s, t0_=20, amplitude=1, period_length=86400.0):
+    """Internal (bulk) air temperature in °C.
+       Period length default value is one day.
+       Default: averagae 20 °C and ±1°C per day (period length = 86400s)
+    """
+    if amplitude:
+        t_ = t0_ + amplitude * np.sin(2*np.pi * t_s / period_length)
+        return np.around(t_, 5)
+    return t0_  # constant, for U-value
+
+def t_ext(t_s, t0_=20, amplitude=1, period_length=86400.0):
+    """External (bulk) air temperature in °C."""
+    if amplitude:
+        t_ = t0_ + amplitude * np.sin(2*np.pi * t_s / period_length)
+        return np.around(t_, 5)
+    return 0  # constant, for U-value
+
+# %% [markdown]
+# ### Callback for step simulation
+#
+# FElupe step simulation allows for a callback function which can be used
+# for time-step based manipulation or evaluation of variables. The examples
+# [Non-homogeneous shear](https://felupe.readthedocs.io/en/stable/examples/ex08_shear.html)
+# and
+# [Animated torsional-shear loading](https://felupe.readthedocs.io/en/stable/examples/ex17_torsion-gif.html)
+# use this functionality and show some possibilities.
+#
+# A callback function which stores the time-step results for flux (overall
+# model domain and internal/external boundaries) is defined for the thermal
+# domain.
+
+# %%
+#| code-summary: "callback()"
+def callback(stepnumber, substepnumber, substep, model, flux_data):
+    """
+    Extract stress data (flux), shape(n_cells, 4) per substep."""
+    for i, mat in enumerate(model['materials']):
+        flux_data[i].append(mat.evaluate.stress(model['field_list'][i])[0][0].T)
+
+    flux_data[len(model['materials'])].append(
+            boundary_flux(model['mesh_list'][0], model['materials'][0],
+                          coord_value=model['field'].region.mesh.x.min())
+        )
+
+    flux_data[len(model['materials'])+1].append(
+            boundary_flux(model['mesh_list'][-1], model['materials'][-1],
+                          coord_value=model['field'].region.mesh.x.max())
+        )
+
+
+# %% [markdown]
+# ### Boundary flux extraction
+#
+# In the thermal domain, the model boundary flux is usually of interest. A
+# Function is defined which extracts this.
+
+# %%
+#| code-summary: "boundary_flux()"
+def boundary_flux(bmesh, material, coord_index=0, coord_value=0.):
+    """
+    Extract boundary flux from mesh/material. Code by adtzlr."""
+    points = bmesh.points[bmesh.cells]  # shape(n_cells, 4, 2)
+    mask = np.isclose(points[..., coord_index], coord_value).T  # shape(4, n_cells)
+    flux = material.evaluate.stress()[0][coord_index, mask]  # shape(38)
+    return flux
+
+
+# %% [markdown]
+# ## Solver
+#
+# The system of equations is solved across a range of time-steps.
+
+
+# %%
+#| code-summary: "felupe_solver()"
+def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
+    """
+    Bespoke FElupe solver for thermal domain.
+    """
+    time = fp.thermal.TimeStep(model['materials'])
+
+    hours = num_days*24
+
+    time_steps = fp.math.linsteps([0, hours*3600], num=int(hours*3600/tstep))
+    bnd_int = t_int(time_steps)  # np.full((len(time_steps),), 10)
+    bnd_ext = t_ext(time_steps)  # np.full((len(time_steps),), 0)
+
+    ramp = {model['heat_transfer'][0]: bnd_ext,            
+            model['heat_transfer'][1]: bnd_int,            
+            time: time_steps}
+
+    items = [time] + model['materials'] + model['heat_transfer']
+    step = fp.Step(items=items, ramp=ramp)
+
+    # Create callback-results variable.
+    flux_data = {i: [] for i, m in enumerate(model['materials'])}
+    flux_data[len(model['materials'])] = []
+    flux_data[len(model['materials'])+1] = []
+
+    job = fp.Job(
+        steps=[step],
+        callback=callback,
+        model=model,
+        flux_data=flux_data).evaluate(
+            x0=model['field'],
+            filename="result.xdmf",  # result file for Paraview
+            point_data={"Temperature": lambda field, substep: model['temperature'].values},
+            point_data_default=False,
+            cell_data_default=False,
+            verbose=verbosity
+        )
+
+    # Postprocess.
+    q_ext = np.mean(flux_data[len(model['materials'])], axis=1)  # W/m2 => len=1
+    q_int = np.mean(flux_data[len(model['materials'])+1], axis=1)  # W/m2
+
+    col_dat = [time_steps/3600, bnd_int, bnd_int, q_int, bnd_ext, q_ext]
+    res_df = pd.DataFrame(col_dat).T
+    res_df.columns=["Time (h)", "T_int (°C)", "T_int_avg (°C)", "q_int_avg (W/m2)",
+                    "T_ext_avg (°C)", "q_ext_avg (W/m2)"]
+
+    return flux_data, res_df, tstep
+
+# Test.
+CON_NAME = "wood-frame_18x60x250"
+flp_model = build_felupe_model(CON_NAME, write_vtk=False)
+flx_dat, res_df, dt = felupe_solver(flp_model)
+
+the_result = postprocess(CON_NAME, res_df, dt)
+
+# Validation.
+# Steady state check.
+#     10/(0.05/0.04+0.15/1.7+0.015/.7)
+#     Out[69]: 7.354758961681089
+#
+# "test_wall"
+# ISO 13786/FElupe base/FElupe bell: c_i = 49.83/49.19/49.36 => d = -1.3/-0.9 %
+#                                    c_e =  2.75/2.67/2.72 => d = -2.9/-1.1 %
+#
+# "wood-frame_18x60x250s"
+# FElupe bell: 6.727 w/o heat transfer
+# FElupe bell: 6.368 w/ heat transfer
+
+
+def plot(subfield, field, temperature, _plotter=None):
+    """
+    Create view on solid body and show final temperature distribution
+    (adapted from code by adtzlr).
+    """
+    view = subfield.region.mesh.view(
+        point_data={"Temperature in °C": field[0].values}
+    )
+    return view.plot(
+        "Temperature in °C",
+        plotter=_plotter,
+        clim=[temperature.values.min(), temperature.values.max()],
+    )
+
+plotter = None
+for fld in flp_model['field_list']:
+    plotter = plot(fld, flp_model['field'], flp_model['temperature'],
+                   _plotter=plotter)
+
+plotter.save_graphic("./files/fem/" + CON_NAME +".svg", raster=False)
+plotter.close()  # has no effect ...

@@ -1,0 +1,222 @@
+# %% [markdown]
+# ---
+# jupyter:
+#   jupytext:
+#     formats: qmd,py:percent
+#     text_representation:
+#       extension: .py
+#       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.16.2
+#   kernelspec:
+#     display_name: Python 3 (ipykernel)
+#     language: python
+#     name: python3
+# ---
+
+# %%
+#| code-summary: "Imports"
+# Currently none.
+
+# %% [markdown]
+# # Installation of fenicsx/dolfinx {#sec-fenicsx-installation}
+#
+# The following instructions are for MacOS on ARM hardware. The installation of
+# FEniCSx for usage in Spyder (or similar), without Jupyter Notebooks is
+# described. If Miniforge and conda and/or mamba is already installed, jump to
+# @sec-fenicsx, otherwise sections @sec-brew-base and @sec-miniforge3
+# are required as preliminary installation steps.
+#
+# ## Add necessary brew packages {#sec-brew-base}
+#
+# |  `brew install --cask macforge`
+# |  `brew install --cask mambaforge`
+#
+# ## Get and install miniforge3 {#sec-miniforge3}
+# ### Standard base install
+#
+# |  `curl -L -O ` [Miniforge3-MacOSX-arm64](https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-MacOSX-arm64.sh)
+# |  `bash Miniforge3-MacOSX-*.sh`
+#
+#
+# If shell profiles were updated to automatically initialize conda,
+# conda is activated on startup and changes the command prompt when activated.
+#
+# If you'd prefer that conda's base environment not be activated on startup,
+# run the following command when conda is activated:
+#
+# |  `conda config --set auto_activate_base false`
+#
+# Note: You can undo the shell update later by running
+#
+# |  `conda init --reverse $SHELL`
+#
+# ### Optional Mamba installation (faster)
+#
+# If Mamba is desired:
+#
+# |  `conda install -n base -c conda-forge mamba`
+#
+# |  `(base) <base prompt> <current path> %`
+#
+# when either conda and/or mamba are initialised.
+#
+# ### Get started after new boot
+#
+# If shell scripts were not modified by conda/mamba at installation time,
+# activate conda's or mamba's base environment in your current shell session
+# by entering
+#
+# `eval "$(<path_to>/miniforge3/bin/conda shell.YOUR_SHELL_NAME hook)"`
+#
+# for conda or
+#
+# `eval "$(mamba shell hook --shell YOUR_SHELL_NAME)"`
+#
+# for mamba.
+#
+# On MacOS 'YOUR_SHELL_NAME' should be set to 'zsh'.
+#
+# To install conda's shell functions for easier access, first activate, then:
+#
+# |  `conda init`
+#
+#
+# Afterwards, 'conda' can be replaced by 'mamba' in any commands listed.
+# If Mamba is not installed, simply use 'conda' for all further steps - this
+# is simply slower. The prompt of the active console should look like
+#
+#
+# ## Create Python environment for FEniCSx/Dolfinx + Spyder {#sec-fenicsx}
+#
+# It is good practice to never install any 'project specific' packages into
+# the miniforge conda/mamba 'base' environment. Therefore, here a specific
+# environment for FEM analysis is created.
+#
+# Using Mamba (fast):
+#
+# |  `mamba create -n fenicsx-env -c conda-forge fenics-dolfinx spyder`
+#
+# Using Conda (slower):
+#
+# |  `conda create -n fenicsx-env -c conda-forge fenics-dolfinx spyder`
+#
+#
+# Or to use a specific Python version for the environment (as of Jan '26 this
+# is necessary for vtk to work with FEniCSx/pyvista) do
+#
+# |  `mamba create -n fenicsx-3.12 python=3.12`
+#
+# and then (after activation of the new environment, see @sec-activate-mamba-py-env)
+# install the desired packages using
+#
+# |  `mamba install <package-name> [<package-name> <...>]`
+#
+# If using a central spyder-ide installation is planned, the package
+#
+# |  `mamba install spyder-kernels=3.1`
+#
+# is required.
+#
+# For FEniCSx the (minimum) installation is
+#
+# |  `mamba install fenics-dolfinx [spyder | spyder-kernels=3.1] python-gmsh pandas numpy pyvista`
+#
+# with spyder only necessary if it is to be part of the env and not available
+# centrally. For use of a central Spyder app installation, installation of
+# 'spyder-kernels' is required.
+#
+# ## Activate Python environment {#sec-activate-mamba-py-env}
+#
+# |  `mamba activate fenicsx-3.12`
+#
+# or
+#
+# |  `conda activate fenicsx-3.12`
+#
+# if conda is desired – both work`
+#
+# Prompt: `(fenicsx-3.12) <base prompt> <current path> %`
+#
+#
+# ## Start spyder
+#
+# |  `(fenicsx-3.12) <base prompt> <current path> % spyder &`
+#
+# Use the ampersand to avoid blocking the console. For Spyder to 'see' the
+# FEniCSx packages, 'fenicsx-env' must be the active environment (check via
+# 'Tools').
+#
+#
+# ## Test FEniCSx in Spyder (or the console)
+#
+# | from mpi4py import MPI
+# | from dolfinx import mesh
+# | domain = mesh.create_unit_square(MPI.COMM_WORLD, 8, 8, mesh.CellType.quadrilateral)
+# | print(domain.topology.dim)
+#
+# If a number is printed, FEniCSx works.
+#
+# In summary:
+# |  conda = always works
+# |  mamba = works the same, but faster
+#
+# Basically, 'conda' can be replaced by 'mamba' in any command as soon as it is
+# installed.
+#
+# ::: {.callout-important title="Good Practice"}
+# Avoid installing packages using pip when working with conda/mamba
+# environment, use
+#
+# |  `conda/mamba install <package-name> [<package-name> <...>]`
+#
+# instead!
+# :::
+#
+# There are exceptions, where either the python packages are not available via
+# conda/mamba, the available version is (too) old and local or the installation
+# of own (local) packages. For the full SIA 180 archive, following pip
+# installations are necessary.
+#
+# |  `pip install pyviewfactor`
+# |  `pip install pyfluids`
+# |  `pip install pythermalcomfort`
+# |  `pip install geomeppy`
+# |  `pip install dataframe_image` (conda/mamba version too old!)
+# |  `
+# |  `pip install ../ISO_13786/.`
+# |  `pip install ../epsim/.`
+#
+#
+# ## Initialisation of conda/mamba and FEniCS Python environment
+#
+# In a new console or after a restart of the computer, the following steps
+# re-initialise the environment.
+#
+# |  `<base prompt> <current path> % eval "$(mamba shell hook --shell zsh)"`
+# |  `<base prompt> <current path> % mamba activate base`
+# |  `(base) <base prompt> <current path> % mamba activate fenics-env`
+# |  `(fenics-env) <base prompt> <current path> %`
+#
+#
+# ## Mamba package dependency analysis
+#
+# Search all versions available on your platform, as example 'vtk' is used,
+# here.
+#
+# |  `mamba repoquery search vtk --channel conda-forge`
+#
+# List packages depending on `vtk`:
+#
+# |  `mamba repoquery whoneeds vtk --channel conda-forge`
+#
+# List dependencies of `vtk`:
+#
+# |  `mamba repoquery depends vtk --channel conda-forge`
+#
+# Finally,
+#
+# |  `mamba list > requirements_YYYYMMDD.txt`
+#
+# gives an overview which packages are installed in the environment and can be
+# used for a re-installation, should this become necessary.
