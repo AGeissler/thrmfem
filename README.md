@@ -1,13 +1,8 @@
 <p align="center">
-  <a href="https://thrmfem.readthedocs.io/en/latest/?badge=latest"><img src="https://github.com/user-attachments/assets/cd86b3fb-db8e-40ed-b8c5-f879f032a57c" height="80"></a>
   <p align="center"><i>Finite element analysis for thermal solid bodies in the building domain.</i></p>
 </p>
 
 thrmFEM is a Python 3.10+ finite element analysis package focusing on the thermal domain.
-
-<p align="center">
-  <a href="https://felupe.readthedocs.io/en/stable/examples/"><img width="600" height="245" alt="Image" src="https://github.com/user-attachments/assets/85b38926-8cd6-45e4-8d6c-f0c8de991c2b" /></a>
-</p>
 
 ## ✨ Highlights
 - ✅ 100% Python package based on [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html)
@@ -33,10 +28,6 @@ This minimal code-block demonstrates a ....
 ```python
 import numpy as np
 ```
-
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/9f6e1267-b624-44ae-a79c-0b337369591a" alt="Solid Body" height="200px">
-</p>
 
 ## 📖 Documentation
 The documentation is located [here](https://thrmfem.readthedocs.io/en/stable/). Documentation for the actual FEM-engine is located [here](https://felupe.readthedocs.io/en/stable/)
