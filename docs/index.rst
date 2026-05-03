@@ -1,5 +1,5 @@
 thrmFEM documentation
-====================
+=====================
 
 thrmFEMl is a Python 3.11+ 'frontend' kind of package for the finite element
 analysis package 'FElupe' focusing on the formulation and numerical solution
