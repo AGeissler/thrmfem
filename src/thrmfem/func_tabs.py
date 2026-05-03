@@ -92,27 +92,13 @@ def circ_coord(radius, facets, center=(0,0), hemispheres=2):
 
 # Create mesh with pipe(s).
 # Slab size, pipe locations.
-d_concrete = 0.22  # m
-l_concrete = 1.0  # m
-pipe_relative_y = 0.5  # -
-n_pipes = 4
-pipe_distance = 0.2  # m
+slabdim = [1.0, 1.0, 0.22]
+origin = [0., 0., 0.]
 
-# Reference coordinates, bottom left corner of model ...
-xmin = 0.  # m
-ymin = 0.  # m
+the_slab = TheSlab(slabdim, origin, n_pipes=4, first_pipe_x=0.2,
+                   pipe_relative_z=0.5, pipe_distance=0.2)
 
-# ... and center of leftmost pipe.
-x0_pipe_0 = xmin + 0.2
-y0_pipes = round(d_concrete*pipe_relative_y, 6)
-
-# All pipe center points.
-p_centers = []
-for p in range(n_pipes):
-    p_centers.append(
-        (round(x0_pipe_0 + p*pipe_distance, 6), y0_pipes)
-    )
-
+p_centers = the_slab.pipe_center_points()
 
 # Pipe internal radius r_i and wall thickness d, external radius re(d).
 ri = 0.01  # m
