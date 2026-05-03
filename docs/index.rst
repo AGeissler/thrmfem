@@ -50,10 +50,8 @@ running thermal simulations in general.
 
 Installation
 ------------
-Install Python, open a terminal and run
-
-.. image:: https://img.shields.io/pypi/v/felupe.svg
-   :target: https://pypi.python.org/pypi/felupe/
+Install (virtual) Python environment, activate the environment, open a
+terminal, got to the subdirectory of `thrmFEM` and run
 
 .. code-block:: shell
 
@@ -62,10 +60,12 @@ Install Python, open a terminal and run
 where ``[all]`` is a combination of ``[autodiff,io,parallel,plot,progress,view]``
 and installs all optional dependencies.
 
+* `felupe <https://github.com/adtzlr/felupe>`_ for FEM engine
 * `numpy <https://github.com/numpy/numpy>`_ for array operations
 * `scipy <https://github.com/scipy/scipy>`_ for sparse matrices
 
-In order to make use of all features of FElupe, it is suggested to install all optional dependencies.
+In order to make use of all features, it is suggested to install all optional
+dependencies.
 
 * `h5py <https://github.com/h5py/h5py>`_ for writing XDMF result files
 * `matplotlib <https://github.com/matplotlib/matplotlib>`_ for plotting graphs
@@ -86,7 +86,8 @@ In order to make use of all features of FElupe, it is suggested to install all o
 License
 -------
 
-thrmFEM - FE Analysis in the thermal domain (C) 2026-2026 Achim Geissler, Muttenz (Switzerland).
+thrmFEM - FE Analysis in the thermal domain (C) 2026-2026 Achim Geissler,
+Muttenz (Switzerland).
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software

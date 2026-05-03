@@ -50,6 +50,7 @@ classifiers = [
 dynamic = ["version"]
 
 dependencies = [
+  "felupe",
   "numpy",
   "scipy",
 ]
