@@ -21,22 +21,27 @@ import numpy as np
 def circ_coord(radius, facets, center=(0,0), hemispheres=2):
     r"""A coordinate generator for faceted circular FEM objects.
 
-    Parameters
-    ----------
-    radius : float
-        Radius of circle.
-    facets : float
-        Number of facets to use for circle or circle section.
-    center : tuple
-        Cartesian coordinates of circle center.
-    hemispheres : integer
-        Number of hemispheres for which to generate coordinates.
+    :param radius: Radius of circle.
+    :type kind: float
+    :param facets: Number of facets to use for circle or circle section.
+    :type facets: float
+    :param center: Cartesian coordinates of circle center.
+    :type center: tuple
+    :type hemispheres: integer
+    :param hemispheres: Number of hemispheres for which to generate coordinates.
+    :return: The coordinates of facet points.
+    :rtype: ndarray
 
     Notes
     -----
     This function ...
 
     """
+    phi = np.linspace(1, 0, facets) * hemispheres * np.pi
+    x_ = [round(center[0]+radius * np.cos(t), 6) for t in phi]
+    y_ = [round(center[1]+radius * np.sin(t), 6) for t in phi]
+    return np.vstack([x_, y_]).T
+
 
 # Create mesh with pipe(s).
 # Slab size, pipe locations.
