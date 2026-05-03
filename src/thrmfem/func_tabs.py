@@ -22,6 +22,22 @@ import numpy as np
 @dataclass
 class TheSlab:
     r""" A dataclass for the basic data of a thermally activated slab.
+    
+    Parameters
+    ----------
+    l_xyz: list
+        List with slab dimensions in (m).
+    origin: list
+        List with origin coordinates x, y, z in (m).
+    n_pipes: int
+        Number of pipes embedded in slab.
+    first_pipe_x: float
+        x coordinate of first pipe center point in (m).
+    pipe_relative_z: float
+        relative z coordinate of pipe layer
+    pipe_distance: float
+        distance between pipe center points in (m).
+
     """
     l_xyz: list[float, float, float]  # [lx, ly, lz]
     origin: list[float, float, float] = [0., 0., 0.]
@@ -32,6 +48,11 @@ class TheSlab:
 
     def pipe_center_points(self):
         r"""Calculate pipe center points.
+
+        Returns
+        -------
+        list of tuples
+            Center point coordinates for all pipes in slab.
         """
         p_centers = []
         for p in range(self.n_pipes):
