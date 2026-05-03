@@ -15,8 +15,34 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
+from dataclasses import dataclass
 import felupe as fem
 import numpy as np
+
+@dataclass
+class TheSlab:
+    r""" A dataclass for the basic data of a thermally activated slab.
+    """
+    l_xyz: list[float, float, float]  # [lx, ly, lz]
+    origin: list[float, float, float] = [0., 0., 0.]
+    n_pipes: int
+    first_pipe_x: float
+    pipe_relative_z: float
+    pipe_distance: float
+
+    def pipe_center_points(self):
+        r"""Calculate pipe center points.
+        """
+        p_centers = []
+        for p in range(self.n_pipes):
+            p_centers.append(
+                (round(self.origin[0] + self.first_pipe_x +\
+                       p*self.pipe_distance, 6),
+                       round(self.l_xyz[2]*self.pipe_relative_z, 6)
+                )
+            )
+        return p_centers
+
 
 def circ_coord(radius, facets, center=(0,0), hemispheres=2):
     r"""A coordinate generator for faceted circular FEM objects.
