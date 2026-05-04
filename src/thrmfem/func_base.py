@@ -22,8 +22,8 @@ import pandas as pd
 import felupe as fp
 
 # Local imports
-from load_data import fem_models, the_db
-from func_fem_utility import write_felupe_model_to_vtk, postprocess
+from load_data import fem_models  #, the_db
+from func_utility import write_felupe_model_to_vtk, postprocess
 
 FELUPE_VERSION = importlib.metadata.version('felupe')
 
