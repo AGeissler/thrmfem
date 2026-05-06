@@ -47,6 +47,15 @@ To run the thrmFEM unit tests, check out this repository and type
 tox
 ```
 
+To run pytest on an individual source file, type (example)
+
+```
+pytest --doctest-modules --doctest-continue-on-failure --verbosity=3 src/felupe/thermal/_solidbody_surface_convection.py
+```
+
+The parameter `--doctest-continue-on-failure` allows to ignore unexpected output
+e.g. from `job()`.
+
 ## 📝 Scientific Publications
 A list of articles in which [![thrmFEM](https://img.shields.io/badge/%F0%9F%94%8D-FElupe-white)](https://thrmfem.readthedocs.io/en/stable) is involved. If you use thrmFEM in your work, ... and optionally add your publication to this list.
 
