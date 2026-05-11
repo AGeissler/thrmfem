@@ -1,0 +1,39 @@
+name,thickness,material,color
+Leichtbauplatte ME,0.01,Leichtbauplatte_ME,white
+plasterboard_18,0.018,plasterboard_HTflx,white
+Daemmung ME,0.26,Daemmung_ME,white
+Insulation_panel_20,0.02,Insulation_panel_HTflx,yellow
+Insulation_panel_30,0.03,Insulation_panel_HTflx,yellow
+Insulation_panel_50,0.05,Insulation_panel_HTflx,yellow
+Insulation_panel_250,0.25,Insulation_panel_HTflx,yellow
+glass,0.006,Float Glas,white
+Unterlagsboden HV,0.06,Unterlagsboden_HV,white
+Unterlagsboden ME,0.04,Unterlagsboden_ME,white
+Unterlagsboden LT,0.04,Unterlagsboden_LT,white
+Unterlagsboden XLT,0.04,Unterlagsboden_XLT,white
+Trittschalldaemmung ME,0.04,Trittschalldaemmung_ME,white
+Beton ME,0.2,Beton_ME,white
+Concrete_2200_140,0.14,Concrete_2200_HTflx,gray
+Concrete_2200_18,0.018,Concrete_2200_HTflx,gray
+Concrete_2400_82,0.082,Concrete_2400_HTflx,gray
+Concrete_2400_150,0.15,Concrete_2400_HTflx,gray
+Composite_Hielscher_270,0.27,Composite_Hielscher,gray
+Composite_Krec_270,0.27,Composite_Krec,gray
+Sichtbackstein,0.15,Sichtbackstein,brown
+Kalksandstein,0.15,Kalksandstein,white
+Gipskarton,0.025,Gipskarton,white
+Mauerwerk_M1,0.15,Verbandmauerwerk_M1,white
+Putz_M1,0.01,Innenputz_M1,white
+Estrich_M1_Z,0.06,Zementestrich_M1,white
+Cement_screed_90,0.09,Cement_screed_HTflx,white
+Estrich_M1_C,0.05,Calciumsulfatestrich_M1,white
+Bodenbelag_M1,0.01,Bauholz_Schwer_M1,brown
+Massivholz_Wand_M1,0.1,Bauholz_Mittel_M1,brown
+Massivholz_Decke_M1,0.1,Bauholz_Mittel_M1,brown
+Soft_wood_20,0.02,Bauholz_Mittel_M1,brown
+Wood_700_50,0.05,Bauholz_Schwer_M1,brown
+Wood_700_30,0.03,Bauholz_Schwer_M1,brown
+Betondecke_M1,0.18,Beton_M1,white
+Daemmung_M1,0.245,Daemmung_ME,white
+Daemmung_M1_MH,0.203,Daemmung_ME,white
+Daemmung_Tbw,0.10,Daemmung_ME,white

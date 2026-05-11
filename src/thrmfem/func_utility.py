@@ -218,7 +218,7 @@ def visualize_model_colored(construction_name,
     return fnam
 
 
-imgf = '../../docs/_static/'
+imgf = '../docs/_static/'
 UNMERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf,
                                     merge=False)
 MERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf)

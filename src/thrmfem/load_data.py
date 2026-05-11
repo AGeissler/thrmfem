@@ -83,7 +83,7 @@ code=inspect.getsource(Database.__init__)
 # %%
 #| echo: true
 #| code-summary: "DB instance"
-# the_db = Database.get_instance()
+the_db = Database.get_instance()
 #
 # room_25 = the_db.spaces["room 25"]
 # room_30 = the_db.spaces["room 30"]

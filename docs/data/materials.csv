@@ -1,0 +1,27 @@
+name,density,specific_heat,thermal_conductivity,vapor_permeability
+Leichtbauplatte_ME,650,1700,0.13,30
+plasterboard_HTflx,1125,1000,0.4,30
+Daemmung_ME,30,1000,0.04,25
+Insulation_panel_HTflx,20,1450,0.035,60
+Float Glas,2500,750,1.0,1000000
+Unterlagsboden_HV,1950,850,1.6,15
+Unterlagsboden_ME,1850,850,1.2,15
+Unterlagsboden_LT,1650,850,1.0,15
+Unterlagsboden_XLT,1250,850,0.5,15
+Trittschalldaemmung_ME,50,1000,0.04,25
+Beton_ME,2400,1000,2.5,150
+Concrete_2200_HTflx,2200,1000,1.65,120
+Concrete_2400_HTflx,2400,1000,2,130
+Composite_Hielscher,2000,1000,1.35,110
+Composite_Krec,2100,219,0.853,110
+Sichtbackstein,1400,940,0.52,8
+Kalksandstein,1800,900,1.0,10
+Gipskarton,1150,1100,0.21,5
+Verbandmauerwerk_M1,1100,940,0.37,5
+Bauholz_Mittel_M1,500,1600,0.13,40
+Bauholz_Schwer_M1,700,1600,0.18,100
+Zementestrich_M1,2000,1000,1.35,25
+Cement_screed_HTflx,1800,1080,1.11,25
+Calciumsulfatestrich_M1,1800,1000,1.2,10
+Beton_M1,2300,1000,2.3,130
+Innenputz_M1,1400,900,0.70,10
