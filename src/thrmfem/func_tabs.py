@@ -40,7 +40,7 @@ class TheSlab:
 
     """
     l_xyz: list[float, float, float]  # [lx, ly, lz]
-    origin: list[float, float, float] = [0., 0., 0.]
+    origin: list[float, float, float] # [x0, y0, z0]
     n_pipes: int
     first_pipe_x: float
     pipe_relative_z: float
@@ -66,7 +66,8 @@ class TheSlab:
 
 
 def circ_coord(radius, facets, center=(0,0), hemispheres=2):
-    r"""A coordinate generator for faceted circular FEM objects.
+    r"""
+    A coordinate generator for faceted circular FEM objects in two dimensions.
 
     :param radius: Radius of circle.
     :type kind: float
@@ -93,7 +94,8 @@ def circ_coord(radius, facets, center=(0,0), hemispheres=2):
 # Create mesh with pipe(s).
 # Slab size, pipe locations.
 slabdim = [1.0, 1.0, 0.22]
-origin = [0., 0., 0.]
+xmin, ymin, zmin = 0., 0., 0.
+origin = [xmin, ymin, zmin]
 
 the_slab = TheSlab(slabdim, origin, n_pipes=4, first_pipe_x=0.2,
                    pipe_relative_z=0.5, pipe_distance=0.2)
@@ -112,7 +114,7 @@ n_points = 6  # mesh points per pipe_near_field length
 
 # Create list of pipe near field meshs.
 near_fields = []
-for p in range(n_pipes):
+for p in range(the_slab.n_pipes):
     # Create quarter circle in concrete for pipe p.
     top=np.vstack([np.linspace(p_centers[p][0],
                                p_centers[p][0] + pipe_near_field,
@@ -143,7 +145,7 @@ for p in range(n_pipes):
 
     # Create half hole mesh by mirroring top quarter along x-axis.
     #
-    # y ^
+    # z ^
     #   |
     #   ------
     #   |    |
@@ -166,7 +168,7 @@ for p in range(n_pipes):
     near_fields.append(full_hole)
 
 # Create remaining (concrete) mesh fields.
-# y ^
+# z ^
 #   |
 #   ----------------------------
 #   |                          |  upper mesh field
@@ -182,48 +184,48 @@ fillers = []
 # Create filler mesh fields, store x0 for each field.
 x0_list = []
 x0_list.append(xmin)
-x0_list.append(round(x0_pipe_0 - pipe_near_field, 6))
+x0_list.append(round(p_centers[0][0] - pipe_near_field, 6))
 fillers.append(
     fem.mesh.Rectangle(
-        a=(xmin, y0_pipes - pipe_near_field),
-        b=(x0_pipe_0 - pipe_near_field, y0_pipes + pipe_near_field),
+        a=(xmin, p_centers[0][1] - pipe_near_field),
+        b=(p_centers[0][0] - pipe_near_field, p_centers[0][1] + pipe_near_field),
         n=(n_points, n_points)))
 
-for mf in range(n_pipes-1):
+for mf in range(the_slab.n_pipes-1):
     x0 = round(p_centers[mf][0] + pipe_near_field, 6)
     x0_list.append(x0)
     x1 = round(p_centers[mf+1][0] - pipe_near_field, 6)
     x0_list.append(x1)
     fillers.append(
         fem.mesh.Rectangle(
-            a=(x0, y0_pipes - pipe_near_field),
-            b=(x1, y0_pipes + pipe_near_field),
+            a=(x0, p_centers[0][1] - pipe_near_field),
+            b=(x1, p_centers[0][1] + pipe_near_field),
             n=(n_points, n_points)
         )
     )
 
 fillers.append(
     fem.mesh.Rectangle(
-        a=(round(p_centers[n_pipes-1][0] + pipe_near_field, 6),
-           y0_pipes - pipe_near_field),
-        b=(xmin + l_concrete, y0_pipes + pipe_near_field),
+        a=(round(p_centers[the_slab.n_pipes-1][0] + pipe_near_field, 6),
+                 p_centers[0][1] - pipe_near_field),
+        b=(xmin + slabdim[0], p_centers[0][1] + pipe_near_field),
         n=(n_points, n_points)))
 
-x0_list.append(round(p_centers[n_pipes-1][0] + pipe_near_field, 6))
-x0_list.append(xmin+l_concrete)
+x0_list.append(round(p_centers[the_slab.n_pipes-1][0] + pipe_near_field, 6))
+x0_list.append(xmin+slabdim[0])
 
 # Now create lower and upper mesh fields.
 for i in range(len(x0_list) - 1):
     fillers.append(
         fem.mesh.Rectangle(
-            a=(x0_list[i], ymin),
-            b=(x0_list[i+1], y0_pipes - pipe_near_field),
+            a=(x0_list[i], zmin),
+            b=(x0_list[i+1], p_centers[0][1] - pipe_near_field),
             n=(n_points, n_points)))
     # Upper mesh field.
     fillers.append(
         fem.mesh.Rectangle(
-            a=(x0_list[i], y0_pipes + pipe_near_field),
-            b=(x0_list[i+1], ymin + d_concrete),
+            a=(x0_list[i], p_centers[0][1] + pipe_near_field),
+            b=(x0_list[i+1], zmin + slabdim[2]),
             n=(n_points, n_points)))
 
 # Combine all concrete meshes.
@@ -322,6 +324,14 @@ top_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
     temperature=20.0,  # °C
 )
 
+pipe_region = fem.RegionQuadBoundary(mesh, mask=)
+pipe_temperature = fem.Field(pipe_region, dim=1)
+pipe_field = fem.FieldContainer([pipe_temperature])
+
+pipe_flux = fem.thermal.SolidBodyHeatFlux(
+    field=pipe_field,
+    heat_flux=120  # W/m2
+)
 
 # %%
 # The heat flux injected to the pipes is defined for all four pipes. Overall
@@ -338,7 +348,8 @@ pipe_region = []
 pipe_field = []
 pipe_flux = []
 for idx, p in enumerate(pipes_ri):
-    pipe_region.append(fem.RegionQuadBoundary(mesh, mask=p)
+    mask = (mesh.points[:, None, :] == p[None, :, :]).all(axis=2).any(axis=1)
+    pipe_region.append(fem.RegionQuadBoundary(mesh, mask=mask))
     pipe_field.append(fem.FieldContainer([fem.Field(pipe_region[idx], dim=1)]))
     pipe_flux.append(fem.thermal.SolidBodyHeatFlux(
         field=pipe_field[idx],
@@ -363,7 +374,6 @@ def callback(stepnumber, substepnumber, substep, flux_data):
 
 time_steps = fem.math.linsteps([0, 24 * 3600], num=int(24 * 3600 / 720))[1:]
 
-
 # %%
 # The time step item is created with the thermal solid bodies. It must be
 # located as the first item in the step to properly update the time step in the
@@ -376,10 +386,14 @@ time_steps = fem.math.linsteps([0, 24 * 3600], num=int(24 * 3600 / 720))[1:]
 time = fem.thermal.TimeStep(
     [*materials, top_heat_transfer, bottom_heat_transfer] + pipe_flux
 )
+
+t_int = 21
+t_ext = 21
+
 ramp = {
     time: time_steps,
-    internal_heat_transfer: t_int,
-    external_heat_transfer: t_ext,
+    top_heat_transfer: t_int,
+    bottom_heat_transfer: t_ext,
 }
 step = fem.Step(
     items=[time, *materials, top_heat_transfer, bottom_heat_transfer] + pipe_flux,
