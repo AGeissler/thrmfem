@@ -1,7 +1,7 @@
 thrmFEM documentation
 =====================
 
-thrmFEMl is a Python 3.11+ 'frontend' kind of package for the finite element
+thrmFEM is a Python 3.11+ 'frontend' kind of package for the finite element
 analysis package 'FElupe' focusing on the formulation and numerical solution
 of problems in the thermal domain.
 This package is intended for scientific research, but is also suitable for
@@ -9,11 +9,13 @@ running thermal simulations in general.
 
 .. grid::
 
-   .. grid-item-card:: 🏃 Beginner's Guide
+   .. grid-item-card:: 🏃 Tutorial
       :link: tutorials
       :link-type: ref
 
-      New to thrmFEM? The Beginner's Guide contains an introduction.
+      New to thrmFEM? The Tutorials contain an introduction based on
+      Step-by-step guides for specific tasks or problems with a focus on
+      practical usability instead of completeness.
 
    .. grid-item-card:: 📖 API reference
       :link: thrmfem-api
@@ -21,22 +23,6 @@ running thermal simulations in general.
 
       The reference guide contains a detailed description of the thrmFEM API.
       It describes how the methods work and which parameters can be used.
-
-.. grid::
-
-   .. grid-item-card:: ☎ How-To
-      :link: how-to
-      :link-type: ref
-
-      Step-by-step guides for specific tasks or problems with a focus on practical
-      usability instead of completeness.
-
-   .. grid-item-card:: 📚 Examples
-      :link: examples
-      :link-type: ref
-
-      A gallery of examples.
-
 
 .. admonition:: Highlights
    :class: admonition
@@ -78,9 +64,7 @@ dependencies.
    :maxdepth: 1
    :caption: Contents:
    
-   tutorial/index
-   examples/index
-   howto
+   tutorial
    thrmfem
 
 License
