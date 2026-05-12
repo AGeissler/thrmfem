@@ -49,12 +49,13 @@ class TheSlab:
     pipe_distance: float
 
     def pipe_center_points(self):
-        r"""Calculate pipe center points.
+        r"""Calculate pipe center points ((currently including a mapping
+        to x-y!)).
 
         Returns
         -------
         list of tuples
-            Center point coordinates for all pipes in slab.
+            Center point coordinates (x,z->y) for all pipes in slab.
         """
         p_centers = []
         for p in range(self.n_pipes):
@@ -87,7 +88,10 @@ def circ_coord(radius, facets, center=(0,0), hemispheres=2):
     This function ...
 
     """
-    phi = np.linspace(1, 0, facets) * hemispheres * np.pi
+    n_add = 0
+    if hemispheres < 2:
+        n_add = 1
+    phi = np.linspace(1, 0, facets + n_add) * hemispheres * np.pi
     x_ = [round(center[0]+radius * np.cos(t), 6) for t in phi]
     y_ = [round(center[1]+radius * np.sin(t), 6) for t in phi]
     return np.vstack([x_, y_]).T
@@ -135,14 +139,15 @@ for p in range(the_slab.n_pipes):
     # coordinates.
     angle = np.concatenate((top[:-1],right))
 
-    # Set number of pipe facet points for quarter of circumference.
-    n_facet_points_quarter = len(angle)
+    # Set number of pipe points and facets for quarter of circumference.
+    n_points_quarter = len(angle)
+    n_facets_quarter = n_points_quarter -1
 
-    base_line = fem.mesh.Line(n=len(angle))
+    base_line = fem.mesh.Line(n=n_points_quarter)
     top_line=base_line.copy(angle)
 
     # Create coordinates for quarter circle.
-    quarter_circle=circ_coord(re, n_facet_points_quarter,
+    quarter_circle=circ_coord(re, n_facets_quarter,
                               p_centers[p], hemispheres=0.5)
 
     bottom_line=base_line.copy(quarter_circle)
@@ -150,7 +155,7 @@ for p in range(the_slab.n_pipes):
 
     # Create half hole mesh by mirroring top quarter along x-axis.
     #
-    # z ^
+    # y ^  (here, y is used for 'area spread')
     #   |
     #   ------
     #   |    |
@@ -241,14 +246,13 @@ concrete_mesh = fem.mesh.concatenate(fillers + near_fields).\
 pipes_ri = []  # needed for masking RegionQuadBoundary()
 pipes = []
 
-n_points = 4*len(angle)  # <= double beginning/end points!!
-n_points = 4*n_facet_points_quarter - 4
+n_points_full_circle = 4*n_points_quarter - 3 # correct for beginning/end points!
 
-base_line = fem.mesh.Line(n=n_points)
+base_line = fem.mesh.Line(n=n_points_full_circle)
 for cntr in p_centers:
-    pipes_ri.append(circ_coord(ri, n_points, cntr))
-    p_ri = base_line.copy(points=circ_coord(ri, n_points, cntr))
-    p_re = base_line.copy(points=circ_coord(re, n_points, cntr))
+    pipes_ri.append(circ_coord(ri, n_points_full_circle, cntr))
+    p_ri = base_line.copy(points=circ_coord(ri, n_points_full_circle, cntr))
+    p_re = base_line.copy(points=circ_coord(re, n_points_full_circle, cntr))
 
     pipes.append(p_ri.fill_between(p_re, n=n_pipe_wall))
 
