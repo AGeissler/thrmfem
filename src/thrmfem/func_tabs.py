@@ -135,12 +135,15 @@ for p in range(the_slab.n_pipes):
     # coordinates.
     angle = np.concatenate((top[:-1],right))
 
+    # Set number of pipe facet points for quarter of circumference.
+    n_facet_points_quarter = len(angle)
+
     base_line = fem.mesh.Line(n=len(angle))
     top_line=base_line.copy(angle)
 
-    # Create coordinates for quarter circle. Needs same number of points as
-    # 'angle'.
-    quarter_circle=circ_coord(re, len(angle), p_centers[p], hemispheres=0.5)
+    # Create coordinates for quarter circle.
+    quarter_circle=circ_coord(re, n_facet_points_quarter,
+                              p_centers[p], hemispheres=0.5)
 
     bottom_line=base_line.copy(quarter_circle)
     face = bottom_line.fill_between(top_line, n=11)
@@ -237,7 +240,10 @@ concrete_mesh = fem.mesh.concatenate(fillers + near_fields).\
 # N pipes.
 pipes_ri = []  # needed for masking RegionQuadBoundary()
 pipes = []
-n_points = 4*len(angle)
+
+n_points = 4*len(angle)  # <= double beginning/end points!!
+n_points = 4*n_facet_points_quarter - 4
+
 base_line = fem.mesh.Line(n=n_points)
 for cntr in p_centers:
     pipes_ri.append(circ_coord(ri, n_points, cntr))
