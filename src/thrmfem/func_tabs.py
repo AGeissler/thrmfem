@@ -19,6 +19,8 @@ from dataclasses import dataclass
 import felupe as fem
 import numpy as np
 
+import matplotlib.pyplot as plt
+
 @dataclass
 class TheSlab:
     r""" A dataclass for the basic data of a thermally activated slab.
@@ -262,11 +264,11 @@ concrete_container = fem.MeshContainer(
 
 container = fem.MeshContainer([pipe_container, concrete_container], merge=True)
 
-container.plot(
-    colors=["sepia", "lightgrey"],
-    labels=["Pipes", "Concrete"],
-    show_edges=False,
-).show()
+# container.plot(
+#     colors=["sepia", "lightgrey"],
+#     labels=["Pipes", "Concrete"],
+#     show_edges=False,
+# ).show()
 
 
 # %%
@@ -324,14 +326,6 @@ top_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
     temperature=20.0,  # °C
 )
 
-pipe_region = fem.RegionQuadBoundary(mesh, mask=)
-pipe_temperature = fem.Field(pipe_region, dim=1)
-pipe_field = fem.FieldContainer([pipe_temperature])
-
-pipe_flux = fem.thermal.SolidBodyHeatFlux(
-    field=pipe_field,
-    heat_flux=120  # W/m2
-)
 
 # %%
 # The heat flux injected to the pipes is defined for all four pipes. Overall
@@ -356,6 +350,7 @@ for idx, p in enumerate(pipes_ri):
         heat_flux=294.6,  # W / m^2, 74/(4*3.14*2*ri)
     ))
 
+
 # %%
 # A callback-function records the mean surface heat flux at the internal and
 # external boundaries after each completed time step. The mean surface heat
@@ -371,8 +366,15 @@ def callback(stepnumber, substepnumber, substep, flux_data):
     heat_flux = materials[0].heat_flux_boundary
     flux_data["top"].append(heat_flux(region=top_region))
     flux_data["bottom"].append(heat_flux(region=bottom_region))
+    pflux = 0
+    for p in pipe_region:
+        pflux += heat_flux(region=p)
+    flux_data["pipes"].append(pflux)
 
-time_steps = fem.math.linsteps([0, 24 * 3600], num=int(24 * 3600 / 720))[1:]
+n_days = 1
+n_timesteps = int(n_days * 24 * 3600 / 720)
+
+time_steps = fem.math.linsteps([0, n_days * 24 * 3600], num=n_timesteps)[1:]
 
 # %%
 # The time step item is created with the thermal solid bodies. It must be
@@ -387,8 +389,8 @@ time = fem.thermal.TimeStep(
     [*materials, top_heat_transfer, bottom_heat_transfer] + pipe_flux
 )
 
-t_int = 21
-t_ext = 21
+t_int = fem.math.linsteps([21, 21], num=n_timesteps)
+t_ext = fem.math.linsteps([21, 21], num=n_timesteps)
 
 ramp = {
     time: time_steps,
@@ -400,7 +402,7 @@ step = fem.Step(
     ramp=ramp,
 )
 
-flux_data = {"top": [], "bottom": []}
+flux_data = {"top": [], "bottom": [], "pipes": []}
 
 job = fem.Job(steps=[step], callback=callback, flux_data=flux_data).evaluate(
     x0=field,
@@ -414,8 +416,9 @@ job = fem.Job(steps=[step], callback=callback, flux_data=flux_data).evaluate(
 # %%
 # Internal and external surface heat flux values are plotted over time.
 fig, ax = plt.subplots()
-ax.plot(time_steps / 3600, flux_data["top"], color="C3", label="external")
-ax.plot(time_steps / 3600, flux_data["bottom"], color="C0", label="internal")
+ax.plot(time_steps / 3600, flux_data["top"], color="C3", label="top")
+ax.plot(time_steps / 3600, flux_data["bottom"], color="C0", label="bottom")
+ax.plot(time_steps / 3600, flux_data["pipes"], color="C1", label="pipes")
 
 tmin, tmax = ax.get_xlim()
 ax.plot([tmin, tmax], np.zeros(2), "black", lw=0.5)
