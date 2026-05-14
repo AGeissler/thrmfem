@@ -21,10 +21,12 @@ import numpy as np
 
 import matplotlib.pyplot as plt
 
+PRECISION=6  # Number of digits for all rounding of float values
+
 @dataclass
 class TheSlab:
     r""" A dataclass for the basic data of a thermally activated slab.
-    
+
     Parameters
     ----------
     l_xyz: list
@@ -57,20 +59,21 @@ class TheSlab:
         list of tuples
             Center point coordinates (x,z->y) for all pipes in slab.
         """
-        p_centers = []
+        center_points = []
         for p in range(self.n_pipes):
-            p_centers.append(
+            center_points.append(
                 (round(self.origin[0] + self.first_pipe_x +\
-                       p*self.pipe_distance, 6),
-                       round(self.l_xyz[2]*self.pipe_relative_z, 6)
+                       p*self.pipe_distance, PRECISION),
+                       round(self.l_xyz[2]*self.pipe_relative_z, PRECISION)
                 )
             )
-        return p_centers
+        return center_points
 
 
-def circ_coord(radius, facets, center=(0,0), hemispheres=2):
+def circle_points(radius, facets, center=(0,0), hemispheres=2):
     r"""
-    A coordinate generator for faceted circular FEM objects in two dimensions.
+    A mesh point coordinate generator for faceted circular FEM objects in two
+    dimensions.
 
     :param radius: Radius of circle.
     :type kind: float
@@ -92,9 +95,91 @@ def circ_coord(radius, facets, center=(0,0), hemispheres=2):
     if hemispheres < 2:
         n_add = 1
     phi = np.linspace(1, 0, facets + n_add) * hemispheres * np.pi
-    x_ = [round(center[0]+radius * np.cos(t), 6) for t in phi]
-    y_ = [round(center[1]+radius * np.sin(t), 6) for t in phi]
+    x_ = [round(center[0]+radius * np.cos(t), PRECISION) for t in phi]
+    y_ = [round(center[1]+radius * np.sin(t), PRECISION) for t in phi]
     return np.vstack([x_, y_]).T
+
+
+def create_quarter_hole(center, radius, side_length, n_mesh_points):
+    r"""
+    Create mesh for quarter circle in plate.
+    """
+    x_ = [center[0], center[0] + side_length]
+    y_ = [center[1], center[1] + side_length]
+    top = np.vstack([np.linspace(x_[0], x_[1], n_mesh_points),
+                     np.linspace(y_[1], y_[1], n_mesh_points)]).T
+    right = np.vstack([np.linspace(x_[1], x_[1], n_mesh_points),
+                       np.linspace(y_[1], y_[0], n_mesh_points)]).T
+
+    # Put top and right lines together, drop duplicate 'corner point'
+    # coordinates.
+    angle = np.concatenate((top[:-1],right))
+
+    # Set number of pipe points and facets for quarter of circumference.
+    n_points_quarter = len(angle)
+
+    base_line = fem.mesh.Line(n=n_points_quarter)
+    top_line = base_line.copy(angle)
+
+    # Create point coordinates for quarter circle and quarter circle line.
+    quarter_circle = circle_points(radius,
+                                   n_points_quarter - 1,
+                                   center,
+                                   hemispheres=0.5)
+    bottom_line = base_line.copy(quarter_circle)
+
+    # Create quarter hole.
+    # y ^  (here, y is used for 'area spread')
+    #   |
+    #   ------
+    #   |    |
+    #   ⊃---------> x
+    quarter_hole = bottom_line.fill_between(top_line, n=11)
+
+    return quarter_hole, n_points_quarter
+
+
+def pipe_near_fields(slab, pipe_rad, near_field_size=0.052, n_mesh_points=6):
+    """
+    Create list of pipe near field meshs.
+    """
+    centers = slab.pipe_center_points()
+
+    near_field_list = []
+    for p in range(slab.n_pipes):
+        quarter_hole, n_points_quarter = create_quarter_hole(centers[p],
+                                                             pipe_rad,
+                                                             near_field_size,
+                                                             n_mesh_points)
+
+        # Create half hole mesh by mirroring top quarter along x-axis.
+        #
+        # y ^  (here, y is used for 'area spread')
+        #   |
+        #   ------
+        #   |    |
+        #   ⊃---------->
+        #   |    |     x
+        #   ------
+        half_hole = fem.mesh.concatenate(
+            [quarter_hole,
+             quarter_hole.mirror(normal=[0, 1, 0],
+                                 centerpoint=[centers[p][0],
+                                              centers[p][1],
+                                              0])
+             ]
+        ).merge_duplicate_points()
+
+        # Create full hole mesh by mirroring right-side half-hole along y-axis.
+        full_hole = fem.mesh.concatenate(
+            [half_hole,
+             half_hole.mirror(normal=[-1,0,0],
+                              centerpoint=[centers[p][0], centers[p][1], 0])]
+        ).merge_duplicate_points()
+
+        near_field_list.append(full_hole)
+
+    return near_field_list, n_points_quarter
 
 
 # Create mesh with pipe(s).
@@ -108,74 +193,18 @@ the_slab = TheSlab(slabdim, origin, n_pipes=4, first_pipe_x=0.2,
 
 p_centers = the_slab.pipe_center_points()
 
-# Pipe internal radius r_i and wall thickness d, external radius re(d).
+# Pipe internal radius r_i, pipe external radius r_e, number of mesh points for
+# pipe wall.
 ri = 0.01  # m
-d = 0.003  # m
-re = round(ri + d, 6)
+re = 0.013  # m
+n_pipe_wall=6  # mesh points for pipe wall thickness
 
 # Base mesh data.
-pipe_near_field = round(2*(2*re), 6)  # size of 'near field' mesh
-n_pipe_wall=6  # mesh points for pipe wall thickness
+pipe_near_field_size = round(2*(2*re), PRECISION)  # size of 'near field' mesh
 n_points = 6  # mesh points per pipe_near_field length
 
-# Create list of pipe near field meshs.
-near_fields = []
-for p in range(the_slab.n_pipes):
-    # Create quarter circle in concrete for pipe p.
-    top=np.vstack([np.linspace(p_centers[p][0],
-                               p_centers[p][0] + pipe_near_field,
-                               n_points),
-                   np.linspace(p_centers[p][1] + pipe_near_field,
-                               p_centers[p][1] + pipe_near_field,
-                               n_points)]).T
-    right=np.vstack([np.linspace(p_centers[p][0] + pipe_near_field,
-                                 p_centers[p][0] + pipe_near_field,
-                                 n_points),
-                     np.linspace(p_centers[p][1] + pipe_near_field,
-                                 p_centers[p][1],
-                                 n_points)]).T
-
-    # Put top and right lines together, drop duplicate 'corner point'
-    # coordinates.
-    angle = np.concatenate((top[:-1],right))
-
-    # Set number of pipe points and facets for quarter of circumference.
-    n_points_quarter = len(angle)
-    n_facets_quarter = n_points_quarter -1
-
-    base_line = fem.mesh.Line(n=n_points_quarter)
-    top_line=base_line.copy(angle)
-
-    # Create coordinates for quarter circle.
-    quarter_circle=circ_coord(re, n_facets_quarter,
-                              p_centers[p], hemispheres=0.5)
-
-    bottom_line=base_line.copy(quarter_circle)
-    face = bottom_line.fill_between(top_line, n=11)
-
-    # Create half hole mesh by mirroring top quarter along x-axis.
-    #
-    # y ^  (here, y is used for 'area spread')
-    #   |
-    #   ------
-    #   |    |
-    #   ⊃---------->
-    #   |    |     x
-    #   ------
-    half_hole = fem.mesh.concatenate(
-        [face,
-         face.mirror(normal=[0, 1, 0],
-                     centerpoint=[p_centers[p][0], p_centers[p][1], 0])]
-    ).merge_duplicate_points()
-
-    # Create full hole mesh by mirroring right-side half-hole along y-axis.
-    full_hole = fem.mesh.concatenate(
-        [half_hole,
-         half_hole.mirror(normal=[-1,0,0],
-                          centerpoint=[p_centers[p][0], p_centers[p][1], 0])]
-    ).merge_duplicate_points()
-
-    near_fields.append(full_hole)
+near_fields, n_points_quarter = pipe_near_fields(the_slab, re,
+                                                 pipe_near_field_size)
 
 # Create remaining (concrete) mesh fields.
 # z ^
@@ -188,40 +217,40 @@ for p in range(the_slab.n_pipes):
 #   |                          |  lower mesh field
 #   --------------------------------> x
 #
-n_points = len(angle)  # reset number of grid points
+n_points = n_points_quarter  # redefine base number of mesh points
 fillers = []
 
 # Create filler mesh fields, store x0 for each field.
 x0_list = []
 x0_list.append(xmin)
-x0_list.append(round(p_centers[0][0] - pipe_near_field, 6))
+x0_list.append(round(p_centers[0][0] - pipe_near_field_size, PRECISION))
 fillers.append(
     fem.mesh.Rectangle(
-        a=(xmin, p_centers[0][1] - pipe_near_field),
-        b=(p_centers[0][0] - pipe_near_field, p_centers[0][1] + pipe_near_field),
+        a=(xmin, p_centers[0][1] - pipe_near_field_size),
+        b=(p_centers[0][0] - pipe_near_field_size, p_centers[0][1] + pipe_near_field_size),
         n=(n_points, n_points)))
 
 for mf in range(the_slab.n_pipes-1):
-    x0 = round(p_centers[mf][0] + pipe_near_field, 6)
+    x0 = round(p_centers[mf][0] + pipe_near_field_size, PRECISION)
     x0_list.append(x0)
-    x1 = round(p_centers[mf+1][0] - pipe_near_field, 6)
+    x1 = round(p_centers[mf+1][0] - pipe_near_field_size, PRECISION)
     x0_list.append(x1)
     fillers.append(
         fem.mesh.Rectangle(
-            a=(x0, p_centers[0][1] - pipe_near_field),
-            b=(x1, p_centers[0][1] + pipe_near_field),
+            a=(x0, p_centers[0][1] - pipe_near_field_size),
+            b=(x1, p_centers[0][1] + pipe_near_field_size),
             n=(n_points, n_points)
         )
     )
 
 fillers.append(
     fem.mesh.Rectangle(
-        a=(round(p_centers[the_slab.n_pipes-1][0] + pipe_near_field, 6),
-                 p_centers[0][1] - pipe_near_field),
-        b=(xmin + slabdim[0], p_centers[0][1] + pipe_near_field),
+        a=(round(p_centers[the_slab.n_pipes-1][0] + pipe_near_field_size, PRECISION),
+                 p_centers[0][1] - pipe_near_field_size),
+        b=(xmin + slabdim[0], p_centers[0][1] + pipe_near_field_size),
         n=(n_points, n_points)))
 
-x0_list.append(round(p_centers[the_slab.n_pipes-1][0] + pipe_near_field, 6))
+x0_list.append(round(p_centers[the_slab.n_pipes-1][0] + pipe_near_field_size, PRECISION))
 x0_list.append(xmin+slabdim[0])
 
 # Now create lower and upper mesh fields.
@@ -229,12 +258,12 @@ for i in range(len(x0_list) - 1):
     fillers.append(
         fem.mesh.Rectangle(
             a=(x0_list[i], zmin),
-            b=(x0_list[i+1], p_centers[0][1] - pipe_near_field),
+            b=(x0_list[i+1], p_centers[0][1] - pipe_near_field_size),
             n=(n_points, n_points)))
     # Upper mesh field.
     fillers.append(
         fem.mesh.Rectangle(
-            a=(x0_list[i], p_centers[0][1] + pipe_near_field),
+            a=(x0_list[i], p_centers[0][1] + pipe_near_field_size),
             b=(x0_list[i+1], zmin + slabdim[2]),
             n=(n_points, n_points)))
 
@@ -250,9 +279,9 @@ n_points_full_circle = 4*n_points_quarter - 3 # correct for beginning/end points
 
 base_line = fem.mesh.Line(n=n_points_full_circle)
 for cntr in p_centers:
-    pipes_ri.append(circ_coord(ri, n_points_full_circle, cntr))
-    p_ri = base_line.copy(points=circ_coord(ri, n_points_full_circle, cntr))
-    p_re = base_line.copy(points=circ_coord(re, n_points_full_circle, cntr))
+    pipes_ri.append(circle_points(ri, n_points_full_circle, cntr))
+    p_ri = base_line.copy(points=circle_points(ri, n_points_full_circle, cntr))
+    p_re = base_line.copy(points=circle_points(re, n_points_full_circle, cntr))
 
     pipes.append(p_ri.fill_between(p_re, n=n_pipe_wall))
 
@@ -433,7 +462,7 @@ ax.plot(time_steps / 3600, flux_data["pipes"], color="C1", label="pipes")
 tmin, tmax = ax.get_xlim()
 ax.plot([tmin, tmax], np.zeros(2), "black", lw=0.5)
 
-text_kwargs = dict(transform=ax.transAxes, ha="center", va="center")
+text_kwargs = {"transform": ax.transAxes, "ha": "center", "va": "center"}
 ax.text(0.5, 0.97, "heat goes here", **text_kwargs)
 ax.text(0.5, 0.03, "heat goes there", **text_kwargs)
 
@@ -448,4 +477,3 @@ ax.set(xlim=(tmin, tmax),
 # visualizes the temperature distribution.
 view = mesh.view(point_data={"Field": temperature.values})
 view.plot("Field", scalar_bar_vertical=True).show()
-
