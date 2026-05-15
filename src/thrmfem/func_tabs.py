@@ -513,7 +513,7 @@ def callback(stepnumber, substepnumber, substep, flux_data):
         pflux += heat_flux(region=p)
     flux_data["pipes"].append(pflux)
 
-n_days = 3
+n_days = 1
 n_timesteps = int(n_days * 24 * 3600 / 720)
 
 time_steps = fem.math.linsteps([0, n_days * 24 * 3600], num=n_timesteps)[1:]

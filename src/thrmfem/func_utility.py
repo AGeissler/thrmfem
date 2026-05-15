@@ -39,7 +39,7 @@ from load_data import fem_models
 # %%
 #| code-summary: "merge_blocks()"
 def merge_blocks(mat_matrix, _dx, _dy, xmin, ymin, merge=True):
-    """
+    r"""
     Merge contiguous cells with the same material into maximal, grid-aligned
     rectangles, or return individual cells.
     mat_matrix: 2D numpy array of material indices
@@ -129,7 +129,7 @@ def merge_blocks(mat_matrix, _dx, _dy, xmin, ymin, merge=True):
 #| code-summary: "visualize_model_colored()"
 def visualize_model_colored(construction_name,
                             outfolder='./files/fem/', merge=True):
-    """
+    r"""
     Visualize (merged) rectangles with colored materials.
     construction_name: name of the construction
     merged_rects: list of (mat_id, x0, y0, w, h, run_w, run_h)
@@ -254,7 +254,7 @@ MERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf)
 
 # %%
 def write_felupe_model_to_vtk(cn_sys, field, material_index):
-    """
+    r"""
     Write a FElupe model to vtk file.
     """
     # cell_data: dict[str, list[ArrayLike]] | None = None,
@@ -327,7 +327,7 @@ def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
 # %%
 #| code-summary: "postprocess()"
 def postprocess(construction_name, resdf, dt):
-    """ --------------
+    r""" --------------
         Postprocessing
         --------------"""
     # Use last day of data.
