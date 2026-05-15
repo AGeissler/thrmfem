@@ -156,6 +156,13 @@ def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
                             n_mesh_points=6):
     """
     Create list of pipe near field meshs.
+
+    Returns
+    -------
+    list: [mesh, mesh, ...]
+        List of slab.n_pipes near field meshs.
+    float:
+        Number of mesh points to use for full circle.
     """
     centers = slab.pipe_center_points()
 
@@ -193,7 +200,7 @@ def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
 
         near_field_list.append(full_hole)
 
-    return near_field_list, n_points_quarter
+    return near_field_list, 4*n_points_quarter - 3 # correct for beginning/end points!
 
 
 def create_single_pipe_far_fields(slab, near_field, n_points_y=None):
@@ -353,80 +360,28 @@ n_pipe_wall=6  # mesh points for pipe wall thickness
 pipe_near_field_size = round(2*(2*re), PRECISION)  # size of 'near field' mesh
 n_points = 6  # mesh points per pipe_near_field_size
 
-near_fields, n_points_quarter = create_pipe_near_fields(
+near_fields, n_points_circle = create_pipe_near_fields(
     the_slab, re, 
     near_field_size=pipe_near_field_size,
     n_mesh_points=n_points
 )
 
-all_flr = create_all_fillers(the_slab, near_fields)
-fem.ViewMesh(all_flr).plot().show()
-
-n_points = n_points_quarter  # redefine base number of mesh points
-fillers = []
-
-# Create filler mesh fields, store x0 for each field.
-x0_list = []
-x0_list.append(xmin)
-x0_list.append(round(p_centers[0][0] - pipe_near_field_size, PRECISION))
-fillers.append(
-    fem.mesh.Rectangle(
-        a=(xmin, p_centers[0][1] - pipe_near_field_size),
-        b=(p_centers[0][0] - pipe_near_field_size, p_centers[0][1] + pipe_near_field_size),
-        n=(n_points, n_points)))
-
-for mf in range(the_slab.n_pipes-1):
-    x0 = round(p_centers[mf][0] + pipe_near_field_size, PRECISION)
-    x0_list.append(x0)
-    x1 = round(p_centers[mf+1][0] - pipe_near_field_size, PRECISION)
-    x0_list.append(x1)
-    fillers.append(
-        fem.mesh.Rectangle(
-            a=(x0, p_centers[0][1] - pipe_near_field_size),
-            b=(x1, p_centers[0][1] + pipe_near_field_size),
-            n=(n_points, n_points)
-        )
-    )
-
-fillers.append(
-    fem.mesh.Rectangle(
-        a=(round(p_centers[the_slab.n_pipes-1][0] + pipe_near_field_size, PRECISION),
-                 p_centers[0][1] - pipe_near_field_size),
-        b=(xmin + slabdim[0], p_centers[0][1] + pipe_near_field_size),
-        n=(n_points, n_points)))
-
-x0_list.append(round(p_centers[the_slab.n_pipes-1][0] + pipe_near_field_size, PRECISION))
-x0_list.append(xmin+slabdim[0])
-
-# Now create lower and upper mesh fields.
-for i in range(len(x0_list) - 1):
-    fillers.append(
-        fem.mesh.Rectangle(
-            a=(x0_list[i], zmin),
-            b=(x0_list[i+1], p_centers[0][1] - pipe_near_field_size),
-            n=(n_points, n_points)))
-    # Upper mesh field.
-    fillers.append(
-        fem.mesh.Rectangle(
-            a=(x0_list[i], p_centers[0][1] + pipe_near_field_size),
-            b=(x0_list[i+1], zmin + slabdim[2]),
-            n=(n_points, n_points)))
+fillers = create_all_fillers(the_slab, near_fields)
+# fem.ViewMesh(all_flr).plot().show()
 
 # Combine all concrete meshes.
-concrete_mesh = fem.mesh.concatenate(fillers + near_fields).\
+concrete_mesh = fem.mesh.concatenate([fillers] + near_fields).\
     merge_duplicate_points()
 
 # N pipes.
 pipes_ri = []  # needed for masking RegionQuadBoundary()
 pipes = []
 
-n_points_full_circle = 4*n_points_quarter - 3 # correct for beginning/end points!
-
-base_line = fem.mesh.Line(n=n_points_full_circle)
+base_line = fem.mesh.Line(n=n_points_circle)
 for cntr in p_centers:
-    pipes_ri.append(circle_points(ri, n_points_full_circle, cntr))
-    p_ri = base_line.copy(points=circle_points(ri, n_points_full_circle, cntr))
-    p_re = base_line.copy(points=circle_points(re, n_points_full_circle, cntr))
+    pipes_ri.append(circle_points(ri, n_points_circle, cntr))
+    p_ri = base_line.copy(points=circle_points(ri, n_points_circle, cntr))
+    p_re = base_line.copy(points=circle_points(re, n_points_circle, cntr))
 
     pipes.append(p_ri.fill_between(p_re, n=n_pipe_wall))
 
@@ -442,7 +397,7 @@ pipe_container = fem.MeshContainer(
 ).stack()
 
 concrete_container = fem.MeshContainer(
-    fillers + near_fields,
+    [fillers] + near_fields,
     merge=True,
 ).stack()
 
