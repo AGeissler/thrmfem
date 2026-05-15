@@ -21,7 +21,7 @@ import numpy as np
 
 import matplotlib.pyplot as plt
 
-PRECISION=6  # Number of digits for all rounding of float values
+PRECISION=8  # Number of digits for all rounding of float values
 
 @dataclass
 class TheSlab:
@@ -81,7 +81,9 @@ class TheSlab:
         y0 = self.origin[2]
         y1 = self.origin[2] + self.l_xyz[2]
 
-        return np.array([[x0, y0], [x1, y0], [x0, y1], [x1, y1]])
+        return np.around(
+            np.array([[x0, y0], [x1, y0], [x0, y1], [x1, y1]]),
+            decimals=PRECISION)
 
 def circle_points(radius, facets, center=(0,0), hemispheres=2):
     r"""
@@ -107,7 +109,8 @@ def circle_points(radius, facets, center=(0,0), hemispheres=2):
     n_add = 0
     if hemispheres < 2:
         n_add = 1
-    phi = np.linspace(1, 0, facets + n_add) * hemispheres * np.pi
+    phi = np.around(np.linspace(1, 0, facets + n_add) * hemispheres * np.pi,
+                    decimals=PRECISION)
     x_ = [round(center[0]+radius * np.cos(t), PRECISION) for t in phi]
     y_ = [round(center[1]+radius * np.sin(t), PRECISION) for t in phi]
     return np.vstack([x_, y_]).T
@@ -126,7 +129,7 @@ def create_quarter_hole(center, radius, side_length, n_mesh_points):
 
     # Put top and right lines together, drop duplicate 'corner point'
     # coordinates.
-    angle = np.concatenate((top[:-1],right))
+    angle = np.around(np.concatenate((top[:-1],right)), decimals=PRECISION)
 
     # Set number of pipe points and facets for quarter of circumference.
     n_points_quarter = len(angle)
@@ -189,14 +192,14 @@ def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
                                               centers[p][1],
                                               0])
              ]
-        ).merge_duplicate_points()
+        ).merge_duplicate_points(decimals=PRECISION)
 
         # Create full hole mesh by mirroring right-side half-hole along y-axis.
         full_hole = fem.mesh.concatenate(
             [half_hole,
-             half_hole.mirror(normal=[-1,0,0],
+             half_hole.mirror(normal=[1,0,0],
                               centerpoint=[centers[p][0], centers[p][1], 0])]
-        ).merge_duplicate_points()
+        ).merge_duplicate_points(decimals=PRECISION)
 
         near_field_list.append(full_hole)
 
@@ -306,7 +309,8 @@ def create_single_filler(slab, pipe_idx, near_field):
 
         fillers = fillers + build_filler_sections(_x0, _x1, _y)
 
-    return fem.mesh.concatenate(fillers).merge_duplicate_points()
+    return fem.mesh.concatenate(fillers).merge_duplicate_points(
+        decimals=PRECISION)
 
 
 def create_all_fillers(slab, near_fields):
@@ -337,18 +341,17 @@ def create_all_fillers(slab, near_fields):
             create_single_filler(slab, p_idx, near_fields[p_idx])
             )
 
-    return fem.mesh.concatenate(far_fields + fillers).merge_duplicate_points()
+    return fem.mesh.concatenate(far_fields + fillers).\
+        merge_duplicate_points(decimals=PRECISION)
 
-# Create mesh with pipe(s).
-# Slab size, pipe locations.
-slabdim = [1.0, 1.0, 0.22]
-xmin, ymin, zmin = 0., 0., 0.
-origin = [xmin, ymin, zmin]
 
-the_slab = TheSlab(slabdim, origin, n_pipes=4, first_pipe_x=0.2,
-                   pipe_relative_z=0.5, pipe_distance=0.2)
-
-p_centers = the_slab.pipe_center_points()
+# Create slab, set number of pipes and their locations.
+the_slab = TheSlab([1.0, 1.0, 0.22],
+                   [0., 0., 0.],
+                   n_pipes=4,
+                   first_pipe_x=0.2,
+                   pipe_relative_z=0.5,
+                   pipe_distance=0.2)
 
 # Pipe internal radius r_i, pipe external radius r_e, number of mesh points for
 # pipe wall.
@@ -371,14 +374,14 @@ fillers = create_all_fillers(the_slab, near_fields)
 
 # Combine all concrete meshes.
 concrete_mesh = fem.mesh.concatenate([fillers] + near_fields).\
-    merge_duplicate_points()
+    merge_duplicate_points(decimals=PRECISION)
 
 # N pipes.
 pipes_ri = []  # needed for masking RegionQuadBoundary()
 pipes = []
 
 base_line = fem.mesh.Line(n=n_points_circle)
-for cntr in p_centers:
+for cntr in the_slab.pipe_center_points():
     pipes_ri.append(circle_points(ri, n_points_circle, cntr))
     p_ri = base_line.copy(points=circle_points(ri, n_points_circle, cntr))
     p_re = base_line.copy(points=circle_points(re, n_points_circle, cntr))
@@ -486,7 +489,7 @@ for idx, p in enumerate(pipes_ri):
     pipe_field.append(fem.FieldContainer([fem.Field(pipe_region[idx], dim=1)]))
     pipe_flux.append(fem.thermal.SolidBodyHeatFlux(
         field=pipe_field[idx],
-        heat_flux=294.6,  # W / m^2, 74/(4*3.14*2*ri)
+        heat_flux=-294.6,  # W / m^2, 74/(4*3.14*2*ri)
     ))
 
 
@@ -510,7 +513,7 @@ def callback(stepnumber, substepnumber, substep, flux_data):
         pflux += heat_flux(region=p)
     flux_data["pipes"].append(pflux)
 
-n_days = 1
+n_days = 3
 n_timesteps = int(n_days * 24 * 3600 / 720)
 
 time_steps = fem.math.linsteps([0, n_days * 24 * 3600], num=n_timesteps)[1:]
