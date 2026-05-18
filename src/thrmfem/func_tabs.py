@@ -60,10 +60,10 @@ class TheSlab:
             Center point coordinates (x,z->y) for all pipes in slab.
         """
         center_points = []
-        for p in range(self.n_pipes):
+        for p_ in range(self.n_pipes):
             center_points.append(
                 (round(self.origin[0] + self.first_pipe_x +\
-                       p*self.pipe_distance, PRECISION),
+                       p_*self.pipe_distance, PRECISION),
                        round(self.l_xyz[2]*self.pipe_relative_z, PRECISION)
                 )
             )
@@ -71,7 +71,7 @@ class TheSlab:
 
     def corner_points(self):
         r"""Return slab corner points as 2d array(), use x and z values.
-        
+
           3 - 4
           |   |
           1 - 2
@@ -134,15 +134,15 @@ def create_quarter_hole(center, radius, side_length, n_mesh_points):
     # Set number of pipe points and facets for quarter of circumference.
     n_points_quarter = len(angle)
 
-    base_line = fem.mesh.Line(n=n_points_quarter)
-    top_line = base_line.copy(angle)
+    line_dummy = fem.mesh.Line(n=n_points_quarter)
+    top_line = line_dummy.copy(angle)
 
     # Create point coordinates for quarter circle and quarter circle line.
     quarter_circle = circle_points(radius,
                                    n_points_quarter - 1,
                                    center,
                                    hemispheres=0.5)
-    bottom_line = base_line.copy(quarter_circle)
+    bottom_line = line_dummy.copy(quarter_circle)
 
     # Create quarter hole.
     # y ^  (here, y is used for 'area spread')
@@ -170,8 +170,8 @@ def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
     centers = slab.pipe_center_points()
 
     near_field_list = []
-    for p in range(slab.n_pipes):
-        quarter_hole, n_points_quarter = create_quarter_hole(centers[p],
+    for p_ in range(slab.n_pipes):
+        quarter_hole, n_points_quarter = create_quarter_hole(centers[p_],
                                                              pipe_rad,
                                                              near_field_size,
                                                              n_mesh_points)
@@ -188,8 +188,8 @@ def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
         half_hole = fem.mesh.concatenate(
             [quarter_hole,
              quarter_hole.mirror(normal=[0, 1, 0],
-                                 centerpoint=[centers[p][0],
-                                              centers[p][1],
+                                 centerpoint=[centers[p_][0],
+                                              centers[p_][1],
                                               0])
              ]
         ).merge_duplicate_points(decimals=PRECISION)
@@ -198,7 +198,7 @@ def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
         full_hole = fem.mesh.concatenate(
             [half_hole,
              half_hole.mirror(normal=[1,0,0],
-                              centerpoint=[centers[p][0], centers[p][1], 0])]
+                              centerpoint=[centers[p_][0], centers[p_][1], 0])]
         ).merge_duplicate_points(decimals=PRECISION)
 
         near_field_list.append(full_hole)
@@ -216,7 +216,7 @@ def create_single_pipe_far_fields(slab, near_field, n_points_y=None):
     -------
     list: [mesh, mesh]
         Mesh above near_field, mesh below near_field.
-        
+
     """
     #    3---4
     #    |   |
@@ -296,7 +296,7 @@ def create_single_filler(slab, pipe_idx, near_field):
                                    n=(n_points_x, n_points_y))
         return [upper, middle, lower]
 
-    fillers = build_filler_sections(_x0, _x1, _y)
+    the_fillers = build_filler_sections(_x0, _x1, _y)
 
     if pipe_idx == slab.n_pipes - 1:
         # For the last pipe the final filler starting at the right (x1) edge of
@@ -307,9 +307,9 @@ def create_single_filler(slab, pipe_idx, near_field):
         # Filler ends at right edge of slab.
         _x1, _ = np.round(slab.corner_points()[3], decimals=PRECISION)
 
-        fillers = fillers + build_filler_sections(_x0, _x1, _y)
+        the_fillers = the_fillers + build_filler_sections(_x0, _x1, _y)
 
-    return fem.mesh.concatenate(fillers).merge_duplicate_points(
+    return fem.mesh.concatenate(the_fillers).merge_duplicate_points(
         decimals=PRECISION)
 
 
@@ -320,9 +320,9 @@ def create_all_fillers(slab, near_fields):
        |
        ---- --- -- --- -- --- -- --- ----
        |                                | upper mesh field
-    
+
        |     o      o      o      o     | left fill, n_pipes - 1 fillers, right fill
-    
+
        |                                | lower mesh field
        ---- --- -- --- -- --- -- --- -------------> x
          0       1      2      3      3   pipe_idx
@@ -333,7 +333,7 @@ def create_all_fillers(slab, near_fields):
         Complete filler mesh
     """
     far_fields = []
-    fillers = []
+    all_fillers = []
     for p_idx in range(slab.n_pipes):
         far_fields += create_single_pipe_far_fields(
             slab, near_fields[p_idx], n_points_y=None)
@@ -341,7 +341,7 @@ def create_all_fillers(slab, near_fields):
             create_single_filler(slab, p_idx, near_fields[p_idx])
             )
 
-    return fem.mesh.concatenate(far_fields + fillers).\
+    return fem.mesh.concatenate(far_fields + all_fillers).\
         merge_duplicate_points(decimals=PRECISION)
 
 
@@ -363,17 +363,17 @@ n_pipe_wall=6  # mesh points for pipe wall thickness
 pipe_near_field_size = round(2*(2*re), PRECISION)  # size of 'near field' mesh
 n_points = 6  # mesh points per pipe_near_field_size
 
-near_fields, n_points_circle = create_pipe_near_fields(
-    the_slab, re, 
+pipe_near_fields, n_points_circle = create_pipe_near_fields(
+    the_slab, re,
     near_field_size=pipe_near_field_size,
     n_mesh_points=n_points
 )
 
-fillers = create_all_fillers(the_slab, near_fields)
+fillers = create_all_fillers(the_slab, pipe_near_fields)
 # fem.ViewMesh(all_flr).plot().show()
 
 # Combine all concrete meshes.
-concrete_mesh = fem.mesh.concatenate([fillers] + near_fields).\
+concrete_mesh = fem.mesh.concatenate([fillers] + pipe_near_fields).\
     merge_duplicate_points(decimals=PRECISION)
 
 # N pipes.
@@ -400,7 +400,7 @@ pipe_container = fem.MeshContainer(
 ).stack()
 
 concrete_container = fem.MeshContainer(
-    [fillers] + near_fields,
+    [fillers] + pipe_near_fields,
     merge=True,
 ).stack()
 
@@ -509,14 +509,14 @@ def callback(stepnumber, substepnumber, substep, flux_data):
     flux_data["top"].append(heat_flux(region=top_region))
     flux_data["bottom"].append(heat_flux(region=bottom_region))
     pflux = 0
-    for p in pipe_region:
-        pflux += heat_flux(region=p)
+    for p_ in pipe_region:
+        pflux += heat_flux(region=p_)
     flux_data["pipes"].append(pflux)
 
-n_days = 1
-n_timesteps = int(n_days * 24 * 3600 / 720)
+N_DAYS = 1
+N_TIMESTEPS = int(N_DAYS * 24 * 3600 / 720)
 
-time_steps = fem.math.linsteps([0, n_days * 24 * 3600], num=n_timesteps)[1:]
+time_steps = fem.math.linsteps([0, N_DAYS * 24 * 3600], num=N_TIMESTEPS)[1:]
 
 # %%
 # The time step item is created with the thermal solid bodies. It must be
@@ -531,8 +531,8 @@ time = fem.thermal.TimeStep(
     [*materials, top_heat_transfer, bottom_heat_transfer] + pipe_flux
 )
 
-t_int = fem.math.linsteps([21, 21], num=n_timesteps)
-t_ext = fem.math.linsteps([21, 21], num=n_timesteps)
+t_int = fem.math.linsteps([21, 21], num=N_TIMESTEPS)
+t_ext = fem.math.linsteps([21, 21], num=N_TIMESTEPS)
 
 ramp = {
     time: time_steps,
@@ -544,9 +544,9 @@ step = fem.Step(
     ramp=ramp,
 )
 
-flux_data = {"top": [], "bottom": [], "pipes": []}
+ts_data = {"top": [], "bottom": [], "pipes": []}
 
-job = fem.Job(steps=[step], callback=callback, flux_data=flux_data).evaluate(
+job = fem.Job(steps=[step], callback=callback, flux_data=ts_data).evaluate(
     x0=field,
     filename="result.xdmf",  # create a result file for Paraview
     point_data={"Temperature": lambda field, substep: temperature.values},
@@ -558,9 +558,9 @@ job = fem.Job(steps=[step], callback=callback, flux_data=flux_data).evaluate(
 # %%
 # Internal and external surface heat flux values are plotted over time.
 fig, ax = plt.subplots()
-ax.plot(time_steps / 3600, flux_data["top"], color="C3", label="top")
-ax.plot(time_steps / 3600, flux_data["bottom"], color="C0", label="bottom")
-ax.plot(time_steps / 3600, flux_data["pipes"], color="C1", label="pipes")
+ax.plot(time_steps / 3600, ts_data["top"], color="C3", label="top")
+ax.plot(time_steps / 3600, ts_data["bottom"], color="C0", label="bottom")
+ax.plot(time_steps / 3600, ts_data["pipes"], color="C1", label="pipes")
 
 tmin, tmax = ax.get_xlim()
 ax.plot([tmin, tmax], np.zeros(2), "black", lw=0.5)
