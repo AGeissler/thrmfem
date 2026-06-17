@@ -16,16 +16,50 @@ You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
 from dataclasses import dataclass
-import felupe as fem
+from typings import Optional
 import numpy as np
-
 import matplotlib.pyplot as plt
+
+import felupe as fem
+
 
 PRECISION=8  # Number of digits for all rounding of float values
 
 @dataclass
-class TheSlab:
-    r""" A dataclass for the basic data of a thermally activated slab.
+class PipeLayer:
+    r""" A dataclass for the data of a pipe layer (in a slab).
+
+    Parameters
+    ----------
+    ri: float
+        Pipe internal radius in (m).
+    re: float
+        Pipe external radius in (m).
+    n_pipes: int
+        Number of pipes embedded in slab.
+    first_pipe_x: float
+        x coordinate of first pipe center point in (m).
+    pipe_relative_z: float
+        relative z coordinate of pipe layer in (m).
+    pipe_distance: float
+        distance between pipe center points in (m).
+    n_pipe_wall: int
+        Number of mesh points for pipe wall thickness.
+
+    """
+    ri: float
+    re: float
+    n_pipes: int
+    first_pipe_x: float
+    pipe_relative_z: float
+    pipe_distance: float
+    n_pipe_wall: int
+
+
+@dataclass
+class SlabData:
+    r""" A dataclass for the basic data of a slab. If a pipe layer is used
+    at instantiation, the slab is assumed to be thermally activated.
 
     Parameters
     ----------
@@ -33,41 +67,14 @@ class TheSlab:
         List with slab dimensions in (m).
     origin: list
         List with origin coordinates x, y, z in (m).
-    n_pipes: int
-        Number of pipes embedded in slab.
-    first_pipe_x: float
-        x coordinate of first pipe center point in (m).
-    pipe_relative_z: float
-        relative z coordinate of pipe layer
-    pipe_distance: float
-        distance between pipe center points in (m).
+    pipe_layer: PipeLayer (optional)
+        Instance of dataclass PipeLayer.
 
     """
     l_xyz: list[float, float, float]  # [lx, ly, lz]
     origin: list[float, float, float] # [x0, y0, z0]
-    n_pipes: int
-    first_pipe_x: float
-    pipe_relative_z: float
-    pipe_distance: float
-
-    def pipe_center_points(self):
-        r"""Calculate pipe center points ((currently including a mapping
-        to x-y!)).
-
-        Returns
-        -------
-        list of tuples
-            Center point coordinates (x,z->y) for all pipes in slab.
-        """
-        center_points = []
-        for p_ in range(self.n_pipes):
-            center_points.append(
-                (round(self.origin[0] + self.first_pipe_x +\
-                       p_*self.pipe_distance, PRECISION),
-                       round(self.l_xyz[2]*self.pipe_relative_z, PRECISION)
-                )
-            )
-        return center_points
+    pipe_layer: Optional[PipeLayer] = None
+    # reinforcement_layer: Optional[ReinforcementLayer] = None
 
     def corner_points(self):
         r"""Return slab corner points as 2d array(), use x and z values.
@@ -84,6 +91,47 @@ class TheSlab:
         return np.around(
             np.array([[x0, y0], [x1, y0], [x0, y1], [x1, y1]]),
             decimals=PRECISION)
+
+    # Base mesh data.
+    def pipe_near_field_size(self):
+        r""" Side length of near fields, i.e. side length of plate sections.
+        """
+        if pipe_layer:
+            return round(2*(2*pipe_layer.re), PRECISION)  # size of 'near field' mesh
+        return None
+
+    def pipe_center_points(self):
+        r"""Calculate pipe center points ((currently including a mapping
+        to x-y!)).
+
+        Returns
+        -------
+        list of tuples
+            Center point coordinates (x,z->y) for all pipes in slab.
+        """
+        if pipe_layer:
+            center_points = []
+            for p_ in range(pipe_layer.n_pipes):
+                center_points.append(
+                    (round(self.origin[0] + pipe_layer.first_pipe_x +\
+                           p_*pipe_layer.pipe_distance, PRECISION),
+                           round(self.l_xyz[2]*pipe_layer.pipe_relative_z, PRECISION)
+                    )
+                )
+            return center_points
+        return None
+
+
+class SlabMesh:
+    r""" A class ...
+
+    Parameters
+    ----------
+    the_slab: SlabData
+    
+    """
+    def __init__(self, slab):
+        self.slab = slab
 
 def circle_points(radius, facets, center=(0,0), hemispheres=2):
     r"""
@@ -180,19 +228,14 @@ def create_quarter_hole(center, radius, side_length, n_mesh_points):
     return quarter_hole, n_points_quarter
 
 
-def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
-                            n_mesh_points=6):
+def create_pipe_near_fields(slab, n_mesh_points=6):
     """
     Create list of pipe near field meshs.
-    
+
     Parameters
     ----------
     slab: instance of Slab
         Instance of class Slab defining the base parameters of the slab.
-    pipe_rad: float
-        External radius of embedded pipes, i.e. radius of holes.
-    near_field_size: float (optional)
-        Side length of near fields, i.e. side length of plate sections.
     n_mesh_points: integer
         Number of mesh points to use for near field edges.
 
@@ -208,9 +251,8 @@ def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
 
     near_field_list = []
     for p_ in range(slab.n_pipes):
-        quarter_hole, n_points_quarter = create_quarter_hole(centers[p_],
-                                                             pipe_rad,
-                                                             near_field_size,
+        quarter_hole, n_points_quarter = create_quarter_hole(
+            centers[p_], slab.pipe_layer.re, slab.near_field_size(),
                                                              n_mesh_points)
 
         # Create half hole mesh by mirroring top quarter along x-axis.
@@ -391,27 +433,27 @@ def create_all_fillers(slab, near_fields):
         merge_duplicate_points(decimals=PRECISION)
 
 
-# Create slab, set number of pipes and their locations.
-the_slab = TheSlab([1.0, 1.0, 0.22],
-                   [0., 0., 0.],
-                   n_pipes=4,
-                   first_pipe_x=0.2,
-                   pipe_relative_z=0.5,
-                   pipe_distance=0.2)
+# Define pipe layer and slab.
+pipe_layer = PipeLayer(
+    ri=0.01,
+    re=0.013,
+    n_pipes=4,
+    first_pipe_x=0.2,
+    pipe_relative_z=0.5,
+    pipe_distance=0.2,
+    n_pipe_wall=4
+)
 
-# Pipe internal radius r_i, pipe external radius r_e, number of mesh points for
-# pipe wall.
-ri = 0.01  # m
-re = 0.013  # m
-n_pipe_wall=6  # mesh points for pipe wall thickness
+the_slab = SlabData(
+    [1.0, 1.0, 0.22],
+    [0., 0., 0.],
+    pipe_layer=pipe_layer
+)
 
-# Base mesh data.
-pipe_near_field_size = round(2*(2*re), PRECISION)  # size of 'near field' mesh
 n_points = 6  # mesh points per pipe_near_field_size
 
 pipe_near_fields, n_points_circle = create_pipe_near_fields(
-    the_slab, re,
-    near_field_size=pipe_near_field_size,
+    the_slab,
     n_mesh_points=n_points
 )
 
@@ -428,11 +470,11 @@ pipes = []
 
 base_line = fem.mesh.Line(n=n_points_circle)
 for cntr in the_slab.pipe_center_points():
-    pipes_ri.append(circle_points(ri, n_points_circle, cntr))
-    p_ri = base_line.copy(points=circle_points(ri, n_points_circle, cntr))
-    p_re = base_line.copy(points=circle_points(re, n_points_circle, cntr))
+    pipes_ri.append(circle_points(pipe_layer.ri, n_points_circle, cntr))
+    p_ri = base_line.copy(points=circle_points(pipe_layer.ri, n_points_circle, cntr))
+    p_re = base_line.copy(points=circle_points(pipe_layer.re, n_points_circle, cntr))
 
-    pipes.append(p_ri.fill_between(p_re, n=n_pipe_wall))
+    pipes.append(p_ri.fill_between(p_re, n=pipe_layer.n_pipe_wall))
 
 
 # %%
