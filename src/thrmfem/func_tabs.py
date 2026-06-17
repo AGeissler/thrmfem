@@ -91,7 +91,7 @@ def circle_points(radius, facets, center=(0,0), hemispheres=2):
     dimensions.
 
     :param radius: Radius of circle.
-    :type kind: float
+    :type radius: float
     :param facets: Number of facets to use for circle or circle section.
     :type facets: float
     :param center: Cartesian coordinates of circle center.
@@ -105,6 +105,10 @@ def circle_points(radius, facets, center=(0,0), hemispheres=2):
     -----
     This function ...
 
+    Returns
+    -------
+    circle points: numpy 2d-array
+
     """
     n_add = 0
     if hemispheres < 2:
@@ -113,12 +117,38 @@ def circle_points(radius, facets, center=(0,0), hemispheres=2):
                     decimals=PRECISION)
     x_ = [round(center[0]+radius * np.cos(t), PRECISION) for t in phi]
     y_ = [round(center[1]+radius * np.sin(t), PRECISION) for t in phi]
+
     return np.vstack([x_, y_]).T
 
 
 def create_quarter_hole(center, radius, side_length, n_mesh_points):
     r"""
     Create mesh for quarter circle in plate.
+
+    Parameters
+    ----------
+    center: list
+        2d-Coordinates (x, y) of hole center.
+    radius: float
+        Desired radius of hole.
+    side_length: float
+        Desired side length of plate (should be greater than radius).
+    n_mesh_points: integer
+        Number of mesh points to use for plate edges.
+
+    Notes
+    -----
+
+     y ^  (here, y is used for 'area spread')
+       |
+       ------
+       |    |
+       ⊃---------> x
+
+    Returns
+    -------
+    quarter hole in plate mesh
+
     """
     x_ = [center[0], center[0] + side_length]
     y_ = [center[1], center[1] + side_length]
@@ -144,12 +174,7 @@ def create_quarter_hole(center, radius, side_length, n_mesh_points):
                                    hemispheres=0.5)
     bottom_line = line_dummy.copy(quarter_circle)
 
-    # Create quarter hole.
-    # y ^  (here, y is used for 'area spread')
-    #   |
-    #   ------
-    #   |    |
-    #   ⊃---------> x
+    # Fill between bottom line (quarter circle) and top line (plate corner).
     quarter_hole = bottom_line.fill_between(top_line, n=11)
 
     return quarter_hole, n_points_quarter
@@ -159,6 +184,17 @@ def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
                             n_mesh_points=6):
     """
     Create list of pipe near field meshs.
+    
+    Parameters
+    ----------
+    slab: instance of Slab
+        Instance of class Slab defining the base parameters of the slab.
+    pipe_rad: float
+        External radius of embedded pipes, i.e. radius of holes.
+    near_field_size: float (optional)
+        Side length of near fields, i.e. side length of plate sections.
+    n_mesh_points: integer
+        Number of mesh points to use for near field edges.
 
     Returns
     -------
@@ -166,6 +202,7 @@ def create_pipe_near_fields(slab, pipe_rad, near_field_size=0.052,
         List of slab.n_pipes near field meshs.
     float:
         Number of mesh points to use for full circle.
+
     """
     centers = slab.pipe_center_points()
 
@@ -211,6 +248,15 @@ def create_single_pipe_far_fields(slab, near_field, n_points_y=None):
     Create rectangular mesh areas above and below the 'near_field' of a single
     pipe which fill the space between upper and lower edges of the near field
     and the boundaries of the slab.
+
+    Parameters
+    ----------
+    slab: instance of Slab
+        Instance of class Slab defining the base parameters of the slab.
+    near_field: mesh
+        Single near field mesh
+    n_points_y: integer (optional)
+        Number of mesh points to use for far fields.
 
     Returns
     -------
