@@ -133,304 +133,342 @@ class SlabMesh:
     def __init__(self, slab):
         self.slab = slab
 
-def circle_points(radius, facets, center=(0,0), hemispheres=2):
-    r"""
-    A mesh point coordinate generator for faceted circular FEM objects in two
-    dimensions.
-
-    :param radius: Radius of circle.
-    :type radius: float
-    :param facets: Number of facets to use for circle or circle section.
-    :type facets: float
-    :param center: Cartesian coordinates of circle center.
-    :type center: tuple
-    :type hemispheres: integer
-    :param hemispheres: Number of hemispheres for which to generate coordinates.
-    :return: The coordinates of facet points.
-    :rtype: ndarray
-
-    Notes
-    -----
-    This function ...
-
-    Returns
-    -------
-    circle points: numpy 2d-array
-
-    """
-    n_add = 0
-    if hemispheres < 2:
-        n_add = 1
-    phi = np.around(np.linspace(1, 0, facets + n_add) * hemispheres * np.pi,
-                    decimals=PRECISION)
-    x_ = [round(center[0]+radius * np.cos(t), PRECISION) for t in phi]
-    y_ = [round(center[1]+radius * np.sin(t), PRECISION) for t in phi]
-
-    return np.vstack([x_, y_]).T
-
-
-def create_quarter_hole(center, radius, side_length, n_mesh_points):
-    r"""
-    Create mesh for quarter circle in plate.
-
-    Parameters
-    ----------
-    center: list
-        2d-Coordinates (x, y) of hole center.
-    radius: float
-        Desired radius of hole.
-    side_length: float
-        Desired side length of plate (should be greater than radius).
-    n_mesh_points: integer
-        Number of mesh points to use for plate edges.
-
-    Notes
-    -----
-
-     y ^  (here, y is used for 'area spread')
-       |
-       ------
-       |    |
-       ⊃---------> x
-
-    Returns
-    -------
-    quarter hole in plate mesh
-
-    """
-    x_ = [center[0], center[0] + side_length]
-    y_ = [center[1], center[1] + side_length]
-    top = np.vstack([np.linspace(x_[0], x_[1], n_mesh_points),
-                     np.linspace(y_[1], y_[1], n_mesh_points)]).T
-    right = np.vstack([np.linspace(x_[1], x_[1], n_mesh_points),
-                       np.linspace(y_[1], y_[0], n_mesh_points)]).T
-
-    # Put top and right lines together, drop duplicate 'corner point'
-    # coordinates.
-    angle = np.around(np.concatenate((top[:-1],right)), decimals=PRECISION)
-
-    # Set number of pipe points and facets for quarter of circumference.
-    n_points_quarter = len(angle)
-
-    line_dummy = fem.mesh.Line(n=n_points_quarter)
-    top_line = line_dummy.copy(angle)
-
-    # Create point coordinates for quarter circle and quarter circle line.
-    quarter_circle = circle_points(radius,
-                                   n_points_quarter - 1,
-                                   center,
-                                   hemispheres=0.5)
-    bottom_line = line_dummy.copy(quarter_circle)
-
-    # Fill between bottom line (quarter circle) and top line (plate corner).
-    quarter_hole = bottom_line.fill_between(top_line, n=11)
-
-    return quarter_hole, n_points_quarter
+    def _circle_points(self, radius, facets, center=(0,0), hemispheres=2):
+        r"""
+        A mesh point coordinate generator for faceted circular FEM objects in two
+        dimensions.
+    
+        :param radius: Radius of circle.
+        :type radius: float
+        :param facets: Number of facets to use for circle or circle section.
+        :type facets: float
+        :param center: Cartesian coordinates of circle center.
+        :type center: tuple
+        :type hemispheres: integer
+        :param hemispheres: Number of hemispheres for which to generate coordinates.
+        :return: The coordinates of facet points.
+        :rtype: ndarray
+    
+        Notes
+        -----
+        This function ...
+    
+        Returns
+        -------
+        circle points: numpy 2d-array
+    
+        """
+        n_add = 0
+        if hemispheres < 2:
+            n_add = 1
+        phi = np.around(np.linspace(1, 0, facets + n_add) * hemispheres * np.pi,
+                        decimals=PRECISION)
+        x_ = [round(center[0]+radius * np.cos(t), PRECISION) for t in phi]
+        y_ = [round(center[1]+radius * np.sin(t), PRECISION) for t in phi]
+    
+        return np.vstack([x_, y_]).T
 
 
-def create_pipe_near_fields(slab, n_mesh_points=6):
-    """
-    Create list of pipe near field meshs.
+    def _create_quarter_hole(self, center, n_mesh_points):
+        r"""
+        Create mesh for quarter circle in plate.
+    
+        Parameters
+        ----------
+        center: list
+            2d-Coordinates (x, y) of hole center.
+        radius: float
+            Desired radius of hole.
+        side_length: float
+            Desired side length of plate (should be greater than radius).
+        n_mesh_points: integer
+            Number of mesh points to use for plate edges.
+    
+        Notes
+        -----
+    
+         y ^  (here, y is used for 'area spread')
+           |
+           ------
+           |    |
+           ⊃---------> x
+    
+        Returns
+        -------
+        quarter hole in plate mesh
+    
+        """
+        x_ = [center[0], center[0] + self.slab.near_field_size()]
+        y_ = [center[1], center[1] + self.slab.near_field_size()]
+        top = np.vstack([np.linspace(x_[0], x_[1], n_mesh_points),
+                         np.linspace(y_[1], y_[1], n_mesh_points)]).T
+        right = np.vstack([np.linspace(x_[1], x_[1], n_mesh_points),
+                           np.linspace(y_[1], y_[0], n_mesh_points)]).T
+    
+        # Put top and right lines together, drop duplicate 'corner point'
+        # coordinates.
+        angle = np.around(np.concatenate((top[:-1],right)), decimals=PRECISION)
+    
+        # Set number of pipe points and facets for quarter of circumference.
+        n_points_quarter = len(angle)
+    
+        line_dummy = fem.mesh.Line(n=n_points_quarter)
+        top_line = line_dummy.copy(angle)
+    
+        # Create point coordinates for quarter circle and quarter circle line.
+        quarter_circle = self._circle_points(
+            self.slab.pipe_layer.re,
+                                       n_points_quarter - 1,
+                                       center,
+                                       hemispheres=0.5)
+        bottom_line = line_dummy.copy(quarter_circle)
+    
+        # Fill between bottom line (quarter circle) and top line (plate corner).
+        quarter_hole = bottom_line.fill_between(top_line, n=11)
+    
+        return quarter_hole, n_points_quarter
 
-    Parameters
-    ----------
-    slab: instance of Slab
-        Instance of class Slab defining the base parameters of the slab.
-    n_mesh_points: integer
-        Number of mesh points to use for near field edges.
+    def _create_pipe_near_fields(self, n_mesh_points=6):
+        """
+        Create list of pipe near field meshs.
+    
+        Parameters
+        ----------
+        slab: instance of Slab
+            Instance of class Slab defining the base parameters of the slab.
+        n_mesh_points: integer
+            Number of mesh points to use for near field edges.
+    
+        Returns
+        -------
+        list: [mesh, mesh, ...]
+            List of slab.n_pipes near field meshs.
+        float:
+            Number of mesh points to use for full circle.
+    
+        """
+        centers = self.slab.pipe_center_points()
 
-    Returns
-    -------
-    list: [mesh, mesh, ...]
-        List of slab.n_pipes near field meshs.
-    float:
-        Number of mesh points to use for full circle.
+        near_field_list = []
+        for p_ in range(self.slab.n_pipes):
+            quarter_hole, n_points_quarter = self._create_quarter_hole(
+                centers[p_], n_mesh_points)
 
-    """
-    centers = slab.pipe_center_points()
+            # Create half hole mesh by mirroring top quarter along x-axis.
+            #
+            # y ^  (here, y is used for 'area spread')
+            #   |
+            #   ------
+            #   |    |
+            #   ⊃---------->
+            #   |    |     x
+            #   ------
+            half_hole = fem.mesh.concatenate(
+                [quarter_hole,
+                 quarter_hole.mirror(normal=[0, 1, 0],
+                                     centerpoint=[centers[p_][0],
+                                                  centers[p_][1],
+                                                  0])
+                 ]
+            ).merge_duplicate_points(decimals=PRECISION)
+    
+            # Create full hole mesh by mirroring right-side half-hole along y-axis.
+            full_hole = fem.mesh.concatenate(
+                [half_hole,
+                 half_hole.mirror(normal=[1,0,0],
+                                  centerpoint=[centers[p_][0], centers[p_][1], 0])]
+            ).merge_duplicate_points(decimals=PRECISION)
+    
+            near_field_list.append(full_hole)
+    
+        return near_field_list, 4*n_points_quarter - 3 # correct for beginning/end points!
 
-    near_field_list = []
-    for p_ in range(slab.n_pipes):
-        quarter_hole, n_points_quarter = create_quarter_hole(
-            centers[p_], slab.pipe_layer.re, slab.near_field_size(),
-                                                             n_mesh_points)
 
-        # Create half hole mesh by mirroring top quarter along x-axis.
+    def _create_single_pipe_far_fields(self, near_field, n_points_y=None):
+        r"""
+        Create rectangular mesh areas above and below the 'near_field' of a single
+        pipe which fill the space between upper and lower edges of the near field
+        and the boundaries of the slab.
+    
+        Parameters
+        ----------
+        near_field: mesh
+            Single near field mesh
+        n_points_y: integer (optional)
+            Number of mesh points to use for far fields.
+    
+        Returns
+        -------
+        list: [mesh, mesh]
+            Mesh above near_field, mesh below near_field.
+    
+        """
+        #    3---4
+        #    |   |
+        #    1---2
         #
-        # y ^  (here, y is used for 'area spread')
-        #   |
-        #   ------
-        #   |    |
-        #   ⊃---------->
-        #   |    |     x
-        #   ------
-        half_hole = fem.mesh.concatenate(
-            [quarter_hole,
-             quarter_hole.mirror(normal=[0, 1, 0],
-                                 centerpoint=[centers[p_][0],
-                                              centers[p_][1],
-                                              0])
-             ]
-        ).merge_duplicate_points(decimals=PRECISION)
-
-        # Create full hole mesh by mirroring right-side half-hole along y-axis.
-        full_hole = fem.mesh.concatenate(
-            [half_hole,
-             half_hole.mirror(normal=[1,0,0],
-                              centerpoint=[centers[p_][0], centers[p_][1], 0])]
-        ).merge_duplicate_points(decimals=PRECISION)
-
-        near_field_list.append(full_hole)
-
-    return near_field_list, 4*n_points_quarter - 3 # correct for beginning/end points!
-
-
-def create_single_pipe_far_fields(slab, near_field, n_points_y=None):
-    r"""
-    Create rectangular mesh areas above and below the 'near_field' of a single
-    pipe which fill the space between upper and lower edges of the near field
-    and the boundaries of the slab.
-
-    Parameters
-    ----------
-    slab: instance of Slab
-        Instance of class Slab defining the base parameters of the slab.
-    near_field: mesh
-        Single near field mesh
-    n_points_y: integer (optional)
-        Number of mesh points to use for far fields.
-
-    Returns
-    -------
-    list: [mesh, mesh]
-        Mesh above near_field, mesh below near_field.
-
-    """
-    #    3---4
-    #    |   |
-    #    1---2
-    #
-    # (x0, y0), (x1, y0), (x0, y1), (x1, y1)
-    nf_x0, nf_y0 = np.round(
-        near_field.points[near_field.get_point_ids_corners()][0],
-        decimals=PRECISION)
-    nf_x1, nf_y1 = np.round(
-        near_field.points[near_field.get_point_ids_corners()][3],
-        decimals=PRECISION)
-    _, s_y0 = np.round(slab.corner_points()[0], decimals=PRECISION)
-    _, s_y1 = np.round(slab.corner_points()[3], decimals=PRECISION)
-
-    n_points_x = len(near_field.get_point_ids(nf_y0, mode=np.any))
-    if n_points_y is None:
-        n_points_y = n_points_x  # ... for now
-
-    upper = fem.mesh.Rectangle(a=(nf_x0, nf_y1), b=(nf_x1, s_y1),
-                               n=(n_points_x, n_points_y))
-
-    lower = fem.mesh.Rectangle(a=(nf_x0, s_y0), b=(nf_x1, nf_y0),
-                               n=(n_points_x, n_points_y))
-
-    return [upper, lower]
-
-def create_single_filler(slab, pipe_idx, near_field):
-    r"""
-    Create rectangular mesh area left of 'pipe_idx' belonging to 'near_field'
-    exept for the last pipe, where the created mesh is to the right of the pipe
-    'near_field'.
-
-    Returns
-    -------
-    mesh:
-        Filler mesh
-    """
-    _x0, _x1 = None, None
-    _y = [0., 0., 0., 0.]
-
-    if pipe_idx == 0:
-        # Pipe with lowest x value, filler starts at left edge of slab.
-        _x0, _ = np.round(slab.corner_points()[0], decimals=PRECISION)
-    else:
-        # Filler starts at right (x1) edge of *prior* pipe region.
-        _x0 = round(
-            near_field.points[near_field.get_point_ids_corners()][3][0]\
-                - slab.pipe_center_points()[pipe_idx][0], PRECISION)
-        _x0 = round(slab.pipe_center_points()[pipe_idx - 1][0] + _x0, PRECISION)
-
-    # Filler ends at left (x0) edge of pipe region.
-    _x1, _ = np.round(
-        near_field.points[near_field.get_point_ids_corners()][0],
-        decimals=PRECISION)
-
-    _, _y[0] = np.round(slab.corner_points()[0], decimals=PRECISION)
-    _, _y[1] = np.round(
-        near_field.points[near_field.get_point_ids_corners()][0],
-        decimals=PRECISION)
-    _, _y[2] = np.round(
-        near_field.points[near_field.get_point_ids_corners()][3],
-        decimals=PRECISION)
-    _, _y[3] = np.round(slab.corner_points()[3], decimals=PRECISION)
-
-    n_points_y = len(near_field.get_point_ids(
-        near_field.points[near_field.get_point_ids_corners()][0][1],
-        mode=np.any))
-    n_points_x = n_points_y  # ... for now
-
-    def build_filler_sections(x0, x1, y):
-        upper = fem.mesh.Rectangle(a=(x0, y[2]), b=(x1, y[3]),
-                                   n=(n_points_x, n_points_y))
-        middle = fem.mesh.Rectangle(a=(x0, y[1]), b=(x1, y[2]),
-                                    n=(n_points_x, n_points_y))
-        lower = fem.mesh.Rectangle(a=(x0, y[0]), b=(x1, y[1]),
-                                   n=(n_points_x, n_points_y))
-        return [upper, middle, lower]
-
-    the_fillers = build_filler_sections(_x0, _x1, _y)
-
-    if pipe_idx == slab.n_pipes - 1:
-        # For the last pipe the final filler starting at the right (x1) edge of
-        # 'near_field' needs to be added.
-        _x0, _ = np.round(
+        # (x0, y0), (x1, y0), (x0, y1), (x1, y1)
+        nf_x0, nf_y0 = np.round(
+            near_field.points[near_field.get_point_ids_corners()][0],
+            decimals=PRECISION)
+        nf_x1, nf_y1 = np.round(
             near_field.points[near_field.get_point_ids_corners()][3],
             decimals=PRECISION)
-        # Filler ends at right edge of slab.
-        _x1, _ = np.round(slab.corner_points()[3], decimals=PRECISION)
+        _, s_y0 = np.round(self.slab.corner_points()[0], decimals=PRECISION)
+        _, s_y1 = np.round(self.slab.corner_points()[3], decimals=PRECISION)
+    
+        n_points_x = len(near_field.get_point_ids(nf_y0, mode=np.any))
+        if n_points_y is None:
+            n_points_y = n_points_x  # ... for now
+    
+        upper = fem.mesh.Rectangle(a=(nf_x0, nf_y1), b=(nf_x1, s_y1),
+                                   n=(n_points_x, n_points_y))
+    
+        lower = fem.mesh.Rectangle(a=(nf_x0, s_y0), b=(nf_x1, nf_y0),
+                                   n=(n_points_x, n_points_y))
+    
+        return [upper, lower]
 
-        the_fillers = the_fillers + build_filler_sections(_x0, _x1, _y)
+    def _create_single_filler(self, pipe_idx, near_field):
+        r"""
+        Create rectangular mesh area left of 'pipe_idx' belonging to 'near_field'
+        exept for the last pipe, where the created mesh is to the right of the pipe
+        'near_field'.
+    
+        Returns
+        -------
+        mesh:
+            Filler mesh
+        """
+        _x0, _x1 = None, None
+        _y = [0., 0., 0., 0.]
+    
+        if pipe_idx == 0:
+            # Pipe with lowest x value, filler starts at left edge of slab.
+            _x0, _ = np.round(self.slab.corner_points()[0], decimals=PRECISION)
+        else:
+            # Filler starts at right (x1) edge of *prior* pipe region.
+            _x0 = round(
+                near_field.points[near_field.get_point_ids_corners()][3][0]\
+                    - self.slab.pipe_center_points()[pipe_idx][0], PRECISION)
+            _x0 = round(self.slab.pipe_center_points()[pipe_idx - 1][0] + _x0, PRECISION)
 
-    return fem.mesh.concatenate(the_fillers).merge_duplicate_points(
-        decimals=PRECISION)
+        # Filler ends at left (x0) edge of pipe region.
+        _x1, _ = np.round(
+            near_field.points[near_field.get_point_ids_corners()][0],
+            decimals=PRECISION)
+    
+        _, _y[0] = np.round(self.slab.corner_points()[0], decimals=PRECISION)
+        _, _y[1] = np.round(
+            near_field.points[near_field.get_point_ids_corners()][0],
+            decimals=PRECISION)
+        _, _y[2] = np.round(
+            near_field.points[near_field.get_point_ids_corners()][3],
+            decimals=PRECISION)
+        _, _y[3] = np.round(self.slab.corner_points()[3], decimals=PRECISION)
+    
+        n_points_y = len(near_field.get_point_ids(
+            near_field.points[near_field.get_point_ids_corners()][0][1],
+            mode=np.any))
+        n_points_x = n_points_y  # ... for now
+    
+        def build_filler_sections(x0, x1, y):
+            upper = fem.mesh.Rectangle(a=(x0, y[2]), b=(x1, y[3]),
+                                       n=(n_points_x, n_points_y))
+            middle = fem.mesh.Rectangle(a=(x0, y[1]), b=(x1, y[2]),
+                                        n=(n_points_x, n_points_y))
+            lower = fem.mesh.Rectangle(a=(x0, y[0]), b=(x1, y[1]),
+                                       n=(n_points_x, n_points_y))
+            return [upper, middle, lower]
+    
+        the_fillers = build_filler_sections(_x0, _x1, _y)
+    
+        if pipe_idx == self.slab.n_pipes - 1:
+            # For the last pipe the final filler starting at the right (x1) edge of
+            # 'near_field' needs to be added.
+            _x0, _ = np.round(
+                near_field.points[near_field.get_point_ids_corners()][3],
+                decimals=PRECISION)
+            # Filler ends at right edge of slab.
+            _x1, _ = np.round(self.slab.corner_points()[3], decimals=PRECISION)
+    
+            the_fillers = the_fillers + build_filler_sections(_x0, _x1, _y)
+    
+        return fem.mesh.concatenate(the_fillers).merge_duplicate_points(
+            decimals=PRECISION)
 
+    def _create_all_fillers(self, near_fields):
+        r"""
+        Create filler meshs for the slab.
+         z ^
+           |
+           ---- --- -- --- -- --- -- --- ----
+           |                                | upper mesh field
+    
+           |     o      o      o      o     | left fill, n_pipes - 1 fillers, right fill
+    
+           |                                | lower mesh field
+           ---- --- -- --- -- --- -- --- -------------> x
+             0       1      2      3      3   pipe_idx
+    
+        Returns
+        -------
+        mesh:
+            Complete filler mesh
+        """
+        far_fields = []
+        all_fillers = []
+        for p_idx in range(self.slab.n_pipes):
+            far_fields += self._create_single_pipe_far_fields(
+                near_fields[p_idx], n_points_y=None)
+            all_fillers.append(
+                self._create_single_filler(p_idx, near_fields[p_idx])
+                )
+    
+        return fem.mesh.concatenate(far_fields + all_fillers).\
+            merge_duplicate_points(decimals=PRECISION)
 
-def create_all_fillers(slab, near_fields):
-    r"""
-    Create filler meshs for the slab.
-     z ^
-       |
-       ---- --- -- --- -- --- -- --- ----
-       |                                | upper mesh field
+    def create_slab_model(self):
+        pipe_near_fields, n_points_circle = self._create_pipe_near_fields(
+            the_slab,
+            n_mesh_points=n_points
+        )
 
-       |     o      o      o      o     | left fill, n_pipes - 1 fillers, right fill
+        fillers = self._create_all_fillers(pipe_near_fields)
+        # fem.ViewMesh(all_flr).plot().show()
 
-       |                                | lower mesh field
-       ---- --- -- --- -- --- -- --- -------------> x
-         0       1      2      3      3   pipe_idx
+        # Combine all concrete meshes.
+        # concrete_mesh = fem.mesh.concatenate([fillers] + pipe_near_fields).\
+        #     merge_duplicate_points(decimals=PRECISION)
 
-    Returns
-    -------
-    mesh:
-        Complete filler mesh
-    """
-    far_fields = []
-    all_fillers = []
-    for p_idx in range(slab.n_pipes):
-        far_fields += create_single_pipe_far_fields(
-            slab, near_fields[p_idx], n_points_y=None)
-        fillers.append(
-            create_single_filler(slab, p_idx, near_fields[p_idx])
-            )
+        # N pipes.
+        pipes_ri = []  # needed for masking RegionQuadBoundary()
+        pipes = []
 
-    return fem.mesh.concatenate(far_fields + all_fillers).\
-        merge_duplicate_points(decimals=PRECISION)
+        base_line = fem.mesh.Line(n=n_points_circle)
+        for cntr in the_slab.pipe_center_points():
+            pipes_ri.append(self._circle_points(pipe_layer.ri, n_points_circle, cntr))
+            p_ri = base_line.copy(points=self._circle_points(pipe_layer.ri, n_points_circle, cntr))
+            p_re = base_line.copy(points=self._circle_points(pipe_layer.re, n_points_circle, cntr))
+        
+            pipes.append(p_ri.fill_between(p_re, n=pipe_layer.n_pipe_wall))
+
+        # Set up one mesh per material. If a material consists of multiple areas, the
+        # separate rectangles are collected in a :class:`mesh container
+        # <felupe.MeshContainer>` and are merged into one mesh per material. These
+        # meshes per material are then added to a mesh container for the construction.
+        pipe_container = fem.MeshContainer(
+            pipes,
+            merge=True,
+        ).stack()
+
+        concrete_container = fem.MeshContainer(
+            [fillers] + pipe_near_fields,
+            merge=True,
+        ).stack()
+
+        return fem.MeshContainer([pipe_container, concrete_container],
+                                 merge=True)
 
 
 # Define pipe layer and slab.
@@ -452,47 +490,6 @@ the_slab = SlabData(
 
 n_points = 6  # mesh points per pipe_near_field_size
 
-pipe_near_fields, n_points_circle = create_pipe_near_fields(
-    the_slab,
-    n_mesh_points=n_points
-)
-
-fillers = create_all_fillers(the_slab, pipe_near_fields)
-# fem.ViewMesh(all_flr).plot().show()
-
-# Combine all concrete meshes.
-concrete_mesh = fem.mesh.concatenate([fillers] + pipe_near_fields).\
-    merge_duplicate_points(decimals=PRECISION)
-
-# N pipes.
-pipes_ri = []  # needed for masking RegionQuadBoundary()
-pipes = []
-
-base_line = fem.mesh.Line(n=n_points_circle)
-for cntr in the_slab.pipe_center_points():
-    pipes_ri.append(circle_points(pipe_layer.ri, n_points_circle, cntr))
-    p_ri = base_line.copy(points=circle_points(pipe_layer.ri, n_points_circle, cntr))
-    p_re = base_line.copy(points=circle_points(pipe_layer.re, n_points_circle, cntr))
-
-    pipes.append(p_ri.fill_between(p_re, n=pipe_layer.n_pipe_wall))
-
-
-# %%
-# Set up one mesh per material. If a material consists of multiple areas, the
-# separate rectangles are collected in a :class:`mesh container
-# <felupe.MeshContainer>` and are merged into one mesh per material. These
-# meshes per material are then added to a mesh container for the construction.
-pipe_container = fem.MeshContainer(
-    pipes,
-    merge=True,
-).stack()
-
-concrete_container = fem.MeshContainer(
-    [fillers] + pipe_near_fields,
-    merge=True,
-).stack()
-
-container = fem.MeshContainer([pipe_container, concrete_container], merge=True)
 
 # container.plot(
 #     colors=["sepia", "lightgrey"],
