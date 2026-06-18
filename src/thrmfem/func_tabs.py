@@ -133,6 +133,7 @@ class SlabMesh:
     def __init__(self, slab):
         self.slab = slab
         self.container = None
+        self.pipes_ri = None
 
     def _circle_points(self, radius, facets, center=(0,0), hemispheres=2):
         r"""
@@ -199,8 +200,8 @@ class SlabMesh:
         quarter hole in plate mesh
 
         """
-        x_ = [center[0], center[0] + self.slab.near_field_size()]
-        y_ = [center[1], center[1] + self.slab.near_field_size()]
+        x_ = [center[0], center[0] + self.slab.pipe_near_field_size()]
+        y_ = [center[1], center[1] + self.slab.pipe_near_field_size()]
         top = np.vstack([np.linspace(x_[0], x_[1], n_mesh_points),
                          np.linspace(y_[1], y_[1], n_mesh_points)]).T
         right = np.vstack([np.linspace(x_[1], x_[1], n_mesh_points),
@@ -251,7 +252,7 @@ class SlabMesh:
         centers = self.slab.pipe_center_points()
 
         near_field_list = []
-        for p_ in range(self.slab.n_pipes):
+        for p_ in range(self.slab.pipe_layer.n_pipes):
             quarter_hole, n_points_quarter = self._create_quarter_hole(
                 centers[p_], n_mesh_points)
 
@@ -384,7 +385,7 @@ class SlabMesh:
 
         the_fillers = build_filler_sections(_x0, _x1, _y)
 
-        if pipe_idx == self.slab.n_pipes - 1:
+        if pipe_idx == self.slab.pipe_layer.n_pipes - 1:
             # For the last pipe the final filler starting at the right (x1) edge of
             # 'near_field' needs to be added.
             _x0, _ = np.round(
@@ -419,7 +420,7 @@ class SlabMesh:
         """
         far_fields = []
         all_fillers = []
-        for p_idx in range(self.slab.n_pipes):
+        for p_idx in range(self.slab.pipe_layer.n_pipes):
             far_fields += self._create_single_pipe_far_fields(
                 near_fields[p_idx], n_points_y=None)
             all_fillers.append(
@@ -444,12 +445,12 @@ class SlabMesh:
         #     merge_duplicate_points(decimals=PRECISION)
 
         # N pipes.
-        pipes_ri = []  # needed for masking RegionQuadBoundary()
+        self.pipes_ri = []  # needed for masking RegionQuadBoundary()
         pipes = []
 
         base_line = fem.mesh.Line(n=n_points_circle)
         for cntr in the_slab.pipe_center_points():
-            pipes_ri.append(self._circle_points(pipe_layer.ri, n_points_circle, cntr))
+            self.pipes_ri.append(self._circle_points(pipe_layer.ri, n_points_circle, cntr))
             p_ri = base_line.copy(points=self._circle_points(pipe_layer.ri, n_points_circle, cntr))
             p_re = base_line.copy(points=self._circle_points(pipe_layer.re, n_points_circle, cntr))
 
@@ -574,7 +575,7 @@ top_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
 pipe_region = []
 pipe_field = []
 pipe_flux = []
-for idx, p in enumerate(the_slab.pipe_layer.ri):
+for idx, p in enumerate(the_slab_mesh.pipes_ri):
     mask = (mesh.points[:, None, :] == p[None, :, :]).all(axis=2).any(axis=1)
     pipe_region.append(fem.RegionQuadBoundary(mesh, mask=mask))
     pipe_field.append(fem.FieldContainer([fem.Field(pipe_region[idx], dim=1)]))

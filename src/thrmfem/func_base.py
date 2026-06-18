@@ -212,9 +212,17 @@ def symmetric_bell_grid(
 # %%
 #| code-summary: "smooth_growth()"
 def smooth_growth(frac, f1=0.01, f2=0.08):
-    """
+    r"""
     Custom smooth-step growth: sinusoidal easing.
-    frac = min(cur_distance / distance_to_max, 1.0)
+    
+    Parameters
+    ----------
+    frac: float
+        Should be min(cur_distance / distance_to_max, 1.0)
+    f1: float (optional)
+        Offset for growth function.
+    f2: float (optional)
+        Multiplier for growth function.
     """
     return f1 + (f2 - f1) * (math.sin(frac * math.pi / 2) ** 2)
 

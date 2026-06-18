@@ -1,20 +1,13 @@
 thrmfem.func_tabs
 -----------------
 
-Getting started with thrmFEM is easy.
-The main class you need to care about is :class:`~thrmfem.func_tabs.TheSlab`.
+Definition of classes and methods to build a hydronic slab model.
+The main class you need to care about is :class:`~thrmfem.func_tabs.SlabMesh`.
+The classes :class:`~thrmfem.func_tabs.PipeLayer` and :class:`~thrmfem.func_tabs.SlabData`
+are 'helper classes'.
 
+.. autoclass:: thrmfem.func_tabs.PipeLayer
 
-.. autoclass:: thrmfem.func_tabs.TheSlab
+.. autoclass:: thrmfem.func_tabs.SlabData
 
-.. autofunction:: thrmfem.func_tabs.circle_points
-
-.. autofunction:: thrmfem.func_tabs.create_quarter_hole
-
-.. autofunction:: thrmfem.func_tabs.create_pipe_near_fields
-
-.. autofunction:: thrmfem.func_tabs.create_single_pipe_far_fields
-
-.. autofunction:: thrmfem.func_tabs.create_single_filler
-
-.. autofunction:: thrmfem.func_tabs.create_all_fillers
+.. autoclass:: thrmfem.func_tabs.SlabMesh

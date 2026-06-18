@@ -37,7 +37,7 @@ running thermal simulations in general.
 Installation
 ------------
 Install (virtual) Python environment, activate the environment, open a
-terminal, got to the subdirectory of `thrmFEM` and run
+terminal, go to the subdirectory of `thrmFEM` and run
 
 .. code-block:: shell
 
