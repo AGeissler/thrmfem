@@ -109,21 +109,33 @@ def symmetric_bell_grid(
     poly_power: float = 2.0,  # polynomial exponent
     growth_func=None  # optional custom growth function
 ):
-    """
+    r"""
     Generate a symmetric bell-shaped simulation grid for FEM mesh. Adapted
     from base code by FHNW GPT Buddy, 19.02.2026.
 
-    Required parameters:
-    - start: float              First grid point
-    - stop: float               Last grid point
-    - initial_interval: float   Minimum spacing at ends
-    - max_interval: float       Maximum spacing in the middle
+    Parameters
+    ----------
+    start: float
+        First grid point
+    stop: float
+        Last grid point
+    initial_interval: float
+        Minimum spacing at ends
+    max_interval: float
+        Maximum spacing in the middle
+    growth_type: str (optional)
+        'exponential' (default), 'linear', 'polynomial', 'custom'.
+    fraction_to_max: float (optional)
+        Fraction of half-range used for growth phase, default = 0.3.
+    poly_power: float (optional)
+        Polynomial exponent, default = 2.0.
+    growth_func: callable (optional)
+        Custom growth function(distance_fraction) -> step_size, default = None.
 
-    Optional parameters:
-    - growth_type: str          'exponential', 'linear', 'polynomial', 'custom'
-    - fraction_to_max: float    Fraction of half-range used for growth phase
-    - poly_power: float         Polynomial exponent
-    - growth_func: callable     Custom growth function(distance_fraction) -> step_size
+    Returns
+    -------
+    Numpy array of points.
+
     """
     total_range = stop - start
     half_range = total_range/2
@@ -234,9 +246,23 @@ def smooth_growth(frac, f1=0.01, f2=0.08):
 # %%
 #| code-summary: "build_felupe_mesh()"
 def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
-    """
+    r"""
     Build mesh using FElupe.mesh.Grid() function which allows for using
     pre-defined x,y-coordinates for cell vertices.
+    
+    Parameters
+    ----------
+    cn_sys: str
+        Name of construction system.
+    growth_type: str (optional)
+        Type of mesh growth, default = 'polynomial3'.
+    write_vtk: bool
+        Toggle for vtk output file.
+
+    Returns
+    -------
+    Felupe model (materialised mesh w/ boundary conditions).
+
     """
     cn_type = fem_models[cn_sys]["type"]
     # Region start- and end coordinates.
@@ -375,14 +401,30 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
 # %%
 #| code-summary: "h_int(), h_ext()"
 def h_int(r=0.13):
-    """
-    Internal heat transfer coefficient in W/(m2 K).
+    r"""
+    Internal surface heat transfer coefficient in :math:`W/(m^2 K)` calculated
+    from the surface heat transfer resistance.
+
+    Parameters
+    ----------
+    r: float (optional)
+        Surface heat transfer resistance, default 'inside surface, horizontal
+        heat flux' from ISO 6946.
+
     """
     return round(1/r, 5)
 
 def h_ext(r=0.13):
-    """
-    External heat transfer coefficient in W/(m2 K).
+    r"""
+    External surface heat transfer coefficient in :math:`W/(m^2 K)` calculated
+    from the surface heat transfer resistance.
+
+    Parameters
+    ----------
+    r: float (optional)
+        Surface heat transfer resistance, default 'inside surface, horizontal
+        heat flux' from ISO 6946.
+
     """
     return round(1/r, 5)
 
@@ -396,7 +438,7 @@ def h_ext(r=0.13):
 # %%
 #| code-summary: "t_int(), t_ext()"
 def t_int(t_s, t0_=20, amplitude=1, period_length=86400.0):
-    """Internal (bulk) air temperature in °C.
+    r"""Internal (bulk) air temperature in °C.
        Period length default value is one day.
        Default: averagae 20 °C and ±1°C per day (period length = 86400s)
     """
@@ -406,7 +448,7 @@ def t_int(t_s, t0_=20, amplitude=1, period_length=86400.0):
     return t0_  # constant, for U-value
 
 def t_ext(t_s, t0_=20, amplitude=1, period_length=86400.0):
-    """External (bulk) air temperature in °C."""
+    r"""External (bulk) air temperature in °C."""
     if amplitude:
         t_ = t0_ + amplitude * np.sin(2*np.pi * t_s / period_length)
         return np.around(t_, 5)
@@ -429,7 +471,7 @@ def t_ext(t_s, t0_=20, amplitude=1, period_length=86400.0):
 # %%
 #| code-summary: "callback()"
 def callback(stepnumber, substepnumber, substep, model, flux_data):
-    """
+    r"""
     Extract stress data (flux), shape(n_cells, 4) per substep."""
     for i, mat in enumerate(model['materials']):
         flux_data[i].append(mat.evaluate.stress(model['field_list'][i])[0][0].T)
@@ -454,8 +496,10 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
 # %%
 #| code-summary: "boundary_flux()"
 def boundary_flux(bmesh, material, coord_index=0, coord_value=0.):
+    r"""
+    Extract boundary flux from mesh/material. Code by adtzlr.
+
     """
-    Extract boundary flux from mesh/material. Code by adtzlr."""
     points = bmesh.points[bmesh.cells]  # shape(n_cells, 4, 2)
     mask = np.isclose(points[..., coord_index], coord_value).T  # shape(4, n_cells)
     flux = material.evaluate.stress()[0][coord_index, mask]  # shape(38)
@@ -471,7 +515,7 @@ def boundary_flux(bmesh, material, coord_index=0, coord_value=0.):
 # %%
 #| code-summary: "felupe_solver()"
 def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
-    """
+    r"""
     Bespoke FElupe solver for thermal domain.
     """
     time = fp.thermal.TimeStep(model['materials'])
@@ -540,7 +584,7 @@ the_result = postprocess(CON_NAME, res_df, dt)
 
 
 def plot(subfield, field, temperature, _plotter=None):
-    """
+    r"""
     Create view on solid body and show final temperature distribution
     (adapted from code by adtzlr).
     """

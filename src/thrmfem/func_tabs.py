@@ -446,11 +446,6 @@ class SlabMeshContainer:
         )
 
         fillers = self._create_all_fillers(pipe_near_fields)
-        # fem.ViewMesh(all_flr).plot().show()
-
-        # Combine all concrete meshes.
-        # concrete_mesh = fem.mesh.concatenate([fillers] + pipe_near_fields).\
-        #     merge_duplicate_points(decimals=PRECISION)
 
         # N pipes.
         self.pipes_ri = []  # needed for masking RegionQuadBoundary()
@@ -496,10 +491,8 @@ class SlabFemModel:
     layer for heating/cooling.
     """
     def __init__(self, slab_mesh_container, material_dict):
-        self.slab_mesh_container = slab_mesh_container
+        self.mesh_container = slab_mesh_container
         self.material_data = material_dict
-
-        self.is_hydronic = slab_mesh_container.is_hydronic
 
         self.mesh = slab_mesh_container.container.stack()
         self.field = None
@@ -511,10 +504,10 @@ class SlabFemModel:
         self.bottom_heat_transfer = None
         self.pipe_region = None
         self.pipe_flux = None
-        
+
         self.slab_fem_model()
 
-    def _build_slab_fem_model(self, t_init):
+    def _build_slab_fem_model(self, t_init: float):
         r"""
         Based on the slab mesh container, the FEM model is set up using material
         data. A top-level temperature field is defined on the whole construction
@@ -536,7 +529,7 @@ class SlabFemModel:
         self.temperature = fem.Field(region, dim=1, values=t_init)
         self.field = fem.FieldContainer([self.temperature])
 
-        regions = [fem.RegionQuad(m) for m in self.slab_mesh_container.mesh_container()]
+        regions = [fem.RegionQuad(m) for m in self.mesh_container.mesh_container()]
         fields = [fem.Field(r, dim=1).as_container() for r in regions]
 
         self.materials = []
@@ -577,7 +570,7 @@ class SlabFemModel:
         self.pipe_region = []
         pipe_field = []
         self.pipe_flux = []
-        for idx, p in enumerate(self.slab_mesh_container.pipes_ri): # type(pipes_ri[0]) => Out[11]: numpy.ndarray
+        for idx, p in enumerate(self.mesh_container.pipes_ri): # type(pipes_ri[0]) => Out[11]: numpy.ndarray
             # mask: ndarray or None, optional
             #        A boolean array to select a specific set of points
             #        (default is 'None').
@@ -599,10 +592,8 @@ class SlabFemModel:
 
         Parameters
         ----------
-        slab_mesh: SlabMesh
-            The slab mesh container.
-        is_hydronic: bool
-            Toggle for slab feature 'hydronic pipe layer'.
+        flux_value: float
+            The desired pipe heat flux value.
 
         Returns
         -------
@@ -632,12 +623,12 @@ class SlabFemModel:
             temperature=20.0,  # °C
         )
 
-        if self.is_hydronic:
+        if self.mesh_container.is_hydronic:
             self._set_pipe_heat_flux(flux_value)
 
     def slab_fem_model(self):
         r"""Put it all together."""
-        self._build_slab_fem_model(20)
+        self._build_slab_fem_model(20.)
         self._set_slab_boundary_conditions(flux_value=-294.6)
 
 
@@ -657,10 +648,10 @@ class SlabFemModel:
         heat_flux = self.materials[0].heat_flux_boundary
         flux_data["top"].append(heat_flux(region=self.top_region))
         flux_data["bottom"].append(heat_flux(region=self.bottom_region))
-        pflux = 0
+        pflux = 0.
         for p_ in self.pipe_region:
             pflux += heat_flux(region=p_)
-        flux_data["pipes"].append(pflux)
+        flux_data["pipes"].append(pflux/len(self.pipe_region))
 
 
 # Define pipe layer and slab.
@@ -675,8 +666,8 @@ pipe_layer = PipeLayer(
 )
 
 the_slab = SlabData(
-    [1.0, 1.0, 0.22],
-    [0., 0., 0.],
+    [1.0, 1.0, 0.22],  # l_xyz
+    [0., 0., 0.],  # x0, y0, z0
     pipe_layer=pipe_layer
 )
 
@@ -711,8 +702,8 @@ object_list = [*the_model.materials, the_model.top_heat_transfer,
 
 time = fem.thermal.TimeStep(object_list)
 
-t_int = fem.math.linsteps([21, 21], num=N_TIMESTEPS)
-t_ext = fem.math.linsteps([21, 21], num=N_TIMESTEPS)
+t_int = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
+t_ext = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
 
 ramp = {
     time: time_steps,

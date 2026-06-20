@@ -42,11 +42,22 @@ def merge_blocks(mat_matrix, _dx, _dy, xmin, ymin, merge=True):
     r"""
     Merge contiguous cells with the same material into maximal, grid-aligned
     rectangles, or return individual cells.
-    mat_matrix: 2D numpy array of material indices
-    dx, dy: lists of cell sizes in x and y
-    xmin, ymin: origin coordinates, typically 0, 0
-    merge: if True, merge contiguous cells; if False, return individual cells
-    Returns: list of (mat_id, x0, y0, w, h, run_w, run_h)
+
+    Parameters
+    ----------
+    mat_matrix: numpy.ndarray
+        2D numpy array of material indices.
+    _dx, _dy: list, list
+        Cell sizes in x and y directions.
+    xmin, ymin: float, float
+        Origin coordinates, typically (0., 0.)
+    merge: bool
+        Toggle, if True, merge contiguous cells; if False, return individual cells
+
+    Returns
+    -------
+    list of (mat_id, x0, y0, w, h, run_w, run_h)
+
     """
     ny, nx = mat_matrix.shape
 
@@ -131,9 +142,16 @@ def visualize_model_colored(construction_name,
                             outfolder='./files/fem/', merge=True):
     r"""
     Visualize (merged) rectangles with colored materials.
-    construction_name: name of the construction
-    merged_rects: list of (mat_id, x0, y0, w, h, run_w, run_h)
-    materials: list of material names
+    
+    Parameters
+    ----------
+    construction_name: str
+       Name of the construction.
+    merged_rects: list
+       List of (mat_id, x0, y0, w, h, run_w, run_h).
+    materials: list
+       Names of materials used in construction system.
+
     """
     data = fem_models[construction_name]
     merged_rects = merge_blocks(data["material_matrix"], data["dx"], data["dy"],
@@ -295,6 +313,8 @@ def write_felupe_model_to_vtk(cn_sys, field, material_index):
 # %%
 #| code-summary: "bell_grid_tester()"
 def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
+    r"""Function to facilitate testing of bell grid generation.
+    """
     gtype = ['exponential', 'linear', 'polynomial2', 'polynomial3', 'custom']
 
     xx_ = {}
@@ -327,9 +347,9 @@ def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
 # %%
 #| code-summary: "postprocess()"
 def postprocess(construction_name, resdf, dt):
-    r""" --------------
-        Postprocessing
-        --------------"""
+    r"""Simple postprocessor for the evaluation of surface thermal
+    capacity.
+    """
     # Use last day of data.
     resdf = resdf.iloc[-int(24*3600/dt+1):]
 
@@ -373,9 +393,12 @@ def postprocess(construction_name, resdf, dt):
 #| echo: true
 #| code-summary: "crangf()"
 def crangf(phi, a_t, l=1.0):
-    """Calculate specific transient thermal capacity C in Wh/(m2 K) based
-       on heat flux amplitude and exitation temperature amplitude from
-       2d transient results."""
+    r"""
+    Function to calculate specific transient thermal capacity C in 
+    :math:`Wh/(m^2 K)` based on heat flux amplitude and exitation
+    temperature amplitude from 2d transient results.
+    
+    """
     ret = 24/np.pi/2/l
     ret *= phi
     if a_t > 0:
