@@ -132,8 +132,8 @@ class SlabMesh:
     """
     def __init__(self, slab):
         self.slab = slab
-        self.container = None
         self.pipes_ri = None
+        self.container = self.mesh_container()
 
     def _circle_points(self, radius, facets, center=(0,0), hemispheres=2):
         r"""
@@ -430,7 +430,7 @@ class SlabMesh:
         return fem.mesh.concatenate(far_fields + all_fillers).\
             merge_duplicate_points(decimals=PRECISION)
 
-    def create_slab_model(self):
+    def mesh_container(self):
         r"""Put slab model together.
         """
         pipe_near_fields, n_points_circle = self._create_pipe_near_fields(
@@ -470,10 +470,8 @@ class SlabMesh:
             merge=True,
         ).stack()
 
-        self.container = fem.MeshContainer([pipe_container, concrete_container],
+        return fem.MeshContainer([pipe_container, concrete_container],
                                  merge=True)
-
-        return self.container
 
     def view(self):
         r"""Show slab model.
@@ -506,37 +504,59 @@ n_points = 6  # mesh points per pipe_near_field_size
 
 the_slab_mesh = SlabMesh(the_slab)
 
-# def build_slab_fem_model(slab):
+material_data = {
+    'density': [700, 2100],  # kg/m^3
+    'specific_heat': [1000, 1000],  # J/(kg K)
+    'thermal_conductivity': [0.3, 2.1]  # W/(m K)
+}
 
-# %%
-# A top-level temperature field is defined on the whole construction with an
-# initial temperature value of 20 °C.
-mesh = the_slab_mesh.create_slab_model().stack()
-region = fem.RegionQuad(mesh)
-temperature = fem.Field(region, dim=1, values=20.0)  # initial temperature 20 °C
-field = fem.FieldContainer([temperature])
+def build_slab_fem_model(slab_mesh, material_data, t_init):
+    r"""
+    Based on the slab mesh container, the FEM model is set up using material
+    data. A top-level temperature field is defined on the whole construction
+    with an initial temperature value.
 
-# Separate fields are defined for each material using lists of material
-# properties. This includes mass density, specific heat capacity and thermal
-# conductivity. A thermal solid body is created for each material.
-regions = [fem.RegionQuad(m) for m in the_slab_mesh.create_slab_model()]
-fields = [fem.Field(r, dim=1).as_container() for r in regions]
+    Separate fields are defined for each material using the lists of material
+    properties passed. The necessary material property lists are mass density,
+    specific heat capacity and thermal conductivity.
 
-density = [700, 2100]  # kg/m^3
-specific_heat = [1000, 1000]  # J/(kg K)
-thermal_conductivity = [0.3, 2.1]  # W/(m K)
+    A thermal solid body is created for each material.
 
-materials = []
-for mfield, rho, cp, k in zip(fields, density, specific_heat, thermal_conductivity):
-    materials.append(
-        fem.thermal.SolidBodyThermal(
-            field=mfield,
-            mass_density=rho,
-            specific_heat_capacity=cp,
-            thermal_conductivity=k,
+    Parameters
+    ----------
+    slab_mesh: SlabMesh
+        The slab mesh container.
+    material_data: dict
+        The material data to be used.
+    t_init: float
+        The temperature value for top level field initialisation in (°C).
+
+    """
+    mesh = the_slab_mesh.container.stack()
+    region = fem.RegionQuad(mesh)
+    temperature = fem.Field(region, dim=1, values=t_init)
+    field = fem.FieldContainer([temperature])
+    
+    regions = [fem.RegionQuad(m) for m in the_slab_mesh.create_slab_model()]
+    fields = [fem.Field(r, dim=1).as_container() for r in regions]
+    
+    materials = []
+    for mfield, rho, cp, k in zip(fields, 
+                                  material_data['density'], 
+                                  material_data['specific_heat'],
+                                  material_data['thermal_conductivity']):
+        materials.append(
+            fem.thermal.SolidBodyThermal(
+                field=mfield,
+                mass_density=rho,
+                specific_heat_capacity=cp,
+                thermal_conductivity=k,
+            )
         )
-    )
 
+    return mesh, field, materials
+
+# def set_boundary_conditions(mesh):
 
 # %%
 # The surface heat transfer coefficients and ambient temperatures are defined
