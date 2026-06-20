@@ -139,7 +139,7 @@ def merge_blocks(mat_matrix, _dx, _dy, xmin, ymin, merge=True):
 # %%
 #| code-summary: "visualize_model_colored()"
 def visualize_model_colored(construction_name,
-                            outfolder='./files/fem/', merge=True):
+                            outfolder='./examples/images/', merge=True):
     r"""
     Visualize (merged) rectangles with colored materials.
     
@@ -297,7 +297,7 @@ def write_felupe_model_to_vtk(cn_sys, field, material_index):
                           field.mesh_container.cells(),
                           cell_data = {"materials": matdat},
                           )
-    mio_msh.write("./files/fem/" + cn_sys +".vtk")
+    mio_msh.write("../docs/_static/" + cn_sys +".vtk")
     # Does not seem to work:
     # mio_msh.write("./files/fem/" + cn_sys +".msh", binary=False)
     # Basically seems to work, however, no boundary conditions:

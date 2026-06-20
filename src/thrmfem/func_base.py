@@ -602,5 +602,5 @@ for fld in flp_model['field_list']:
     plotter = plot(fld, flp_model['field'], flp_model['temperature'],
                    _plotter=plotter)
 
-plotter.save_graphic("./files/fem/" + CON_NAME +".svg", raster=False)
+plotter.save_graphic("../docs/_static/" + CON_NAME +".svg", raster=False)
 plotter.close()  # has no effect ...
