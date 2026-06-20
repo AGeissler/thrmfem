@@ -122,18 +122,26 @@ class SlabData:
         return None
 
 
-class SlabMesh:
-    r""" A class ...
+class SlabMeshContainer:
+    r""" A class to set up a mesh container for a optionally hydronic slab
+    model.
 
     Parameters
     ----------
-    the_slab: SlabData
+    slab: SlabData
+        Basic geometry data for the slab, including an optional hydronic pipe
+        layer.
 
     """
     def __init__(self, slab):
         self.slab = slab
         self.pipes_ri = None
         self.container = self.mesh_container()
+
+        if slab.pipe_layer:
+            self.is_hydronic = True
+        else:
+            self.is_hydronic = False
 
     def _circle_points(self, radius, facets, center=(0,0), hemispheres=2):
         r"""
@@ -483,6 +491,178 @@ class SlabMesh:
         ).show()
 
 
+class SlabFemModel:
+    r"""Set up FEM model of a slab. This can optionally have a hydronic pipe
+    layer for heating/cooling.
+    """
+    def __init__(self, slab_mesh_container, material_dict):
+        self.slab_mesh_container = slab_mesh_container
+        self.material_data = material_dict
+
+        self.is_hydronic = slab_mesh_container.is_hydronic
+
+        self.mesh = slab_mesh_container.container.stack()
+        self.field = None
+        self.temperature = None
+        self.materials = None
+        self.top_region = None
+        self.top_heat_transfer = None
+        self.bottom_region = None
+        self.bottom_heat_transfer = None
+        self.pipe_region = None
+        self.pipe_flux = None
+        
+        self.slab_fem_model()
+
+    def _build_slab_fem_model(self, t_init):
+        r"""
+        Based on the slab mesh container, the FEM model is set up using material
+        data. A top-level temperature field is defined on the whole construction
+        with an initial temperature value.
+
+        Separate fields are defined for each material using the lists of material
+        properties passed. The necessary material property lists are mass density,
+        specific heat capacity and thermal conductivity.
+
+        A thermal solid body is created for each material.
+
+        Parameters
+        ----------
+        t_init: float
+            The temperature value for top level field initialisation in (°C).
+
+        """
+        region = fem.RegionQuad(self.mesh)
+        self.temperature = fem.Field(region, dim=1, values=t_init)
+        self.field = fem.FieldContainer([self.temperature])
+
+        regions = [fem.RegionQuad(m) for m in self.slab_mesh_container.mesh_container()]
+        fields = [fem.Field(r, dim=1).as_container() for r in regions]
+
+        self.materials = []
+        for mfield, rho, cp, k in zip(fields,
+                                      self.material_data['density'],
+                                      self.material_data['specific_heat'],
+                                      self.material_data['thermal_conductivity']):
+            self.materials.append(
+                fem.thermal.SolidBodyThermal(
+                    field=mfield,
+                    mass_density=rho,
+                    specific_heat_capacity=cp,
+                    thermal_conductivity=k,
+                )
+            )
+
+    def _set_pipe_heat_flux(self, flux_value):
+        r"""
+        Define the heat flux injected to the pipes.
+
+        Parameters
+        ----------
+        flux: float
+            The heat flux to be injected in W/m2.
+
+        Notes
+        -----
+        The flux is defined for all four pipes according to :eq:`eq-pipe-flux`.
+        The overall embedded pipe length is :math:`p_{len}` in (m), total injected
+        heat is :math:`q_p` in (W).
+
+        .. math::
+           :label: eq-pipe-flux
+
+           p_{in}\,=\,\frac{q_p}{p_{len}\,\pi\,2\,r_i}
+
+        """
+        self.pipe_region = []
+        pipe_field = []
+        self.pipe_flux = []
+        for idx, p in enumerate(self.slab_mesh_container.pipes_ri): # type(pipes_ri[0]) => Out[11]: numpy.ndarray
+            # mask: ndarray or None, optional
+            #        A boolean array to select a specific set of points
+            #        (default is 'None').
+            # The mask should be the ri points of each pipe ...
+            mask = (
+                self.mesh.points[:, None, :] == p[None, :, :]
+            ).all(axis=2).any(axis=1)
+            self.pipe_region.append(fem.RegionQuadBoundary(self.mesh, mask=mask))
+            pipe_field.append(fem.FieldContainer([fem.Field(self.pipe_region[idx], dim=1)]))
+            self.pipe_flux.append(fem.thermal.SolidBodyHeatFlux(
+                field=pipe_field[idx],
+                heat_flux=flux_value #-294.6,  # W / m^2, 74/(4*3.14*2*ri)
+            ))
+
+    def _set_slab_boundary_conditions(self, flux_value=None):
+        r"""
+        Define the surface heat transfer coefficients for the top and bottom
+        surfaces of a slab.
+
+        Parameters
+        ----------
+        slab_mesh: SlabMesh
+            The slab mesh container.
+        is_hydronic: bool
+            Toggle for slab feature 'hydronic pipe layer'.
+
+        Returns
+        -------
+            bottom_heat_transfer: SolidBodyHeatTransfer object
+            top_heat_transfer: SolidBodyHeatTransfer object
+            (optional) pipe_flux: list of SolidBodyHeatFlux objects
+
+        """
+        self.bottom_region = fem.RegionQuadBoundary(
+            self.mesh, mask=self.mesh.y == self.mesh.y.min())
+        bottom_temperature = fem.Field(self.bottom_region, dim=1)
+        bottom_field = fem.FieldContainer([bottom_temperature])
+
+        self.top_region = fem.RegionQuadBoundary(
+            self.mesh, mask=self.mesh.y == self.mesh.y.max())
+        top_temperature = fem.Field(self.top_region, dim=1)
+        top_field = fem.FieldContainer([top_temperature])
+
+        self.bottom_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
+            field=bottom_field,
+            coefficient=5.0,  # W/(m^2 K)
+            temperature=20.0,  # °C
+        )
+        self.top_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
+            field=top_field,
+            coefficient=7.69,  # W/(m^2 K)
+            temperature=20.0,  # °C
+        )
+
+        if self.is_hydronic:
+            self._set_pipe_heat_flux(flux_value)
+
+    def slab_fem_model(self):
+        r"""Put it all together."""
+        self._build_slab_fem_model(20)
+        self._set_slab_boundary_conditions(flux_value=-294.6)
+
+
+    def callback(self, stepnumber, substepnumber, substep, flux_data):
+        r"""Save mean surface heat flux at internal and external boundaries for
+        postprocessing. A callback-function records specified data after each
+        completed time step.
+
+        The mean surface heat flux is calculated by the
+        :meth:`~felupe.thermal.SolidBodyThermal.heat_flux_boundary` method of the
+        thermal solid body, which returns the integrated surface heat flux for a
+        given boundary region and time step. The mean surface heat flux is stored in
+        the ``flux_data`` dictionary, which is passed to the callback function as
+        an argument.
+
+        """
+        heat_flux = self.materials[0].heat_flux_boundary
+        flux_data["top"].append(heat_flux(region=self.top_region))
+        flux_data["bottom"].append(heat_flux(region=self.bottom_region))
+        pflux = 0
+        for p_ in self.pipe_region:
+            pflux += heat_flux(region=p_)
+        flux_data["pipes"].append(pflux)
+
+
 # Define pipe layer and slab.
 pipe_layer = PipeLayer(
     ri=0.01,
@@ -502,7 +682,7 @@ the_slab = SlabData(
 
 n_points = 6  # mesh points per pipe_near_field_size
 
-the_slab_mesh = SlabMesh(the_slab)
+the_slab_mesh = SlabMeshContainer(the_slab)
 
 material_data = {
     'density': [700, 2100],  # kg/m^3
@@ -510,120 +690,7 @@ material_data = {
     'thermal_conductivity': [0.3, 2.1]  # W/(m K)
 }
 
-def build_slab_fem_model(slab_mesh, material_data, t_init):
-    r"""
-    Based on the slab mesh container, the FEM model is set up using material
-    data. A top-level temperature field is defined on the whole construction
-    with an initial temperature value.
-
-    Separate fields are defined for each material using the lists of material
-    properties passed. The necessary material property lists are mass density,
-    specific heat capacity and thermal conductivity.
-
-    A thermal solid body is created for each material.
-
-    Parameters
-    ----------
-    slab_mesh: SlabMesh
-        The slab mesh container.
-    material_data: dict
-        The material data to be used.
-    t_init: float
-        The temperature value for top level field initialisation in (°C).
-
-    """
-    mesh = the_slab_mesh.container.stack()
-    region = fem.RegionQuad(mesh)
-    temperature = fem.Field(region, dim=1, values=t_init)
-    field = fem.FieldContainer([temperature])
-    
-    regions = [fem.RegionQuad(m) for m in the_slab_mesh.create_slab_model()]
-    fields = [fem.Field(r, dim=1).as_container() for r in regions]
-    
-    materials = []
-    for mfield, rho, cp, k in zip(fields, 
-                                  material_data['density'], 
-                                  material_data['specific_heat'],
-                                  material_data['thermal_conductivity']):
-        materials.append(
-            fem.thermal.SolidBodyThermal(
-                field=mfield,
-                mass_density=rho,
-                specific_heat_capacity=cp,
-                thermal_conductivity=k,
-            )
-        )
-
-    return mesh, field, materials
-
-# def set_boundary_conditions(mesh):
-
-# %%
-# The surface heat transfer coefficients and ambient temperatures are defined
-# for the top and bottom surfaces.
-bottom_region = fem.RegionQuadBoundary(mesh, mask=mesh.y == mesh.y.min())
-bottom_temperature = fem.Field(bottom_region, dim=1)
-bottom_field = fem.FieldContainer([bottom_temperature])
-
-top_region = fem.RegionQuadBoundary(mesh, mask=mesh.y == mesh.y.max())
-top_temperature = fem.Field(top_region, dim=1)
-top_field = fem.FieldContainer([top_temperature])
-
-bottom_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
-    field=bottom_field,
-    coefficient=5.0,  # W/(m^2 K)
-    temperature=20.0,  # °C
-)
-top_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
-    field=top_field,
-    coefficient=7.69,  # W/(m^2 K)
-    temperature=20.0,  # °C
-)
-
-
-# %%
-# The heat flux injected to the pipes is defined for all four pipes. Overall
-# embedded pipe length is $p_{len}$ (m), total injected heat is $q_p$ (W).
-#
-# $\qquad p_{in}\,=\,\frac{q_p}{p_{len}\,\pi\,2\,r_i}
-#
-# mask: ndarray or None, optional
-#        A boolean array to select a specific set of points (default is None).
-# Mask should be the ri points of each pipe ...
-# type(pipes_ri[0])
-# Out[11]: numpy.ndarray
-pipe_region = []
-pipe_field = []
-pipe_flux = []
-for idx, p in enumerate(the_slab_mesh.pipes_ri):
-    mask = (mesh.points[:, None, :] == p[None, :, :]).all(axis=2).any(axis=1)
-    pipe_region.append(fem.RegionQuadBoundary(mesh, mask=mask))
-    pipe_field.append(fem.FieldContainer([fem.Field(pipe_region[idx], dim=1)]))
-    pipe_flux.append(fem.thermal.SolidBodyHeatFlux(
-        field=pipe_field[idx],
-        heat_flux=-294.6,  # W / m^2, 74/(4*3.14*2*ri)
-    ))
-
-
-# %%
-# A callback-function records the mean surface heat flux at the internal and
-# external boundaries after each completed time step. The mean surface heat
-# flux is calculated by the
-# :meth:`~felupe.thermal.SolidBodyThermal.heat_flux_boundary` method of the
-# thermal solid body, which returns the integrated surface heat flux for a
-# given boundary region and time step. The mean surface heat flux is stored in
-# the ``flux_data`` dictionary, which is passed to the callback function as
-# an argument.
-def callback(stepnumber, substepnumber, substep, flux_data):
-    """Save mean surface heat flux at internal and external boundaries."""
-
-    heat_flux = materials[0].heat_flux_boundary
-    flux_data["top"].append(heat_flux(region=top_region))
-    flux_data["bottom"].append(heat_flux(region=bottom_region))
-    pflux = 0
-    for p_ in pipe_region:
-        pflux += heat_flux(region=p_)
-    flux_data["pipes"].append(pflux)
+the_model = SlabFemModel(the_slab_mesh, material_data)
 
 N_DAYS = 1
 N_TIMESTEPS = int(N_DAYS * 24 * 3600 / 720)
@@ -639,29 +706,31 @@ time_steps = fem.math.linsteps([0, N_DAYS * 24 * 3600], num=N_TIMESTEPS)[1:]
 # the top-level temperature field. A result file is created for visualization
 # in Paraview, and the temperature field is saved as point-data in the result
 # file.
-time = fem.thermal.TimeStep(
-    [*materials, top_heat_transfer, bottom_heat_transfer] + pipe_flux
-)
+object_list = [*the_model.materials, the_model.top_heat_transfer,
+               the_model.bottom_heat_transfer] + the_model.pipe_flux
+
+time = fem.thermal.TimeStep(object_list)
 
 t_int = fem.math.linsteps([21, 21], num=N_TIMESTEPS)
 t_ext = fem.math.linsteps([21, 21], num=N_TIMESTEPS)
 
 ramp = {
     time: time_steps,
-    top_heat_transfer: t_int,
-    bottom_heat_transfer: t_ext,
+    the_model.top_heat_transfer: t_int,
+    the_model.bottom_heat_transfer: t_ext,
 }
+
 step = fem.Step(
-    items=[time, *materials, top_heat_transfer, bottom_heat_transfer] + pipe_flux,
+    items=object_list,
     ramp=ramp,
 )
 
 ts_data = {"top": [], "bottom": [], "pipes": []}
 
-job = fem.Job(steps=[step], callback=callback, flux_data=ts_data).evaluate(
-    x0=field,
+job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).evaluate(
+    x0=the_model.field,
     filename="result.xdmf",  # create a result file for Paraview
-    point_data={"Temperature": lambda field, substep: temperature.values},
+    point_data={"Temperature": lambda field, substep: the_model.temperature.values},
     point_data_default=False,
     cell_data_default=False,
 )
@@ -690,5 +759,5 @@ ax.set(xlim=(tmin, tmax),
 # %%
 # A view on the temperature field at the end of the simulation period
 # visualizes the temperature distribution.
-view = mesh.view(point_data={"Field": temperature.values})
+view = the_model.mesh.view(point_data={"Field": the_model.temperature.values})
 view.plot("Field", scalar_bar_vertical=True).show()
