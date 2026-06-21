@@ -229,11 +229,11 @@ def smooth_growth(frac, f1=0.01, f2=0.08):
     
     Parameters
     ----------
-    frac: float
+    frac : float
         Should be min(cur_distance / distance_to_max, 1.0)
-    f1: float (optional)
+    f1 : float, default: 0.01
         Offset for growth function.
-    f2: float (optional)
+    f2 : float, default: 0.08
         Multiplier for growth function.
     """
     return f1 + (f2 - f1) * (math.sin(frac * math.pi / 2) ** 2)
@@ -254,8 +254,8 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     ----------
     cn_sys : str
         Name of construction system.
-    growth_type : str, optional
-        Type of mesh growth, default = 'polynomial3'.
+    growth_type : str, default: 'polynomial3'
+        Type of mesh growth.
     write_vtk : bool, default: False
         Toggle for vtk output file.
 
@@ -407,7 +407,7 @@ def h_int(r=0.13):
 
     Parameters
     ----------
-    r: float (optional)
+    r : float, default: 0.13
         Surface heat transfer resistance, default 'inside surface, horizontal
         heat flux' from ISO 6946.
 
@@ -415,13 +415,13 @@ def h_int(r=0.13):
     return round(1/r, 5)
 
 def h_ext(r=0.13):
-    """
+    r"""
     External surface heat transfer coefficient in :math:`W/(m^2 K)` calculated
     from the surface heat transfer resistance.
 
     Parameters
     ----------
-    r: float (optional)
+    r : float, default: 0.13
         Surface heat transfer resistance, default 'inside surface, horizontal
         heat flux' from ISO 6946.
 

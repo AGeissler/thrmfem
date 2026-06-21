@@ -38,7 +38,7 @@ from load_data import fem_models
 
 # %%
 #| code-summary: "merge_blocks()"
-def merge_blocks(mat_matrix, _dx, _dy, xmin, ymin, merge=True):
+def merge_blocks(mat_matrix, _dx, _dy, xmin=0., ymin=0., merge=True):
     r"""
     Merge contiguous cells with the same material into maximal, grid-aligned
     rectangles, or return individual cells.
@@ -49,9 +49,11 @@ def merge_blocks(mat_matrix, _dx, _dy, xmin, ymin, merge=True):
         2D numpy array of material indices.
     _dx, _dy : list, list
         Cell sizes in x and y directions.
-    xmin, ymin : float, float
-        Origin coordinates, typically (0., 0.)
-    merge : bool
+    xmin : float, default: 0.
+        X-coordinate of model origin.
+    ymin : float, default: 0.
+        Y-coordinate of model origin.
+    merge : bool, default: True
         Toggle, if True, merge contiguous cells; if False, return individual cells
 
     Returns
@@ -274,6 +276,16 @@ MERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf)
 def write_felupe_model_to_vtk(cn_sys, field, material_index):
     r"""
     Write a FElupe model to vtk file.
+
+    Parameters
+    ----------
+    cn_sys : str
+        Name of construction system.
+    field : Field
+        FElupe field.
+    material_index : int
+        Index of current material.
+
     """
     # cell_data: dict[str, list[ArrayLike]] | None = None,
     matdat = []
@@ -398,6 +410,15 @@ def crangf(phi, a_t, l=1.0):
     :math:`Wh/(m^2 K)` based on heat flux amplitude and exitation
     temperature amplitude from 2d transient results.
     
+    Parameters
+    ----------
+    phi: float
+        <tbc>
+    a_t: float
+        <tbc>
+    l: float, default: 1.0
+        Length of construction model, used for calculation of area.
+
     """
     ret = 24/np.pi/2/l
     ret *= phi

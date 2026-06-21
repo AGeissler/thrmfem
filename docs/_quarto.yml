@@ -34,7 +34,7 @@ format:
 quartodoc:
   # the name used to import the package you want to create reference docs for
   style: pkgdown
-  parser: 'sphinx'
+  # parser: 'sphinx'
   dir: api
   package: thrmfem
   render_interlinks: true
