@@ -17,6 +17,7 @@
 # %%
 #| code-summary: "Imports"
 import inspect
+from pathlib import Path
 import pandas as pd
 import numpy as np
 from pygments import highlight
@@ -47,7 +48,7 @@ code=inspect.getsource(Database.__init__)
 # %%
 #| echo: true
 #| code-summary: "DB instance"
-the_db = Database.get_instance()
+the_db = Database.get_instance(data_dir=Path("src/thrmfem/data/"))
 
 # ext_wall = the_db.constructions["ext"]
 # floor = the_db.constructions["floor"]

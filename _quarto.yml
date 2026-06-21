@@ -1,47 +1,47 @@
 project:
   type: website
-  output-dir: _site
+  output-dir: docs/_site
+  execute-dir: project
 
-# tell quarto to read the generated sidebar
+# Tell quarto to read the generated sidebar.
 metadata-files:
-  - api/_sidebar.yml
-
+  - docs/api/_sidebar.yml
 
 website:
   title: "thrmFEM"
   page-navigation: true
   navbar:
     left:
-      - file: ../thrmfem/install_fem.py
-        text: Get Started
+      - file: src/thrmfem/install_fem.py
+        text: Installation
 #      - file: examples/
 #        text: Examples
 #      - file: tutorials/
 #        text: Tutorials
-      - href: api/
+      - href: docs/api/
         text: Reference
 
     right:
       - icon: github
         href: https://github.com/AGeissler/thrmfem
 
-# tell quarto to read the generated styles
+# Tell quarto to read the generated styles.
 format:
   html:
     css:
-      - api/_styles-quartodoc.css
+      - docs/api/_styles-quartodoc.css
 
 quartodoc:
   # the name used to import the package you want to create reference docs for
   style: pkgdown
   # parser: 'sphinx'
-  dir: api
+  dir: docs/api
   package: thrmfem
   render_interlinks: true
 
   # write sidebar and style data
-  sidebar: api/_sidebar.yml
-  css: api/_styles-quartodoc.css
+  sidebar: docs/api/_sidebar.yml
+  css: docs/api/_styles-quartodoc.css
 
   sections:
     - title: Package modules

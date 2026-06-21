@@ -1,4 +1,22 @@
-# -*- coding: utf-8 -*-
+# %% [markdown]
+# ---
+# jupyter:
+#   jupytext:
+#     formats: qmd,py:percent
+#     text_representation:
+#       extension: .py
+#       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.16.2
+#   kernelspec:
+#     display_name: Python 3 (ipykernel)
+#     language: python
+#     name: python3
+# ---
+
+# %%
+#| echo: false
+#| code-summary: "Imports"
 """
 This file is part of thrmFEM.
 
@@ -18,12 +36,12 @@ along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 # Currently no imports.
 
 # %% [markdown]
-# # Installation of fenicsx/dolfinx {#sec-fenicsx-installation}
+# # Installation of FElupe {#sec-felupe-installation}
 #
 # The following instructions are for MacOS on ARM hardware. The installation of
-# FEniCSx for usage in Spyder (or similar), without Jupyter Notebooks is
+# FElupe for usage in Spyder (or similar), without Jupyter Notebooks is
 # described. If Miniforge and conda and/or mamba is already installed, jump to
-# @sec-fenicsx, otherwise sections @sec-brew-base and @sec-miniforge3
+# @sec-felupe, otherwise sections @sec-brew-base and @sec-miniforge3
 # are required as preliminary installation steps.
 #
 # ## Add necessary brew packages {#sec-brew-base}
@@ -86,7 +104,7 @@ along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 # is simply slower. The prompt of the active console should look like
 #
 #
-# ## Create Python environment for FEniCSx/Dolfinx + Spyder {#sec-fenicsx}
+# ## Create Python environment for FElupe + Spyder {#sec-felupe}
 #
 # It is good practice to never install any 'project specific' packages into
 # the miniforge conda/mamba 'base' environment. Therefore, here a specific
@@ -94,67 +112,66 @@ along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 #
 # Using Mamba (fast):
 #
-# |  `mamba create -n fenicsx-env -c conda-forge fenics-dolfinx spyder`
+# |  `mamba create -n felupe-env -c conda-forge felupe spyder`
 #
 # Using Conda (slower):
 #
-# |  `conda create -n fenicsx-env -c conda-forge fenics-dolfinx spyder`
+# |  `conda create -n fenlupe-env -c conda-forge felupe spyder`
 #
 #
 # Or to use a specific Python version for the environment (as of Jan '26 this
-# is necessary for vtk to work with FEniCSx/pyvista) do
+# is necessary for vtk to work with FElupe/pyvista) do
 #
-# |  `mamba create -n fenicsx-3.12 python=3.12`
+# |  `mamba create -n felupe-3.12 python=3.12`
 #
 # and then (after activation of the new environment, see @sec-activate-mamba-py-env)
 # install the desired packages using
 #
 # |  `mamba install <package-name> [<package-name> <...>]`
 #
-# If using a central spyder-ide installation is planned, the package
+# If using a central Spyder-IDE installation is planned, the package
 #
 # |  `mamba install spyder-kernels=3.1`
 #
 # is required.
 #
-# For FEniCSx the (minimum) installation is
+# For FElupe the (minimum) installation is
 #
-# |  `mamba install fenics-dolfinx [spyder | spyder-kernels=3.1] python-gmsh pandas numpy pyvista`
+# |  `mamba install felupw [spyder | spyder-kernels=3.1] pandas numpy pyvista`
 #
-# with spyder only necessary if it is to be part of the env and not available
+# with Spyder only necessary if it is to be part of the env and not available
 # centrally. For use of a central Spyder app installation, installation of
 # 'spyder-kernels' is required.
 #
 # ## Activate Python environment {#sec-activate-mamba-py-env}
 #
-# |  `mamba activate fenicsx-3.12`
+# |  `mamba activate felupe-3.12`
 #
 # or
 #
-# |  `conda activate fenicsx-3.12`
+# |  `conda activate felupe-3.12`
 #
 # if conda is desired – both work`
 #
-# Prompt: `(fenicsx-3.12) <base prompt> <current path> %`
+# Prompt: `(felupe-3.12) <base prompt> <current path> %`
 #
 #
-# ## Start spyder
+# ## Start Spyder
 #
-# |  `(fenicsx-3.12) <base prompt> <current path> % spyder &`
+# |  `(felupe-3.12) <base prompt> <current path> % spyder &`
 #
 # Use the ampersand to avoid blocking the console. For Spyder to 'see' the
-# FEniCSx packages, 'fenicsx-env' must be the active environment (check via
-# 'Tools').
+# FElupe packages, 'fenlupe-env' must be the active environment (check status
+# line at the bottom or via 'Tools').
 #
 #
-# ## Test FEniCSx in Spyder (or the console)
+# ## Test FElupe in Spyder (or the console)
 #
-# | from mpi4py import MPI
-# | from dolfinx import mesh
-# | domain = mesh.create_unit_square(MPI.COMM_WORLD, 8, 8, mesh.CellType.quadrilateral)
+# | import felupe as fem
+# | domain = <tbd>
 # | print(domain.topology.dim)
 #
-# If a number is printed, FEniCSx works.
+# If a number is printed, FElupe works.
 #
 # In summary:
 # |  conda = always works
@@ -174,28 +191,23 @@ along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 #
 # There are exceptions, where either the python packages are not available via
 # conda/mamba, the available version is (too) old and local or the installation
-# of own (local) packages. For the full SIA 180 archive, following pip
+# of own (local) packages. For full functionality of thrmFEM, following pip
 # installations are necessary.
 #
-# |  `pip install pyviewfactor`
 # |  `pip install pyfluids`
-# |  `pip install pythermalcomfort`
-# |  `pip install geomeppy`
-# |  `pip install dataframe_image` (conda/mamba version too old!)
 # |  `
 # |  `pip install ../ISO_13786/.`
-# |  `pip install ../epsim/.`
 #
 #
-# ## Initialisation of conda/mamba and FEniCS Python environment
+# ## Initialisation of conda/mamba and FElupe Python environment
 #
 # In a new console or after a restart of the computer, the following steps
 # re-initialise the environment.
 #
 # |  `<base prompt> <current path> % eval "$(mamba shell hook --shell zsh)"`
 # |  `<base prompt> <current path> % mamba activate base`
-# |  `(base) <base prompt> <current path> % mamba activate fenics-env`
-# |  `(fenics-env) <base prompt> <current path> %`
+# |  `(base) <base prompt> <current path> % mamba activate felupe-env`
+# |  `(felupe-env) <base prompt> <current path> %`
 #
 #
 # ## Mamba package dependency analysis

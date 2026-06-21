@@ -125,3 +125,5 @@ docs/tutorial/*
 sg_execution_times.rst
 result.h5
 result.xdmf
+
+/.quarto/
