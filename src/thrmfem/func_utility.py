@@ -45,13 +45,13 @@ def merge_blocks(mat_matrix, _dx, _dy, xmin, ymin, merge=True):
 
     Parameters
     ----------
-    mat_matrix: numpy.ndarray
+    mat_matrix : numpy.ndarray
         2D numpy array of material indices.
-    _dx, _dy: list, list
+    _dx, _dy : list, list
         Cell sizes in x and y directions.
-    xmin, ymin: float, float
+    xmin, ymin : float, float
         Origin coordinates, typically (0., 0.)
-    merge: bool
+    merge : bool
         Toggle, if True, merge contiguous cells; if False, return individual cells
 
     Returns
@@ -145,12 +145,12 @@ def visualize_model_colored(construction_name,
     
     Parameters
     ----------
-    construction_name: str
-       Name of the construction.
-    merged_rects: list
-       List of (mat_id, x0, y0, w, h, run_w, run_h).
-    materials: list
-       Names of materials used in construction system.
+    construction_name : str
+        Name of the construction.
+    outfolder : str, default: './examples/images/'
+        Path to images output folder.
+    merge : bool, default: True
+        Toggle for material area merge.
 
     """
     data = fem_models[construction_name]

@@ -115,21 +115,21 @@ def symmetric_bell_grid(
 
     Parameters
     ----------
-    start: float
+    start : float
         First grid point
-    stop: float
+    stop : float
         Last grid point
-    initial_interval: float
+    initial_interval : float
         Minimum spacing at ends
-    max_interval: float
+    max_interval : float
         Maximum spacing in the middle
-    growth_type: str (optional)
+    growth_type : str, optional
         'exponential' (default), 'linear', 'polynomial', 'custom'.
-    fraction_to_max: float (optional)
+    fraction_to_max : float, optional
         Fraction of half-range used for growth phase, default = 0.3.
-    poly_power: float (optional)
+    poly_power : float, optional
         Polynomial exponent, default = 2.0.
-    growth_func: callable (optional)
+    growth_func : callable, optional
         Custom growth function(distance_fraction) -> step_size, default = None.
 
     Returns
@@ -252,11 +252,11 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     
     Parameters
     ----------
-    cn_sys: str
+    cn_sys : str
         Name of construction system.
-    growth_type: str (optional)
+    growth_type : str, optional
         Type of mesh growth, default = 'polynomial3'.
-    write_vtk: bool
+    write_vtk : bool, default: False
         Toggle for vtk output file.
 
     Returns
@@ -415,7 +415,7 @@ def h_int(r=0.13):
     return round(1/r, 5)
 
 def h_ext(r=0.13):
-    r"""
+    """
     External surface heat transfer coefficient in :math:`W/(m^2 K)` calculated
     from the surface heat transfer resistance.
 

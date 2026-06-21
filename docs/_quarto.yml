@@ -4,27 +4,52 @@ project:
 
 # tell quarto to read the generated sidebar
 metadata-files:
-  - reference/_sidebar.yml
+  - api/_sidebar.yml
+
+
+website:
+  title: "thrmFEM"
+  page-navigation: true
+  navbar:
+    left:
+      - file: ../thrmfem/install_fem.py
+        text: Get Started
+#      - file: examples/
+#        text: Examples
+#      - file: tutorials/
+#        text: Tutorials
+      - href: api/
+        text: Reference
+
+    right:
+      - icon: github
+        href: https://github.com/AGeissler/thrmfem
 
 # tell quarto to read the generated styles
 format:
   html:
     css:
-      - reference/_styles-quartodoc.css
+      - api/_styles-quartodoc.css
 
 quartodoc:
   # the name used to import the package you want to create reference docs for
+  style: pkgdown
+  parser: 'sphinx'
+  dir: api
   package: thrmfem
+  render_interlinks: true
 
   # write sidebar and style data
-  sidebar: reference/_sidebar.yml
-  css: reference/_styles-quartodoc.css
+  sidebar: api/_sidebar.yml
+  css: api/_styles-quartodoc.css
 
   sections:
-    - title: Some functions
-      desc: Functions to inspect docstrings.
+    - title: Package modules
+      desc: |
+          Package module function documentation from function docstrings.
       contents:
         # the functions being documented in the package.
         # you can refer to anything: class methods, modules, etc..
-        - PipeLayer
-        - SlabData
+        - func_tabs
+        - func_utility
+        - func_base
