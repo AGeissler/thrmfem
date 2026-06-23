@@ -408,8 +408,8 @@ def h_int(r=0.13):
     Parameters
     ----------
     r : float, default: 0.13
-        Surface heat transfer resistance, default 'inside surface, horizontal
-        heat flux' from ISO 6946.
+        Surface heat transfer resistance, default value corresponds to  'inside
+        surface, horizontal heat flux' from ISO 6946.
 
     """
     return round(1/r, 5)
@@ -422,14 +422,14 @@ def h_ext(r=0.13):
     Parameters
     ----------
     r : float, default: 0.13
-        Surface heat transfer resistance, default 'inside surface, horizontal
-        heat flux' from ISO 6946.
+        Surface heat transfer resistance, default value corresponds to 'inside
+        surface, horizontal heat flux' from ISO 6946.
 
     """
     return round(1/r, 5)
 
 # %% [markdown]
-# ### Internal and external temperatures
+# ### Air temperature
 #
 # For the time being, either steady-state temperatures or sinusoidal changing
 # temperatures are of interest. The latter is for the calculation of thermal
@@ -437,22 +437,32 @@ def h_ext(r=0.13):
 
 # %%
 #| code-summary: "t_int(), t_ext()"
-def t_int(t_s, t0_=20, amplitude=1, period_length=86400.0):
-    r"""Internal (bulk) air temperature in °C.
-       Period length default value is one day.
-       Default: averagae 20 °C and ±1°C per day (period length = 86400s)
+def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
+    r"""
+    Bulk air temperature in °C. Period length default value is one day.
+
+    Parameters
+    ----------
+    t_s : float
+        Current time in (s).
+    t0_ : float, default: 20
+        Air temperature, constant or average value.
+    amplitude : float, default: 1
+        Temperature amplitude in (K) of a sinusiodal temperature variation
+        around t0_.
+    period_length : float, default: 86400.0
+        Period length of temperature fluctuation in (s).
+
+    Returns
+    -------
+        Constant value t0_ or value at time t_s.
+       
     """
     if amplitude:
         t_ = t0_ + amplitude * np.sin(2*np.pi * t_s / period_length)
         return np.around(t_, 5)
     return t0_  # constant, for U-value
 
-def t_ext(t_s, t0_=20, amplitude=1, period_length=86400.0):
-    r"""External (bulk) air temperature in °C."""
-    if amplitude:
-        t_ = t0_ + amplitude * np.sin(2*np.pi * t_s / period_length)
-        return np.around(t_, 5)
-    return 0  # constant, for U-value
 
 # %% [markdown]
 # ### Callback for step simulation
@@ -472,7 +482,9 @@ def t_ext(t_s, t0_=20, amplitude=1, period_length=86400.0):
 #| code-summary: "callback()"
 def callback(stepnumber, substepnumber, substep, model, flux_data):
     r"""
-    Extract stress data (flux), shape(n_cells, 4) per substep."""
+    Extract stress data (flux), shape(n_cells, 4) per substep.
+
+    """
     for i, mat in enumerate(model['materials']):
         flux_data[i].append(mat.evaluate.stress(model['field_list'][i])[0][0].T)
 
@@ -517,14 +529,35 @@ def boundary_flux(bmesh, material, coord_index=0, coord_value=0.):
 def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
     r"""
     Bespoke FElupe solver for thermal domain.
+    
+    Parameters
+    ----------
+    model : thrmFEM FElupe-based model
+        whatever
+    num_days : integer, default: 4
+        Number of days to simulate.
+    tstep : integer, default 720
+        Time step for transient simulation.
+    verbosity : integer, default 0
+        Toggle for verbosity of run-time messages.
+
+    Returns
+    -------
+    flux_data : dict
+        Result values from callback.
+    res_df : dataframe
+        Full set of result values.
+    tstep : integer
+        Time step used in simulation in (s).
+        
     """
     time = fp.thermal.TimeStep(model['materials'])
 
     hours = num_days*24
 
     time_steps = fp.math.linsteps([0, hours*3600], num=int(hours*3600/tstep))
-    bnd_int = t_int(time_steps)  # np.full((len(time_steps),), 10)
-    bnd_ext = t_ext(time_steps)  # np.full((len(time_steps),), 0)
+    bnd_int = t_air(time_steps)  # np.full((len(time_steps),), 10)
+    bnd_ext = t_air(time_steps)  # np.full((len(time_steps),), 0)
 
     ramp = {model['heat_transfer'][0]: bnd_ext,            
             model['heat_transfer'][1]: bnd_int,            
