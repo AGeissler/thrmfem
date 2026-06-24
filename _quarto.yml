@@ -7,6 +7,16 @@ project:
 metadata-files:
   - docs/api/_sidebar.yml
 
+latex-tinytex: false
+toc: true
+number-sections: true
+# bibliography: references.bib
+# csl: diabetologia.csl
+link-citations: true
+
+crossref:
+  chapters: true
+
 website:
   title: "thrmFEM"
   page-navigation: true
@@ -30,6 +40,37 @@ format:
   html:
     css:
       - docs/api/_styles-quartodoc.css
+
+  pdf:
+    documentclass: report
+    echo: false
+    papersize: a4paper
+    fontsize: 11pt
+    colorlinks: true
+    highlight-style: atom-one
+    code-block-border-left: "#E5E5E5"
+    code-block-bg: "#E5E5E5"
+    code-line-numbers: true
+    keep-tex: true
+    margin-left: 30mm
+    margin-right: 20mm
+    margin-top: 22mm
+    margin-bottom: 20mm
+    lof: true
+    lot: true
+    # include-in-header:
+    #   - "header-stuff.tex"
+    pdf-engine-opts:
+      - '--shell-escape'
+    # template-partials:
+    #   - before-body.tex
+  latex:
+    papersize: a4paper
+    echo: false
+    lof: true
+    lot: true
+    # include-in-header:
+    #   - "header-stuff.tex"
 
 quartodoc:
   # the name used to import the package you want to create reference docs for
