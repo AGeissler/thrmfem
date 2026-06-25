@@ -492,7 +492,7 @@ class ThermalState:
     field: Optional = None
     temperature: Optional = None
     materials: list = None
-    
+
     def __post_init__(self):
         if self.materials is None:
             self.materials = []
@@ -512,7 +512,7 @@ class PipeModel:
     """Encapsulates pipe-specific FEM model data."""
     pipe_region: list = None
     pipe_flux: list = None
-    
+
     def __post_init__(self):
         if self.pipe_region is None:
             self.pipe_region = []
@@ -522,11 +522,11 @@ class PipeModel:
 
 class SlabBoundaryConditions:
     """Helper class to set up and manage slab boundary conditions."""
-    
-    def __init__(self, mesh, mesh_container, boundaries):
+
+    def __init__(self, mesh, mesh_container, boundaries, pipes):
         """
         Initialize boundary conditions setup helper.
-        
+
         Parameters
         ----------
         mesh : felupe mesh
@@ -535,15 +535,18 @@ class SlabBoundaryConditions:
             Container with mesh and geometry info
         boundaries : BoundaryConditions
             Data object to store boundary condition objects
+        pipes : PipeModel
+            Data object to store pipe-specific objects
         """
         self.mesh = mesh
         self.mesh_container = mesh_container
         self.boundaries = boundaries
-    
+        self.pipes = pipes
+
     def setup(self, flux_value=None):
         """
         Setup all slab boundary conditions including optional pipe heat flux.
-        
+
         Parameters
         ----------
         flux_value : float, optional
@@ -552,7 +555,7 @@ class SlabBoundaryConditions:
         self._setup_slab_surfaces()
         if self.mesh_container.is_hydronic:
             self._setup_pipe_heat_flux(flux_value)
-    
+
     def _setup_slab_surfaces(self):
         """Define surface heat transfer coefficients for top and bottom surfaces."""
         # Bottom surface
@@ -560,59 +563,51 @@ class SlabBoundaryConditions:
             self.mesh, mask=self.mesh.y == self.mesh.y.min())
         bottom_temperature = fem.Field(self.boundaries.bottom_region, dim=1)
         bottom_field = fem.FieldContainer([bottom_temperature])
-        
+
         self.boundaries.bottom_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
             field=bottom_field,
             coefficient=5.0,  # W/(m^2 K)
             temperature=20.0,  # °C
         )
-        
+
         # Top surface
         self.boundaries.top_region = fem.RegionQuadBoundary(
             self.mesh, mask=self.mesh.y == self.mesh.y.max())
         top_temperature = fem.Field(self.boundaries.top_region, dim=1)
         top_field = fem.FieldContainer([top_temperature])
-        
+
         self.boundaries.top_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
             field=top_field,
             coefficient=7.69,  # W/(m^2 K)
             temperature=20.0,  # °C
         )
-    
+
     def _setup_pipe_heat_flux(self, flux_value):
         """
         Define the heat flux injected to the pipes.
-        
+
         Parameters
         ----------
         flux_value : float
             The heat flux to be injected in W/m2.
-        
+
         Notes
         -----
         The flux is defined for all pipes according to the pipe-flux equation.
         The overall embedded pipe length is p_len in (m), total injected
         heat is q_p in (W).
         """
-        # Note: pipe_region and pipe_flux are stored in the PipeModel
-        # This method would be called with references if needed
-        pipe_region = []
-        pipe_flux = []
-        
         for idx, p in enumerate(self.mesh_container.pipes_ri):
             # Create mask for pipe inner radius points
             mask = (
                 self.mesh.points[:, None, :] == p[None, :, :]
             ).all(axis=2).any(axis=1)
-            pipe_region.append(fem.RegionQuadBoundary(self.mesh, mask=mask))
-            pipe_field = fem.FieldContainer([fem.Field(pipe_region[idx], dim=1)])
-            pipe_flux.append(fem.thermal.SolidBodyHeatFlux(
+            self.pipes.pipe_region.append(fem.RegionQuadBoundary(self.mesh, mask=mask))
+            pipe_field = fem.FieldContainer([fem.Field(self.pipes.pipe_region[idx], dim=1)])
+            self.pipes.pipe_flux.append(fem.thermal.SolidBodyHeatFlux(
                 field=pipe_field,
                 heat_flux=flux_value
             ))
-        
-        # Store results
-        self.mesh_container.pipes_fem = (pipe_region, pipe_flux)
 
 
 class SlabFemModel:
@@ -622,7 +617,7 @@ class SlabFemModel:
     def __init__(self, slab_mesh_container, material_dict):
         """
         Initialize the slab FEM model with grouped attributes.
-        
+
         Parameters
         ----------
         slab_mesh_container : SlabMeshContainer
@@ -633,7 +628,7 @@ class SlabFemModel:
         self.mesh_container = slab_mesh_container
         self.material_data = material_dict
         self.mesh = slab_mesh_container.container.stack()
-        
+
         # Group related attributes into logical data containers
         self.thermal = ThermalState()
         self.boundaries = BoundaryConditions()
@@ -679,42 +674,6 @@ class SlabFemModel:
                 )
             )
 
-    def _set_pipe_heat_flux(self, flux_value):
-        r"""
-        Define the heat flux injected to the pipes.
-
-        Parameters
-        ----------
-        flux: float
-            The heat flux to be injected in W/m2.
-
-        Notes
-        -----
-        The flux is defined for all four pipes according to :eq:`eq-pipe-flux`.
-        The overall embedded pipe length is :math:`p_{len}` in (m), total injected
-        heat is :math:`q_p` in (W).
-
-        .. math::
-           :label: eq-pipe-flux
-
-           p_{in}\,=\,\frac{q_p}{p_{len}\,\pi\,2\,r_i}
-
-        """
-        for idx, p in enumerate(self.mesh_container.pipes_ri):
-            # mask: ndarray or None, optional
-            #        A boolean array to select a specific set of points
-            #        (default is 'None').
-            # The mask should be the ri points of each pipe ...
-            mask = (
-                self.mesh.points[:, None, :] == p[None, :, :]
-            ).all(axis=2).any(axis=1)
-            self.pipes.pipe_region.append(fem.RegionQuadBoundary(self.mesh, mask=mask))
-            pipe_field = fem.FieldContainer([fem.Field(self.pipes.pipe_region[idx], dim=1)])
-            self.pipes.pipe_flux.append(fem.thermal.SolidBodyHeatFlux(
-                field=pipe_field,
-                heat_flux=flux_value #-294.6,  # W / m^2, 74/(4*3.14*2*ri)
-            ))
-
     def _set_slab_boundary_conditions(self, flux_value=None):
         r"""
         Define the surface heat transfer coefficients for the top and bottom
@@ -726,7 +685,7 @@ class SlabFemModel:
             The desired pipe heat flux value.
 
         """
-        bc_helper = SlabBoundaryConditions(self.mesh, self.mesh_container, self.boundaries)
+        bc_helper = SlabBoundaryConditions(self.mesh, self.mesh_container, self.boundaries, self.pipes)
         bc_helper.setup(flux_value=flux_value)
 
     def slab_fem_model(self):
@@ -751,10 +710,15 @@ class SlabFemModel:
         heat_flux = self.thermal.materials[0].heat_flux_boundary
         flux_data["top"].append(heat_flux(region=self.boundaries.top_region))
         flux_data["bottom"].append(heat_flux(region=self.boundaries.bottom_region))
-        pflux = 0.
-        for p_ in self.pipes.pipe_region:
-            pflux += heat_flux(region=p_)
-        flux_data["pipes"].append(pflux/len(self.pipes.pipe_region))
+
+        # Only process pipes if they exist (hydronic system)
+        if self.pipes.pipe_region:
+            pflux = 0.
+            for p_ in self.pipes.pipe_region:
+                pflux += heat_flux(region=p_)
+            flux_data["pipes"].append(pflux / len(self.pipes.pipe_region))
+        else:
+            flux_data["pipes"].append(0.)
 
 
 # Define pipe layer and slab.
