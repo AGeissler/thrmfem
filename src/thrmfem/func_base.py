@@ -362,8 +362,8 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
         'field': field,
         'field_list': field_list,
         'temperature': temperature,
-        'heat_transfer': [surface_heat_transfer(external_loc, h_ext()),
-                          surface_heat_transfer(internal_loc, h_int())],
+        'heat_transfer': [surface_heat_transfer(external_loc, h_tot()),
+                          surface_heat_transfer(internal_loc, h_tot())],
         'materials': materials,
         'material_index': material_index  # [mat_idx, ...], N=num_regions
     }
@@ -400,29 +400,15 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
 
 # %%
 #| code-summary: "h_int(), h_ext()"
-def h_int(r=0.13):
+def h_tot(r=0.13):
     r"""
-    Internal surface heat transfer coefficient in :math:`W/(m^2 K)` calculated
-    from the surface heat transfer resistance.
+    Total surface heat transfer coefficient (convection and radiation) in
+    :math:`W/(m^2 K)` calculated from the surface heat transfer resistance.
 
     Parameters
     ----------
     r : float, default: 0.13
         Surface heat transfer resistance, default value corresponds to  'inside
-        surface, horizontal heat flux' from ISO 6946.
-
-    """
-    return round(1/r, 5)
-
-def h_ext(r=0.13):
-    r"""
-    External surface heat transfer coefficient in :math:`W/(m^2 K)` calculated
-    from the surface heat transfer resistance.
-
-    Parameters
-    ----------
-    r : float, default: 0.13
-        Surface heat transfer resistance, default value corresponds to 'inside
         surface, horizontal heat flux' from ISO 6946.
 
     """
