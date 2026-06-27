@@ -48,7 +48,8 @@ code=inspect.getsource(Database.__init__)
 # %%
 #| echo: true
 #| code-summary: "DB instance"
-the_db = Database.get_instance(data_dir=Path("src/thrmfem/data/"))
+DATA_DIR = Path(__file__).resolve().parent / "data"
+the_db = Database.get_instance(data_dir=DATA_DIR)
 
 # ext_wall = the_db.constructions["ext"]
 # floor = the_db.constructions["floor"]

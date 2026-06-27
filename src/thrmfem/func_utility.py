@@ -15,6 +15,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -22,7 +23,10 @@ import matplotlib.colors as mcolors
 import meshio
 
 # Local imports
-from load_data import fem_models
+try:
+    from .load_data import fem_models
+except ImportError:  # pragma: no cover - fallback for script-style execution
+    from load_data import fem_models
 
 # %% [markdown]
 # # FEM utility functions
@@ -238,14 +242,16 @@ def visualize_model_colored(construction_name,
     return fnam
 
 
-imgf = '../docs/_static/'
-UNMERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf,
+imgf = Path(__file__).resolve().parents[1] / "docs" / "_static"
+imgf.mkdir(parents=True, exist_ok=True)
+imgf_str = str(imgf) + "/"
+UNMERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf_str,
                                     merge=False)
-MERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf)
+MERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf_str)
 
-UNMERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf,
+UNMERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf_str,
                                    merge=False)
-MERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf)
+MERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf_str)
 
 
 # %% [markdown]

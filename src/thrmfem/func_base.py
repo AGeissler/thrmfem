@@ -22,8 +22,12 @@ import pandas as pd
 import felupe as fp
 
 # Local imports
-from load_data import fem_models, the_db
-from func_utility import write_felupe_model_to_vtk, postprocess
+try:
+    from .load_data import fem_models, the_db
+    from .func_utility import write_felupe_model_to_vtk, postprocess
+except ImportError:  # pragma: no cover - fallback for script-style execution
+    from load_data import fem_models, the_db
+    from func_utility import write_felupe_model_to_vtk, postprocess
 
 FELUPE_VERSION = importlib.metadata.version('felupe')
 
@@ -307,17 +311,6 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
             material_index.append(fem_models[cn_sys]["material_matrix"].T[x_][y_])
 
     # ------------ Define region meshes and fields ---------
-    regions = [fp.RegionQuad(m) for m in mesh_list]
-
-    field_list, field = fp.FieldContainer([fp.Field(r, dim=1)
-                                           for r in regions]).merge()
-
-    temperature = field[0]  # define top-level field values as temperature
-
-    x, y = field.mesh_container.points.T
-
-    # -------- Define region meshes and fields, alternative approach ----------
-    # sub meshes, regions and fields
     mesh_container = fp.MeshContainer(mesh_list, merge=True)
     regions = [fp.RegionQuad(m) for m in mesh_container]
     field_list = [fp.Field(r, dim=1).as_container() for r in regions]
@@ -326,7 +319,10 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     mesh = mesh_container.stack()
     region = fp.RegionQuad(mesh)
     field = fp.Field(region, dim=1).as_container()
-    # ---------- END region meshes and fields, alternative approach -----------
+
+    temperature = field[0]  # define top-level field values as temperature
+
+    x, y = field.region.mesh.points.T
 
     if cn_type == 'wall':
         internal_loc = fp.RegionQuadBoundary(mesh, mask=mesh.x == x.max())
