@@ -20,17 +20,31 @@ crossref:
 website:
   title: "thrmFEM"
   page-navigation: true
+  sidebar:
+    contents:
+      - section: Documentation
+        contents:
+          - file: src/thrmfem/install_fem.py
+            text: Installation
+          - file: src/thrmfem/load_data.py
+            text: Load Data
+          - file: src/thrmfem/func_base.py
+            text: Base Functions
+          - file: src/thrmfem/func_tabs.py
+            text: TABS Functions
+          - file: src/thrmfem/func_utility.py
+            text: Utility Functions
+      - section: Guides
+        contents:
+          - file: docs/data-extension.qmd
+            text: Extending Package Data
+      - section: Reference
+        contents:
+          - href: docs/api/
+            text: API Reference
   navbar:
     left:
-      - file: src/thrmfem/install_fem.py
-        text: Installation
-#      - file: examples/
-#        text: Examples
-#      - file: tutorials/
-#        text: Tutorials
-      - href: docs/api/
-        text: Reference
-
+      - sidebar:main
     right:
       - icon: github
         href: https://github.com/AGeissler/thrmfem

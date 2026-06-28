@@ -52,13 +52,28 @@ code=inspect.getsource(Database.__init__)
 try:
     # Python 3.9+
     from importlib.resources import files
-    DATA_DIR = Path(str(files('thrmfem').joinpath('data')))
+    PACKAGE_DATA_DIR = Path(str(files('thrmfem').joinpath('data')))
 except ImportError:
     # Fallback for Python 3.7-3.8
     import importlib_resources
-    DATA_DIR = Path(str(importlib_resources.files('thrmfem').joinpath('data')))
+    PACKAGE_DATA_DIR = Path(str(importlib_resources.files('thrmfem').joinpath('data')))
 
+# Allow users to extend with custom data
+# User data directory follows platform convention: ~/.thrmfem/data
+USER_DATA_DIR = Path.home() / ".thrmfem" / "data"
+
+# Combine package data with user extensions
+DATA_DIRS = [PACKAGE_DATA_DIR]
+if USER_DATA_DIR.exists():
+    DATA_DIRS.append(USER_DATA_DIR)
+
+# Use package data directory as primary source
+DATA_DIR = PACKAGE_DATA_DIR
+
+# Initialize database with package data
 the_db = Database.get_instance(data_dir=DATA_DIR)
+
+# Note: To add custom data, users should create files in: ~/.thrmfem/data/
 
 # ext_wall = the_db.constructions["ext"]
 # floor = the_db.constructions["floor"]

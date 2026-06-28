@@ -6,6 +6,11 @@ __all__ = [
     "felupe_solver",
     "PipeLayer",
     "SlabData",
+    "get_package_data_dir",
+    "get_user_data_dir",
+    "create_user_data_dir",
+    "get_all_data_dirs",
+    "find_data_file",
 ]
 
 
@@ -20,4 +25,20 @@ def __getattr__(name):
     if name in {"PipeLayer", "SlabData"}:
         from .func_tabs import PipeLayer, SlabData
         return {"PipeLayer": PipeLayer, "SlabData": SlabData}[name]
+    if name in {"get_package_data_dir", "get_user_data_dir", "create_user_data_dir", 
+                "get_all_data_dirs", "find_data_file"}:
+        from .data_manager import (
+            get_package_data_dir,
+            get_user_data_dir,
+            create_user_data_dir,
+            get_all_data_dirs,
+            find_data_file,
+        )
+        return {
+            "get_package_data_dir": get_package_data_dir,
+            "get_user_data_dir": get_user_data_dir,
+            "create_user_data_dir": create_user_data_dir,
+            "get_all_data_dirs": get_all_data_dirs,
+            "find_data_file": find_data_file,
+        }[name]
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
