@@ -242,7 +242,13 @@ def visualize_model_colored(construction_name,
     return fnam
 
 
-imgf = Path(__file__).resolve().parents[1] / "docs" / "_static"
+# Handle __file__ not being defined in Quarto/interactive contexts
+if '__file__' in globals():
+    imgf = Path(__file__).resolve().parents[1] / "docs" / "_static"
+else:
+    # Fallback for Quarto and interactive environments
+    imgf = Path("docs") / "_static"
+
 imgf.mkdir(parents=True, exist_ok=True)
 imgf_str = str(imgf) + "/"
 UNMERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf_str,

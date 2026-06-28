@@ -48,7 +48,20 @@ code=inspect.getsource(Database.__init__)
 # %%
 #| echo: true
 #| code-summary: "DB instance"
-DATA_DIR = Path(__file__).resolve().parent / "data"
+# Handle __file__ not being defined in Quarto/interactive contexts
+if '__file__' in globals():
+    DATA_DIR = Path(__file__).resolve().parent / "data"
+else:
+    # Fallback for Quarto and interactive environments
+    import importlib.resources
+    try:
+        # Python 3.9+
+        from importlib.resources import files
+        DATA_DIR = Path(str(files('thrmfem').joinpath('data')))
+    except ImportError:
+        # Fallback to relative path from current working directory
+        DATA_DIR = Path("src/thrmfem/data")
+
 the_db = Database.get_instance(data_dir=DATA_DIR)
 
 # ext_wall = the_db.constructions["ext"]
