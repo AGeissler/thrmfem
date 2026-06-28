@@ -48,19 +48,15 @@ code=inspect.getsource(Database.__init__)
 # %%
 #| echo: true
 #| code-summary: "DB instance"
-# Handle __file__ not being defined in Quarto/interactive contexts
-if '__file__' in globals():
-    DATA_DIR = Path(__file__).resolve().parent / "data"
-else:
-    # Fallback for Quarto and interactive environments
-    import importlib.resources
-    try:
-        # Python 3.9+
-        from importlib.resources import files
-        DATA_DIR = Path(str(files('thrmfem').joinpath('data')))
-    except ImportError:
-        # Fallback to relative path from current working directory
-        DATA_DIR = Path("src/thrmfem/data")
+# Use importlib.resources for robust package data access
+try:
+    # Python 3.9+
+    from importlib.resources import files
+    DATA_DIR = Path(str(files('thrmfem').joinpath('data')))
+except ImportError:
+    # Fallback for Python 3.7-3.8
+    import importlib_resources
+    DATA_DIR = Path(str(importlib_resources.files('thrmfem').joinpath('data')))
 
 the_db = Database.get_instance(data_dir=DATA_DIR)
 
