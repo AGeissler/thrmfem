@@ -67,8 +67,10 @@ instance/
 # Sphinx documentation
 docs/_build/
 
-# Quarto
+# Quarto documentation
 /site_libs/
+/src/thrmfem/docs/
+/src/docs/
 
 # PyBuilder
 target/

@@ -16,7 +16,6 @@
 
 # %%
 #| echo: false
-#| code-summary: "Imports"
 """
 This file is part of thrmFEM.
 
@@ -33,7 +32,6 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
-# Currently no imports.
 
 # %% [markdown]
 # # Installation of FElupe {#sec-felupe-installation}

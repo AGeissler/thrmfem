@@ -1,4 +1,21 @@
-# -*- coding: utf-8 -*-
+# %% [markdown]
+# ---
+# jupyter:
+#   jupytext:
+#     formats: qmd,py:percent
+#     text_representation:
+#       extension: .py
+#       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.16.2
+#   kernelspec:
+#     display_name: Python 3 (ipykernel)
+#     language: python
+#     name: python3
+# ---
+
+# %%
+#| echo: false
 """
 This file is part of thrmFEM.
 
@@ -15,6 +32,9 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
+
+# %%
+#| code-summary: "Imports"
 from dataclasses import dataclass
 from typing import Optional
 import numpy as np
@@ -22,9 +42,11 @@ import matplotlib.pyplot as plt
 
 import felupe as fem
 
-
 PRECISION=8  # Number of digits for all rounding of float values
 
+
+# %%
+#| code-summary: "Base Data Classes"
 @dataclass
 class PipeLayer:
     r""" A dataclass for the data of a pipe layer (in a slab).

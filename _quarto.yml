@@ -1,7 +1,8 @@
 project:
   type: website
   output-dir: docs/_site
-  execute-dir: project
+#  execute-dir: project
+  execute-dir: file
 
 # Tell quarto to read the generated sidebar.
 metadata-files:
@@ -26,6 +27,8 @@ website:
         contents:
           - file: src/thrmfem/install_fem.py
             text: Installation
+          - file: src/thrmfem/data_manager.py
+            text: Data Manager
           - file: src/thrmfem/load_data.py
             text: Load Data
           - file: src/thrmfem/func_base.py
@@ -52,8 +55,14 @@ website:
 # Tell quarto to read the generated styles.
 format:
   html:
+    code-fold: true
+    code-overflow: scroll
+    comments:
+      hypothesis: true
     css:
       - docs/api/_styles-quartodoc.css
+
+  docx: default
 
   pdf:
     documentclass: report
@@ -105,6 +114,8 @@ quartodoc:
       contents:
         # the functions being documented in the package.
         # you can refer to anything: class methods, modules, etc..
+        - data_manager
+        - load_data
         - func_tabs
         - func_utility
         - func_base

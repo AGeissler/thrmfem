@@ -1,11 +1,15 @@
 # from .__about__ import __version__
 
 __all__ = [
+    "the_db",
+    "fem_models",
     "symmetric_bell_grid",
     "build_felupe_model",
     "felupe_solver",
     "PipeLayer",
     "SlabData",
+    "SlabMeshContainer",
+    "SlabBoundaryConditions",
     "get_package_data_dir",
     "get_user_data_dir",
     "create_user_data_dir",
@@ -15,6 +19,12 @@ __all__ = [
 
 
 def __getattr__(name):
+    if name in {"the_db", "fem_models"}:
+        from .load_data import the_db, fem_models
+        return {
+            "the_db": the_db,
+            "fem_models": fem_models
+        }[name]
     if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver"}:
         from .func_base import symmetric_bell_grid, build_felupe_model, felupe_solver
         return {
@@ -22,10 +32,14 @@ def __getattr__(name):
             "build_felupe_model": build_felupe_model,
             "felupe_solver": felupe_solver,
         }[name]
-    if name in {"PipeLayer", "SlabData"}:
+    if name in {"PipeLayer", "SlabData", "SlabMeshContainer", "SlabBoundaryConditions"}:
         from .func_tabs import PipeLayer, SlabData
-        return {"PipeLayer": PipeLayer, "SlabData": SlabData}[name]
-    if name in {"get_package_data_dir", "get_user_data_dir", "create_user_data_dir", 
+        return {"PipeLayer": PipeLayer,
+                "SlabData": SlabData,
+                "SlabMeshContainer": SlabMeshContainer,
+                "SlabBoundaryConditions": SlabBoundaryConditions
+                }[name]
+    if name in {"get_package_data_dir", "get_user_data_dir", "create_user_data_dir",
                 "get_all_data_dirs", "find_data_file"}:
         from .data_manager import (
             get_package_data_dir,
