@@ -1,21 +1,4 @@
-# %% [markdown]
-# ---
-# jupyter:
-#   jupytext:
-#     formats: qmd,py:percent
-#     text_representation:
-#       extension: .py
-#       format_name: percent
-#       format_version: '1.3'
-#       jupytext_version: 1.16.2
-#   kernelspec:
-#     display_name: Python 3 (ipykernel)
-#     language: python
-#     name: python3
-# ---
-
-# %%
-#| echo: false
+# -*- coding: utf-8 -*-
 """
 This file is part of thrmFEM.
 
@@ -32,9 +15,6 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
-
-# %%
-#| code-summary: "Imports"
 from pathlib import Path
 import numpy as np
 import pandas as pd
