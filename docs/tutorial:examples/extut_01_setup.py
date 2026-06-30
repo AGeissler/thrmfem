@@ -1,30 +1,15 @@
-# -*- coding: utf-8 -*-
-"""
-This file is part of thrmFEM.
+r"""
+Setting up an environment
+-------------------------
 
-thrmFEM is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-thrmFEM is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
+The following instructions are for MacOS on ARM hardware. The installation of
+FElupe/thrmFEM for usage in Spyder (or similar), without Jupyter Notebooks is
+described. If Miniforge and conda and/or mamba is already installed, jump to
+@sec-felupe, otherwise sections @sec-brew-base and @sec-miniforge3
+are required as preliminary installation steps.
 """
 
-# %% [markdown]
-# # Installation of FElupe {#sec-felupe-installation}
-#
-# The following instructions are for MacOS on ARM hardware. The installation of
-# FElupe for usage in Spyder (or similar), without Jupyter Notebooks is
-# described. If Miniforge and conda and/or mamba is already installed, jump to
-# @sec-felupe, otherwise sections @sec-brew-base and @sec-miniforge3
-# are required as preliminary installation steps.
-#
+# %%
 # ## Add necessary brew packages {#sec-brew-base}
 #
 # |  `brew install --cask macforge`
