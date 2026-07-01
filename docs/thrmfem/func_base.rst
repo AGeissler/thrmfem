@@ -9,13 +9,9 @@ Getting started with thrmFEM is easy.
 
 .. autofunction:: thrmfem.func_base.build_felupe_model
 
-.. autofunction:: thrmfem.func_base.h_int
+.. autofunction:: thrmfem.func_base.h_tot
 
-.. autofunction:: thrmfem.func_base.h_ext
-
-.. autofunction:: thrmfem.func_base.t_int
-
-.. autofunction:: thrmfem.func_base.t_ext
+.. autofunction:: thrmfem.func_base.t_air
 
 .. autofunction:: thrmfem.func_base.callback
 
