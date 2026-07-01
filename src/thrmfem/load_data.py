@@ -157,7 +157,26 @@ fem_models = {
                       'Bauholz_Mittel_M1']
     }
 }
-"""Dictionary of construction systems.
+"""
+Dictionary of construction system dictionaries. The construction system name is used as
+the key for the construction system data dictionary. The structure of the system data
+dictionary is as follows.
+
+.. code-block:: python
+
+   "<str:construction-system-name>": {
+       # Model origin.
+       "xmin": <float>,
+       "ymin": <float>,
+       # Model cell x,y sizes.
+       "dx": <list of delta-x values>,
+       "dy": <list of delta-y values>,
+       "materials": <list of materials>,
+       "material_matrix": np.array([
+           <lists of material index per cell>
+       ], dtype=int)
+   }
+
 """
 
 for key, data in fem_models.items():
