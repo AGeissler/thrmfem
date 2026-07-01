@@ -131,7 +131,8 @@ are required as preliminary installation steps.
 # line at the bottom or via 'Tools').
 #
 #
-# ## Test FElupe in Spyder (or the console)
+# Test FElupe in Spyder (or the console)
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
 # | import felupe as fem
 # | domain = <tbd>
@@ -146,14 +147,13 @@ are required as preliminary installation steps.
 # Basically, 'conda' can be replaced by 'mamba' in any command as soon as it is
 # installed.
 #
-# ::: {.callout-important title="Good Practice"}
-# Avoid installing packages using pip when working with conda/mamba
-# environment, use
-#
-# |  `conda/mamba install <package-name> [<package-name> <...>]`
-#
-# instead!
-# :::
+# .. note::
+#    Avoid installing packages using pip when working with conda/mamba
+#    environment, use
+#|
+#|      `conda/mamba install <package-name> [<package-name> <...>]`
+#|
+#    instead!
 #
 # There are exceptions, where either the python packages are not available via
 # conda/mamba, the available version is (too) old and local or the installation

@@ -438,7 +438,7 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
 
     Returns
     -------
-        Constant value t0_ or value at time t_s.
+        Constant value t0 or value at time t_s.
 
     """
     if amplitude:
