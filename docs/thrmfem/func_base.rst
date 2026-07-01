@@ -1,7 +1,11 @@
-thrmfem.func_base
------------------
+.. _thrmfem-api-base-functions:
+
+Base Functions
+~~~~~~~~~~~~~~
 
 Getting started with thrmFEM is easy.
+
+.. currentmodule:: thrmfem
 
 .. autofunction:: thrmfem.func_base.symmetric_bell_grid
 

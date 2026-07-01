@@ -1,8 +1,11 @@
-thrmfem.func_utility
---------------------
+.. _thrmfem-api-utility-functions:
+
+Utility Functions
+~~~~~~~~~~~~~~~~~
 
 Various utility functions for `thrmFEM`.
 
+.. currentmodule:: thrmfem
 
 .. autofunction:: thrmfem.func_utility.merge_blocks
 

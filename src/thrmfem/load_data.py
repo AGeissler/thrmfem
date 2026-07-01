@@ -71,6 +71,8 @@ DATA_DIR = PACKAGE_DATA_DIR
 
 # Initialize database with package data
 the_db = Database.get_instance(data_dir=DATA_DIR)
+"""Database instance for data found in `DATA_DIR`.
+"""
 
 # Note: To add custom data, users should create files in: ~/.thrmfem/data/
 
@@ -155,6 +157,8 @@ fem_models = {
                       'Bauholz_Mittel_M1']
     }
 }
+"""Dictionary of construction systems.
+"""
 
 for key, data in fem_models.items():
     data["material_matrix"] = np.rot90(data["material_matrix"], k=2)

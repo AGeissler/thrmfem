@@ -10,6 +10,8 @@ available in the global namespace of thrmFEM where possible.
    :maxdepth: 1
    :caption: Modules:
 
+   thrmfem/data_manager
+   thrmfem/load_data
    thrmfem/func_utility
    thrmfem/func_base
    thrmfem/func_tabs

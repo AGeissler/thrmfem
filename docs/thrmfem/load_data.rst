@@ -1,0 +1,17 @@
+.. _thrmfem-api-data-loader:
+
+Data Loader
+~~~~~~~~~~~
+
+Set data directory and load data for :class:`ISO_13786` to be used in `thrmFEM`.
+Define construction systems for use with module `func_base`.
+
+.. currentmodule:: thrmfem
+
+.. autodata:: thrmfem.load_data.DATA_DIR
+   :no-value:
+
+.. autodata:: thrmfem.load_data.the_db
+
+.. autodata:: thrmfem.load_data.fem_models
+   :no-value:

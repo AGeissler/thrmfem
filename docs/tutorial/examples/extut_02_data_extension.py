@@ -49,12 +49,15 @@ if len(all_dirs) > 1:
 #
 # Custom data files should follow the same CSV format as the built-in package data.
 #
-# Example: Custom materials.csv
+# .. table:: Example: Custom materials.csv
+#    :widths: auto
 #
-#|  | name | rho | c | lambda | mu |
-#|  |------|-----|---|--------|-----|
-#|  | CustomMaterial_1 | 2400 | 1000 | 1.5 | 0.5 |
-#|  | CustomMaterial_2 | 1800 | 900 | 0.8 | 0.3 |
+#    ================ ==== ====  ======  ===
+#    name             rho  c     lambda  mu
+#    ================ ==== ====  ======  ===
+#    CustomMaterial_1 2400 1000  1.5     0.5
+#    CustomMaterial_2 1800  900  0.8     0.3
+#    ================ ==== ====  ======  ===
 #
 # How It Works
 #
@@ -74,10 +77,16 @@ if len(all_dirs) > 1:
 #
 # The `thrmfem` package provides several helper functions:
 #
-#|  | Function | Purpose |
-#|  |----------|---------|
-#|  | `get_package_data_dir()` | Get path to built-in package data |
-#|  | `get_user_data_dir()` | Get path to user extension directory |
-#|  | `create_user_data_dir()` | Create user data directory |
-#|  | `get_all_data_dirs()` | Get list of all data directories |
-#|  | `find_data_file(filename)` | Find a file in package or user data |
+# .. table:: Function overview.
+#    :widths: auto
+#
+#    ==========================  ====================================
+#    Function                    Purpose
+#    ==========================  ====================================
+#    `get_package_data_dir()`    Get path to built-in package data
+#    `get_user_data_dir()`       Get path to user extension directory
+#    `create_user_data_dir()`    Create user data directory
+#    `get_all_data_dirs()`       Get list of all data directories
+#    `find_data_file(filename)`  Find a file in package or user data
+#    ==========================  ====================================
+#

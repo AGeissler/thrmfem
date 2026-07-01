@@ -160,6 +160,7 @@ are required as preliminary installation steps.
 #|   `conda` = always works
 #|   `mamba` = works the same, but faster
 #
+#
 # Basically, 'conda' can be replaced by 'mamba' in any command as soon as it has been
 # installed.
 #
