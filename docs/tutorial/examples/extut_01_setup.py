@@ -18,7 +18,7 @@ are required as preliminary installation steps.
 # ## Get and install miniforge3 {#sec-miniforge3}
 # ### Standard base install
 #
-# |  `curl -L -O ` [Miniforge3-MacOSX-arm64](https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-MacOSX-arm64.sh)
+# |  `curl -L -O` [Miniforge3-MacOSX-arm64](https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-MacOSX-arm64.sh)
 # |  `bash Miniforge3-MacOSX-*.sh`
 #
 #
@@ -161,7 +161,7 @@ are required as preliminary installation steps.
 # installations are necessary.
 #
 # |  `pip install pyfluids`
-# |  `
+# |
 # |  `pip install ../ISO_13786/.`
 #
 #

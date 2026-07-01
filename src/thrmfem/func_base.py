@@ -428,18 +428,18 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
     ----------
     t_s : float
         Current time in (s).
-    t0_ : float, default: 20
+    t0 : float, default: 20
         Air temperature, constant or average value.
     amplitude : float, default: 1
         Temperature amplitude in (K) of a sinusiodal temperature variation
-        around t0_.
+        around t0.
     period_length : float, default: 86400.0
         Period length of temperature fluctuation in (s).
 
     Returns
     -------
         Constant value t0_ or value at time t_s.
-       
+
     """
     if amplitude:
         t_ = t0_ + amplitude * np.sin(2*np.pi * t_s / period_length)
