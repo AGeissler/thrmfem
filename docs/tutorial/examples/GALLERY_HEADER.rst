@@ -1,7 +1,7 @@
 .. _tutorials:
 
-Beginner's Guide
-================
+Getting Started
+===============
 
 This minimal code-block covers the essential high-level parts of creating and solving
 problems with thrmFEM.

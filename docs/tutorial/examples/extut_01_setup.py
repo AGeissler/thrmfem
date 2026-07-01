@@ -78,11 +78,15 @@ are required as preliminary installation steps.
 #
 # Using Mamba (fast):
 #
-# |  `mamba create -n felupe-env -c conda-forge felupe spyder`
+# .. code-block:: console
+#
+#    mamba create -n felupe-env -c conda-forge felupe spyder
 #
 # Using Conda (slower):
 #
-# |  `conda create -n fenlupe-env -c conda-forge felupe spyder`
+# .. code-block:: console
+#
+#    conda create -n fenlupe-env -c conda-forge felupe spyder
 #
 #
 # Or to use a specific Python version for the environment (as of Jan '26 this
@@ -121,38 +125,52 @@ are required as preliminary installation steps.
 #
 # Prompt: `(felupe-3.12) <base prompt> <current path> %`
 #
+
+
+# %%
+# Start Spyder
+# ~~~~~~~~~~~~
 #
-# ## Start Spyder
+# .. code-block:: console
 #
-# |  `(felupe-3.12) <base prompt> <current path> % spyder &`
+#    (felupe-3.12) <base prompt> <current path> % spyder &
 #
 # Use the ampersand to avoid blocking the console. For Spyder to 'see' the
 # FElupe packages, 'fenlupe-env' must be the active environment (check status
 # line at the bottom or via 'Tools').
-#
-#
+
+
+# %%
 # Test FElupe in Spyder (or the console)
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# | import felupe as fem
-# | domain = <tbd>
-# | print(domain.topology.dim)
+# .. code-block:: python
+#
+#    import felupe as fem
+#    domain = <tbd>
+#    print(domain.topology.dim)
 #
 # If a number is printed, FElupe works.
+
+
+# %%
+# In summary
+# ~~~~~~~~~~
 #
-# In summary:
-# |  conda = always works
-# |  mamba = works the same, but faster
+#|   `conda` = always works
+#|   `mamba` = works the same, but faster
 #
-# Basically, 'conda' can be replaced by 'mamba' in any command as soon as it is
+# Basically, 'conda' can be replaced by 'mamba' in any command as soon as it has been
 # installed.
 #
 # .. note::
 #    Avoid installing packages using pip when working with conda/mamba
 #    environment, use
-#|
-#|      `conda/mamba install <package-name> [<package-name> <...>]`
-#|
+#
+#    .. code-block:: console
+#
+#       (felupe-3.12) $ conda/mamba install <package-name> [<package-name> <...>]
+#
 #    instead!
 #
 # There are exceptions, where either the python packages are not available via
@@ -160,40 +178,56 @@ are required as preliminary installation steps.
 # of own (local) packages. For full functionality of thrmFEM, following pip
 # installations are necessary.
 #
-# |  `pip install pyfluids`
-# |
-# |  `pip install ../ISO_13786/.`
+# .. code-block:: console
 #
+#    pip install pyfluids
+#    pip install ../ISO_13786/
 #
-# ## Initialisation of conda/mamba and FElupe Python environment
+
+
+# %%
+# Initialisation of conda/mamba and FElupe Python environment
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
 # In a new console or after a restart of the computer, the following steps
 # re-initialise the environment.
 #
-# |  `<base prompt> <current path> % eval "$(mamba shell hook --shell zsh)"`
-# |  `<base prompt> <current path> % mamba activate base`
-# |  `(base) <base prompt> <current path> % mamba activate felupe-env`
-# |  `(felupe-env) <base prompt> <current path> %`
+# .. code-block:: console
 #
-#
-# ## Mamba package dependency analysis
+#    <base prompt> <current path> % eval "$(mamba shell hook --shell zsh)"
+#    <base prompt> <current path> % mamba activate base
+#    (base) <base prompt> <current path> % mamba activate felupe-env
+#    (felupe-env) <base prompt> <current path> %
+
+
+# %%
+# Mamba package dependency analysis
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
 # Search all versions available on your platform, as example 'vtk' is used,
 # here.
 #
-# |  `mamba repoquery search vtk --channel conda-forge`
+# .. code-block:: console
+#
+#    mamba repoquery search vtk --channel conda-forge
 #
 # List packages depending on `vtk`:
 #
-# |  `mamba repoquery whoneeds vtk --channel conda-forge`
+# .. code-block:: console
+#
+#    mamba repoquery whoneeds vtk --channel conda-forge
 #
 # List dependencies of `vtk`:
 #
-# |  `mamba repoquery depends vtk --channel conda-forge`
+# .. code-block:: console
+#
+#    mamba repoquery depends vtk --channel conda-forge
 #
 # Finally,
 #
-# |  `mamba list > requirements_YYYYMMDD.txt`
+# .. code-block:: console
+#
+#    mamba list > requirements_YYYYMMDD.txt
 #
 # gives an overview which packages are installed in the environment and can be
 # used for a re-installation, should this become necessary.
