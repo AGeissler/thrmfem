@@ -94,7 +94,8 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3/", None),
     "pyvista": ("https://docs.pyvista.org/version/stable/", None),
     "scipy": ("https://docs.scipy.org/doc/scipy/", None),
-    "Database": ("../../ISO_13786/src/ISO_13786/database.py",None),
+    "Database": ("../../ISO_13786/src/ISO_13786/database.py",
+                 "../../ISO_13786/docs/_build/html/objects.inv"),
 }
 
 # Add any paths that contain templates here, relative to this directory.
