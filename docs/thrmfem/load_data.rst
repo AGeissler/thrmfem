@@ -13,7 +13,7 @@ Define construction systems for use with module `func_base`.
 
 .. autodata:: thrmfem.load_data.the_db
 
-.. code-include :: :func:`Database.__init__`
+.. code-include :: :meth:`Database.__init__`
     :language: python
     :link-at-bottom:
     :link-to-documentation:
