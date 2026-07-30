@@ -15,6 +15,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
+
 import inspect
 from pathlib import Path
 import pandas as pd
@@ -23,31 +24,9 @@ from pygments import highlight
 from pygments.lexers.python import PythonLexer
 from pygments.formatters import ImageFormatter
 
-# Local imports.
-from ISO_13786 import Database
-
-# %% [markdown]
-# # Load and space data
-# ## ISO 13786 database
-# ### Instantiate
-#
-# Creation of the singleton instance of the ISO 13786 data available and define
-# some variables for specific spaces and construction systems used in other
-# parts of the project code for brevity.
-
 # %%
-#| code-summary: "Create image file for Database.__init__()"
-code=inspect.getsource(Database.__init__)
-
-# DATABASE_INIT_CODE = "./images/database_init_code.png"
-# highlight(code, PythonLexer(),
-#                 ImageFormatter(style='friendly'),
-#                 outfile=DATABASE_INIT_CODE)
-
-# %%
-#| echo: true
-#| code-summary: "DB instance"
-# Use importlib.resources for robust package data access
+# Use importlib.resources for robust package data access (material, construction, space
+# data).
 try:
     # Python 3.9+
     from importlib.resources import files
@@ -57,38 +36,45 @@ except ImportError:
     import importlib_resources
     PACKAGE_DATA_DIR = Path(str(importlib_resources.files('thrmfem').joinpath('data')))
 
-# Allow users to extend with custom data
+from ISO_13786 import Database
+
+# %%
+# Load and space data is managed via an ISO 13786 database.
+code=inspect.getsource(Database.__init__)
+
+# DATABASE_INIT_CODE = "./images/database_init_code.png"
+# highlight(code, PythonLexer(),
+#                 ImageFormatter(style='friendly'),
+#                 outfile=DATABASE_INIT_CODE)
+
+# %%
+# Allow users to extend with custom data.
 # User data directory follows platform convention: ~/.thrmfem/data
 USER_DATA_DIR = Path.home() / ".thrmfem" / "data"
 
-# Combine package data with user extensions
+# %%
+# Combine package data with user extensions.
+#
+# ..  note::
+#     This feature does not yet work, code by Github:Copilot incomplete.
+#     To add custom data, users should create files in: ~/.thrmfem/data/
 DATA_DIRS = [PACKAGE_DATA_DIR]
 if USER_DATA_DIR.exists():
     DATA_DIRS.append(USER_DATA_DIR)
 
-# Use package data directory as primary source
+# %%
+# For now, use package data directory as data source.
 DATA_DIR = PACKAGE_DATA_DIR
 
-# Initialize database with package data
+# %%
+# To use of ISO 13786 data, creat the singleton instance of the ISO 13786 database with
+# package data.
 the_db = Database.get_instance(data_dir=DATA_DIR)
 """Database instance for data found in `DATA_DIR`.
 """
 
-# Note: To add custom data, users should create files in: ~/.thrmfem/data/
-
-# ext_wall = the_db.constructions["ext"]
-# floor = the_db.constructions["floor"]
-# int_wall = the_db.constructions["partition"]
-# decke_me_schwer = the_db.constructions["Decke schwer"]
-# decke_me_leicht = the_db.constructions["Decke leicht"]
-
-# %% [markdown]
-# ## FEM construction systems {#sec-fem-construction-systems}
-#
-# Definition of FEM construction system models as dicts.
-
 # %%
-#| code-summary: "FEM construction system dict"
+# Definition of FEM construction system models as dicts.
 fem_models = {
     "wood-frame_18x0x250" : {
         "type": "wall",  # boundary cnd's "left" and "right"
@@ -165,13 +151,12 @@ dictionary is as follows.
 .. code-block:: python
 
    "<str:construction-system-name>": {
-       # Model origin.
+       "type": <str>  # 'wall' or 'ceil'
        "xmin": <float>,
        "ymin": <float>,
-       # Model cell x,y sizes.
-       "dx": <list of delta-x values>,
-       "dy": <list of delta-y values>,
-       "materials": <list of materials>,
+       "dx": <list of float values>,  # column width, m
+       "dy": <list of float values>,  # row height, m
+       "materials": <list of materials>,  # from the_db
        "material_matrix": np.array([
            <lists of material index per cell>
        ], dtype=int)
@@ -179,5 +164,7 @@ dictionary is as follows.
 
 """
 
+# %%
+# It is necessary to rotate 'material_matrix'.
 for key, data in fem_models.items():
     data["material_matrix"] = np.rot90(data["material_matrix"], k=2)
