@@ -77,7 +77,7 @@ DATA_DIR = PACKAGE_DATA_DIR
 # To use of ISO 13786 data, creat the singleton instance of the ISO 13786 database with
 # package data.
 the_db = Database.get_instance(data_dir=DATA_DIR)
-"""Database instance for data found in `DATA_DIR`.
+r"""Database instance for data found in `DATA_DIR`.
 
 .. code-include:: :func:`Database.__init__`
     :language: python

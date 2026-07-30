@@ -10,16 +10,32 @@ are required as preliminary installation steps.
 """
 
 # %%
-# ## Add necessary brew packages {#sec-brew-base}
+# .. _sec-brew-base:
 #
-# |  `brew install --cask macforge`
-# |  `brew install --cask mambaforge`
+# Add necessary brew packages
+# ===========================
 #
-# ## Get and install miniforge3 {#sec-miniforge3}
-# ### Standard base install
+# .. code-block:: console
 #
-# |  `curl -L -O` [Miniforge3-MacOSX-arm64](https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-MacOSX-arm64.sh)
-# |  `bash Miniforge3-MacOSX-*.sh`
+#    brew install --cask macforge
+#    brew install --cask mambaforge
+
+
+# %%
+# .. _sec-miniforge3:
+#
+# Get and install miniforge3
+# ==========================
+
+
+# %%
+# Standard base install
+# _____________________
+#
+# .. code-block:: console
+#
+#    curl -L -O  [Miniforge3-MacOSX-arm64](https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-MacOSX-arm64.sh)
+#    bash Miniforge3-MacOSX-*.sh
 #
 #
 # If shell profiles were updated to automatically initialize conda,
@@ -28,33 +44,51 @@ are required as preliminary installation steps.
 # If you'd prefer that conda's base environment not be activated on startup,
 # run the following command when conda is activated:
 #
-# |  `conda config --set auto_activate_base false`
+# .. code-block:: console
+#
+#    conda config --set auto_activate_base false
 #
 # Note: You can undo the shell update later by running
 #
-# |  `conda init --reverse $SHELL`
+# .. code-block:: console
 #
-# ### Optional Mamba installation (faster)
+#    conda init --reverse $SHELL
+#
+
+
+# %%
+# Optional Mamba installation (faster)
+# ____________________________________
 #
 # If Mamba is desired:
 #
-# |  `conda install -n base -c conda-forge mamba`
+# .. code-block:: console
 #
-# |  `(base) <base prompt> <current path> %`
+#    conda install -n base -c conda-forge mamba
+#
+#    (base) <base prompt> <current path> %
 #
 # when either conda and/or mamba are initialised.
 #
-# ### Get started after new boot
+
+
+# %%
+# Get started after new boot
+# __________________________
 #
 # If shell scripts were not modified by conda/mamba at installation time,
 # activate conda's or mamba's base environment in your current shell session
 # by entering
 #
-# `eval "$(<path_to>/miniforge3/bin/conda shell.YOUR_SHELL_NAME hook)"`
+# .. code-block:: console
+#
+#    eval "$(<path_to>/miniforge3/bin/conda shell.YOUR_SHELL_NAME hook)"
 #
 # for conda or
 #
-# `eval "$(mamba shell hook --shell YOUR_SHELL_NAME)"`
+# .. code-block:: console
+#
+#    eval "$(mamba shell hook --shell YOUR_SHELL_NAME)"
 #
 # for mamba.
 #
@@ -62,19 +96,27 @@ are required as preliminary installation steps.
 #
 # To install conda's shell functions for easier access, first activate, then:
 #
-# |  `conda init`
+# .. code-block:: console
+#
+#    conda init
 #
 #
 # Afterwards, 'conda' can be replaced by 'mamba' in any commands listed.
 # If Mamba is not installed, simply use 'conda' for all further steps - this
-# is simply slower. The prompt of the active console should look like
+# is simply slower. The prompt of the active environment ('base') should look like
 #
+# .. code-block:: console
 #
-# ## Create Python environment for FElupe + Spyder {#sec-felupe}
+#    (base) <base prompt> <current path> %
+
+
+# %%
+# Create Python environment for FElupe and Spyder
+# ===============================================
 #
-# It is good practice to never install any 'project specific' packages into
-# the miniforge conda/mamba 'base' environment. Therefore, here a specific
-# environment for FEM analysis is created.
+# It is good practice to never install any 'project specific' packages into the
+# miniforge conda/mamba 'base' environment. Therefore, a specific environment for FEM
+# analysis is created.
 #
 # Using Mamba (fast):
 #
@@ -92,44 +134,63 @@ are required as preliminary installation steps.
 # Or to use a specific Python version for the environment (as of Jan '26 this
 # is necessary for vtk to work with FElupe/pyvista) do
 #
-# |  `mamba create -n felupe-3.12 python=3.12`
+# .. code-block:: console
 #
-# and then (after activation of the new environment, see @sec-activate-mamba-py-env)
+#    mamba create -n felupe-3.12 python=3.12
+#
+# and then (after activation of the new environment (see :ref:`sec-activate-mamba-py-env`)
 # install the desired packages using
 #
-# |  `mamba install <package-name> [<package-name> <...>]`
+# .. code-block:: console
+#
+#    mamba install <package-name> [<package-name> <...>]
 #
 # If using a central Spyder-IDE installation is planned, the package
 #
-# |  `mamba install spyder-kernels=3.1`
+# .. code-block:: console
+#
+#    mamba install spyder-kernels=3.1
 #
 # is required.
 #
 # For FElupe the (minimum) installation is
 #
-# |  `mamba install felupw [spyder | spyder-kernels=3.1] pandas numpy pyvista`
+# .. code-block:: console
+#
+#    mamba install felupw [spyder | spyder-kernels=3.1] pandas numpy pyvista
 #
 # with Spyder only necessary if it is to be part of the env and not available
 # centrally. For use of a central Spyder app installation, installation of
 # 'spyder-kernels' is required.
+
+
+# %%
+# .. _sec-activate-mamba-py-env:
 #
-# ## Activate Python environment {#sec-activate-mamba-py-env}
+# Activate Python environment
+# ===========================
 #
-# |  `mamba activate felupe-3.12`
+# .. code-block:: console
+#
+#    mamba activate felupe-3.12
 #
 # or
 #
-# |  `conda activate felupe-3.12`
+# .. code-block:: console
 #
-# if conda is desired – both work`
+#    conda activate felupe-3.12
 #
-# Prompt: `(felupe-3.12) <base prompt> <current path> %`
+# if conda is desired – both work`. The prompt will look like so
+#
+# .. code-block:: console
+#
+#    (felupe-3.12) <base prompt> <current path> %
 #
 
 
 # %%
 # Start Spyder
-# ~~~~~~~~~~~~
+# ============
 #
 # .. code-block:: console
 #
@@ -142,7 +203,7 @@ are required as preliminary installation steps.
 
 # %%
 # Test FElupe in Spyder (or the console)
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# ======================================
 #
 # .. code-block:: python
 #
@@ -155,10 +216,13 @@ are required as preliminary installation steps.
 
 # %%
 # In summary
-# ~~~~~~~~~~
+# ==========
 #
-#|   `conda` = always works
-#|   `mamba` = works the same, but faster
+# conda
+# : always works
+#
+# mamba
+# : works the same, but faster
 #
 #
 # Basically, 'conda' can be replaced by 'mamba' in any command as soon as it has been
@@ -188,7 +252,7 @@ are required as preliminary installation steps.
 
 # %%
 # Initialisation of conda/mamba and FElupe Python environment
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# ===========================================================
 #
 # In a new console or after a restart of the computer, the following steps
 # re-initialise the environment.
@@ -203,7 +267,7 @@ are required as preliminary installation steps.
 
 # %%
 # Mamba package dependency analysis
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# =================================
 #
 # Search all versions available on your platform, as example 'vtk' is used,
 # here.

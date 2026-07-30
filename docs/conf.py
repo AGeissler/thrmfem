@@ -67,6 +67,10 @@ extensions = [
     "pyvista.ext.plot_directive",
     "pyvista.ext.viewer_directive",
 ]
+myst_enable_extensions = [
+    "deflist",
+    "smartquotes",
+]
 source_suffix = {
     ".rst": "restructuredtext",
 }
