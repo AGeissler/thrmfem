@@ -78,13 +78,6 @@ DATA_DIR = PACKAGE_DATA_DIR
 # package data.
 the_db = Database.get_instance(data_dir=DATA_DIR)
 r"""Database instance for data found in `DATA_DIR`.
-
-.. code-include:: :func:`Database.__init__`
-    :language: python
-    :link-at-bottom:
-    :link-to-documentation:
-    :link-to-source:
-
 """
 
 # %%
