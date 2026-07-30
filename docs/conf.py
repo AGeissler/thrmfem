@@ -61,6 +61,7 @@ extensions = [
     "sphinx_copybutton",
     "sphinx_design",
     "sphinx_gallery.gen_gallery",
+    "code_include.extension",
     "myst_parser",
     "matplotlib.sphinxext.plot_directive",
     "pyvista.ext.plot_directive",

@@ -40,7 +40,14 @@ from ISO_13786 import Database
 
 # %%
 # Load and space data is managed via an ISO 13786 database.
-code=inspect.getsource(Database.__init__)
+#
+# .. code-include:: :func:`Database.__init__`
+#     :language: python
+#     :link-at-bottom:
+#     :link-to-documentation:
+#     :link-to-source:
+
+# code=inspect.getsource(Database.__init__)
 
 # DATABASE_INIT_CODE = "./images/database_init_code.png"
 # highlight(code, PythonLexer(),
@@ -71,6 +78,13 @@ DATA_DIR = PACKAGE_DATA_DIR
 # package data.
 the_db = Database.get_instance(data_dir=DATA_DIR)
 """Database instance for data found in `DATA_DIR`.
+
+.. code-include:: :func:`Database.__init__`
+    :language: python
+    :link-at-bottom:
+    :link-to-documentation:
+    :link-to-source:
+
 """
 
 # %%
@@ -131,7 +145,7 @@ fem_models = {
     "ribbed_ceiling_cmu": {
         "type": "ceil",  # boundary cnd's "top" and "bottom"
         "xmin": 0.0,
-        "ymin": 0.0,    
+        "ymin": 0.0,
         "dx": [0.15, 0.015, 0.27, 0.015, 0.15],  # column width, m
         "dy": [0.05, 0.20, 0.05, 0.30, 0.02],  # row height, m
         "material_matrix": np.array([[ 2.,  2.,  2.,  2.,  2.],
