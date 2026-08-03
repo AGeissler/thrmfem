@@ -132,7 +132,7 @@ html_theme_options = {
     "icon_links": [
         {
             "name": "GitHub",
-            "url": "https://github.com/AGeissler/felupe_fork",
+            "url": "https://github.com/AGeissler/thrmfem",
             "icon": "fa-brands fa-github",
             "type": "fontawesome",
         },
@@ -146,8 +146,8 @@ html_theme_options = {
 }
 
 html_context = {
-    "github_user": "adtzlr",
-    "github_repo": "felupe",
+    "github_user": "AGeissler",
+    "github_repo": "thrmfem",
     "github_version": "main",
     "doc_path": "docs/",
 }
