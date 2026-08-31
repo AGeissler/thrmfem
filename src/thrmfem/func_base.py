@@ -249,6 +249,75 @@ def smooth_growth(frac, f1=0.01, f2=0.08):
 #
 
 # %%
+#| code-summary: "_boundary_mask_for_mesh()"
+def boundary_mask_for_mesh(mesh, axis='y', side='min', geometry=None):
+    r"""
+    Determine boundary-vertex mask for a rectilinear construction mesh.
+
+    For simple flat walls/ceilings, this reduces to the global extremum on the
+    chosen axis. For ribbed or stepped constructions, the exposed surface is
+    defined by the outer envelope of the occupied rectangles in the geometry
+    description, which can vary along the span.
+
+    Parameters
+    ----------
+    mesh : felupe.Mesh
+        Meshed region.
+    axis : {'x', 'y'}, default: 'y'
+        Axis normal to the boundary face to select.
+    side : {'min', 'max'}, default: 'max'
+        Select the minimum or maximum boundary side.
+    geometry : dict, optional
+        Construction-system description including ``dx``, ``dy`` and
+        ``material_matrix``. When omitted, the global mesh extremum is used.
+    """
+    if geometry is None:
+        coords = mesh.x if axis == 'x' else mesh.y
+        target = coords.min() if side == 'min' else coords.max()
+        return np.isclose(coords, target)
+
+    xse = [geometry['xmin']] + list(np.round(np.cumsum(geometry['dx']), 5))
+    yse = [geometry['ymin']] + list(np.round(np.cumsum(geometry['dy']), 5))
+    material_matrix = np.asarray(geometry['material_matrix'])
+
+    rects = []
+    for x_idx, (x0, x1) in enumerate(zip(xse[:-1], xse[1:])):
+        for y_idx, (y0, y1) in enumerate(zip(yse[:-1], yse[1:])):
+            if not np.isnan(material_matrix[y_idx, x_idx]):
+                rects.append((x0, x1, y0, y1))
+
+    if not rects:
+        coords = mesh.x if axis == 'x' else mesh.y
+        target = coords.min() if side == 'min' else coords.max()
+        return np.isclose(coords, target)
+
+    points = np.asarray(mesh.points)
+    mask = np.zeros(len(points), dtype=bool)
+
+    for i, point in enumerate(points):
+        if axis == 'x':
+            other_coord = point[1]
+            candidates = []
+            for x0, x1, y0, y1 in rects:
+                if y0 <= other_coord <= y1:
+                    candidates.append(x0 if side == 'min' else x1)
+            if candidates:
+                target = min(candidates) if side == 'min' else max(candidates)
+                mask[i] = np.isclose(point[0], target)
+        else:
+            other_coord = point[0]
+            candidates = []
+            for x0, x1, y0, y1 in rects:
+                if x0 <= other_coord <= x1:
+                    candidates.append(y0 if side == 'min' else y1)
+            if candidates:
+                target = min(candidates) if side == 'min' else max(candidates)
+                mask[i] = np.isclose(point[1], target)
+
+    return mask
+
+
+# %%
 #| code-summary: "build_felupe_mesh()"
 def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     r"""
@@ -292,6 +361,10 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
             # y0[i], y1[i] start- and stop y-coordinates of rectangle 'i'
             y0 = yse[:len(yse)-1][y_]
             y1 = yse[1:][y_]
+            mat_idx = fem_models[cn_sys]["material_matrix"].T[x_][y_]
+            if np.isnan(mat_idx):
+                continue
+
             x = symmetric_bell_grid(x0,
                                     x1,
                                     (x1-x0)/40,  # Minimum spacing at ends
@@ -309,7 +382,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
                                     growth_func=smooth_growth(1)
                                     )
             mesh_list.append(fp.mesh.Grid(x, y))
-            material_index.append(fem_models[cn_sys]["material_matrix"].T[x_][y_])
+            material_index.append(int(mat_idx))
 
     # ------------ Define region meshes and fields ---------
     mesh_container = fp.MeshContainer(mesh_list, merge=True)
@@ -324,13 +397,26 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     temperature = field[0]  # define top-level field values as temperature
 
     x, y = field.region.mesh.points.T
+    geo = fem_models[cn_sys]
 
     if cn_type == 'wall':
-        internal_loc = fp.RegionQuadBoundary(mesh, mask=mesh.x == x.max())
-        external_loc = fp.RegionQuadBoundary(mesh, mask=mesh.x == x.min())
+        internal_loc = fp.RegionQuadBoundary(
+            mesh,
+            mask=boundary_mask_for_mesh(mesh, axis='x', side='max', geometry=geo),
+        )
+        external_loc = fp.RegionQuadBoundary(
+            mesh,
+            mask=boundary_mask_for_mesh(mesh, axis='x', side='min', geometry=geo),
+        )
     else:  # 'ceil'
-        internal_loc = fp.RegionQuadBoundary(mesh, mask=mesh.y == y.min())
-        external_loc = fp.RegionQuadBoundary(mesh, mask=mesh.y == y.max())
+        internal_loc = fp.RegionQuadBoundary(
+            mesh,
+            mask=boundary_mask_for_mesh(mesh, axis='y', side='min', geometry=geo),
+        )
+        external_loc = fp.RegionQuadBoundary(
+            mesh,
+            mask=boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=geo),
+        )
 
     def surface_heat_transfer(_loc, _h):
         _temp = fp.Field(_loc, dim=1)
@@ -579,8 +665,10 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
     return flux_data, res_df, tstep
 
 # Test.
-CON_NAME = "wood-frame_18x60x250"
+# CON_NAME = "wood-frame_18x60x250"
+CON_NAME = "ribbed_ceiling_cmu"
 flp_model = build_felupe_model(CON_NAME, write_vtk=False)
+
 flx_dat, res_df, dt = felupe_solver(flp_model)
 
 the_result = postprocess(CON_NAME, res_df, dt)
