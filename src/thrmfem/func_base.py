@@ -250,26 +250,27 @@ def smooth_growth(frac, f1=0.01, f2=0.08):
 
 # %%
 #| code-summary: "_boundary_mask_for_mesh()"
-def boundary_mask_for_mesh(mesh, axis='y', side='min', geometry=None):
+def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None):
     r"""
-    Determine boundary-vertex mask for a rectilinear construction mesh.
+    Return the mesh vertices on the outer contour of the occupied rectilinear
+    geometry.
 
-    For simple flat walls/ceilings, this reduces to the global extremum on the
-    chosen axis. For ribbed or stepped constructions, the exposed surface is
-    defined by the outer envelope of the occupied rectangles in the geometry
-    description, which can vary along the span.
+    For flat plates this reduces to the usual min/max face selection. For
+    ribbed or stepped constructions, it returns the full exterior contour, so
+    the rib flanges are included in the boundary mask as well.
 
     Parameters
     ----------
     mesh : felupe.Mesh
         Meshed region.
     axis : {'x', 'y'}, default: 'y'
-        Axis normal to the boundary face to select.
+        Kept for backwards compatibility. The exterior contour is returned, and
+        the contour is not limited to constant-y or constant-x strips.
     side : {'min', 'max'}, default: 'max'
-        Select the minimum or maximum boundary side.
+        Kept for backwards compatibility.
     geometry : dict, optional
         Construction-system description including ``dx``, ``dy`` and
-        ``material_matrix``. When omitted, the global mesh extremum is used.
+        ``material_matrix``.
     """
     if geometry is None:
         coords = mesh.x if axis == 'x' else mesh.y
@@ -291,28 +292,30 @@ def boundary_mask_for_mesh(mesh, axis='y', side='min', geometry=None):
         target = coords.min() if side == 'min' else coords.max()
         return np.isclose(coords, target)
 
+    def point_in_rect(pt, rect):
+        x0, x1, y0, y1 = rect
+        x, y = pt
+        eps = 1e-9
+        return x0 - eps <= x <= x1 + eps and y0 - eps <= y <= y1 + eps
+
     points = np.asarray(mesh.points)
     mask = np.zeros(len(points), dtype=bool)
+    step = 1e-6
 
     for i, point in enumerate(points):
-        if axis == 'x':
-            other_coord = point[1]
-            candidates = []
-            for x0, x1, y0, y1 in rects:
-                if y0 <= other_coord <= y1:
-                    candidates.append(x0 if side == 'min' else x1)
-            if candidates:
-                target = min(candidates) if side == 'min' else max(candidates)
-                mask[i] = np.isclose(point[0], target)
-        else:
-            other_coord = point[0]
-            candidates = []
-            for x0, x1, y0, y1 in rects:
-                if x0 <= other_coord <= x1:
-                    candidates.append(y0 if side == 'min' else y1)
-            if candidates:
-                target = min(candidates) if side == 'min' else max(candidates)
-                mask[i] = np.isclose(point[1], target)
+        if not any(point_in_rect(point, rect) for rect in rects):
+            continue
+
+        if axis == 'y' and (np.isclose(point[0], xse[0]) or np.isclose(point[0], xse[-1])):
+            continue
+        if axis == 'x' and (np.isclose(point[1], yse[0]) or np.isclose(point[1], yse[-1])):
+            continue
+
+        for dx, dy in ((step, 0.0), (-step, 0.0), (0.0, step), (0.0, -step)):
+            probe = point + np.array([dx, dy], dtype=float)
+            if not any(point_in_rect(probe, rect) for rect in rects):
+                mask[i] = True
+                break
 
     return mask
 
