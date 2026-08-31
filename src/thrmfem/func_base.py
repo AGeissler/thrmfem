@@ -250,14 +250,14 @@ def smooth_growth(frac, f1=0.01, f2=0.08):
 
 # %%
 #| code-summary: "_boundary_mask_for_mesh()"
-def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None):
+def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bool]:
     r"""
-    Return the mesh vertices on the outer contour of the occupied rectilinear
+    Return a mask for the mesh vertices on the outer contour of the occupied rectilinear
     geometry.
 
-    For flat plates this reduces to the usual min/max face selection. For
-    ribbed or stepped constructions, it returns the full exterior contour, so
-    the rib flanges are included in the boundary mask as well.
+    For flat plates this reduces to the usual min/max face selection. For ribbed or
+    stepped construction systems, it returns the full exterior contour, so the flanges
+    are included in the boundary mask as well.
 
     Parameters
     ----------
@@ -269,8 +269,15 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None):
     side : {'min', 'max'}, default: 'max'
         Kept for backwards compatibility.
     geometry : dict, optional
-        Construction-system description including ``dx``, ``dy`` and
+        Construction system description including ``type``, ``dx``, ``dy`` and
         ``material_matrix``.
+
+    Returns
+    -------
+    mask : list of bool
+        List of length 'mesh.points' with 'True' for points identified as being on the
+        boundary 'side'.
+
     """
     if geometry is None:
         coords = mesh.x if axis == 'x' else mesh.y
@@ -306,9 +313,12 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None):
         if not any(point_in_rect(point, rect) for rect in rects):
             continue
 
-        if axis == 'y' and (np.isclose(point[0], xse[0]) or np.isclose(point[0], xse[-1])):
+        # Ignore model (adiabatic|symmetry) edges.
+        if geometry['type'] == 'ceil' and (np.isclose(point[0], xse[0])
+                                          or np.isclose(point[0], xse[-1])):
             continue
-        if axis == 'x' and (np.isclose(point[1], yse[0]) or np.isclose(point[1], yse[-1])):
+        if geometry['type'] == 'wall' and (np.isclose(point[1], yse[0])
+                                          or np.isclose(point[1], yse[-1])):
             continue
 
         for dx, dy in ((step, 0.0), (-step, 0.0), (0.0, step), (0.0, -step)):
@@ -554,7 +564,10 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
 #| code-summary: "callback()"
 def callback(stepnumber, substepnumber, substep, model, flux_data):
     r"""
-    Extract stress data (flux), shape(n_cells, 4) per substep.
+    Extract stress data (flux), shape(n_cells, 4) per substep for the whole mesh and
+    separately for the internal and external boundary surfaces.
+
+    Boundary surfaces are defined by ((use mask from boundary_mask_for_mesh??))
 
     """
     for i, mat in enumerate(model['materials']):
