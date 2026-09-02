@@ -231,7 +231,7 @@ def symmetric_bell_grid(
 def smooth_growth(frac, f1=0.01, f2=0.08):
     r"""
     Custom smooth-step growth: sinusoidal easing.
-    
+
     Parameters
     ----------
     frac : float
@@ -336,7 +336,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     r"""
     Build mesh using FElupe.mesh.Grid() function which allows for using
     pre-defined x,y-coordinates for cell vertices.
-    
+
     Parameters
     ----------
     cn_sys : str
@@ -401,7 +401,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     mesh_container = fp.MeshContainer(mesh_list, merge=True)
     regions = [fp.RegionQuad(m) for m in mesh_container]
     field_list = [fp.Field(r, dim=1).as_container() for r in regions]
-    
+
     # top level
     mesh = mesh_container.stack()
     region = fp.RegionQuad(mesh)
@@ -412,24 +412,17 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     x, y = field.region.mesh.points.T
     geo = fem_models[cn_sys]
 
+    # Set boundary masks (for walls 'inside' is on the right side of the model.
     if cn_type == 'wall':
-        internal_loc = fp.RegionQuadBoundary(
-            mesh,
-            mask=boundary_mask_for_mesh(mesh, axis='x', side='max', geometry=geo),
-        )
-        external_loc = fp.RegionQuadBoundary(
-            mesh,
-            mask=boundary_mask_for_mesh(mesh, axis='x', side='min', geometry=geo),
-        )
+        mask_int = boundary_mask_for_mesh(mesh, axis='x', side='max', geometry=geo)
+        mask_ext = boundary_mask_for_mesh(mesh, axis='x', side='min', geometry=geo)
     else:  # 'ceil'
-        internal_loc = fp.RegionQuadBoundary(
-            mesh,
-            mask=boundary_mask_for_mesh(mesh, axis='y', side='min', geometry=geo),
-        )
-        external_loc = fp.RegionQuadBoundary(
-            mesh,
-            mask=boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=geo),
-        )
+        mask_int = boundary_mask_for_mesh(mesh, axis='y', side='min', geometry=geo)
+        mask_ext = boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=geo)
+
+    # Set boundary mesh points.
+    internal_loc = fp.RegionQuadBoundary(mesh, mask=mask_int)
+    external_loc = fp.RegionQuadBoundary(mesh, mask=mask_ext)
 
     def surface_heat_transfer(_loc, _h):
         _temp = fp.Field(_loc, dim=1)
@@ -455,6 +448,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
 
     fp_model = {
         'mesh_list': mesh_list,
+        'boundary_list': [mask_int, mask_ext],
         'field': field,
         'field_list': field_list,
         'temperature': temperature,
@@ -614,7 +608,7 @@ def boundary_flux(bmesh, material, coord_index=0, coord_value=0.):
 def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
     r"""
     Bespoke FElupe solver for thermal domain.
-    
+
     Parameters
     ----------
     model : thrmFEM FElupe-based model
@@ -634,7 +628,7 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
         Full set of result values.
     tstep : integer
         Time step used in simulation in (s).
-        
+
     """
     time = fp.thermal.TimeStep(model['materials'])
 
@@ -644,8 +638,8 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
     bnd_int = t_air(time_steps)  # np.full((len(time_steps),), 10)
     bnd_ext = t_air(time_steps)  # np.full((len(time_steps),), 0)
 
-    ramp = {model['heat_transfer'][0]: bnd_ext,            
-            model['heat_transfer'][1]: bnd_int,            
+    ramp = {model['heat_transfer'][0]: bnd_ext,
+            model['heat_transfer'][1]: bnd_int,
             time: time_steps}
 
     items = [time] + model['materials'] + model['heat_transfer']
