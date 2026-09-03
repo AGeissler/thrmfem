@@ -568,7 +568,20 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
     Extract stress data (flux), shape(n_cells, 4) per substep for the whole mesh and
     separately for the internal and external boundary surfaces.
 
-    Boundary surfaces are defined by ((use mask from boundary_mask_for_mesh??))
+    Boundary surfaces are defined by ``model['boundary_list']`` elements.
+
+    Parameters
+    ----------
+    stepnumber : int
+        Current simulation step number.
+    substepnumber : int
+        Current substep number.
+    substep : int
+        Current substep.
+    model : dict
+        Felupe model returned from ``build_felupe_model``.
+    flux_data : dict
+        Dictionary of desired callback variables.
 
     """
     for i, mat in enumerate(model['materials']):
@@ -596,6 +609,21 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
 def boundary_flux(bmesh, material, coord_index=0, coord_value=0.):
     r"""
     Extract boundary flux from mesh/material. Code by adtzlr.
+
+    Parameters
+    ----------
+    bmesh : mesh.Mesh
+        FElupe mesh object.
+    material : list of SolidBodyThermal()
+        List of ``felupe.thermal.SolidBodyThermal()`` objects.
+    coord_index : ??
+        Coordinate index for boundary (x or y).
+    coord_value : float | array of float (?)
+        Coordinate value for boundary.
+
+    Returns
+    -------
+    flux : array of float
 
     """
     points = bmesh.points[bmesh.cells]  # shape(n_cells, 4, 2)
