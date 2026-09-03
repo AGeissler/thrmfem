@@ -256,18 +256,17 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
     geometry.
 
     For flat plates this reduces to the usual min/max face selection. For ribbed or
-    stepped construction systems, it returns the full exterior contour, so the flanges
-    are included in the boundary mask as well.
+    stepped construction systems, ``side`` selects the corresponding occupied
+    envelope, so rib flanges are included on the appropriate side.
 
     Parameters
     ----------
     mesh : felupe.Mesh
         Meshed region.
     axis : {'x', 'y'}, default: 'y'
-        Kept for backwards compatibility. The exterior contour is returned, and
-        the contour is not limited to constant-y or constant-x strips.
+        Boundary coordinate: ``x`` for walls and ``y`` for ceilings.
     side : {'min', 'max'}, default: 'max'
-        Kept for backwards compatibility.
+        Select the minimum or maximum occupied envelope.
     geometry : dict, optional
         Construction system description including ``type``, ``dx``, ``dy`` and
         ``material_matrix``.
@@ -307,25 +306,33 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
 
     points = np.asarray(mesh.points)
     mask = np.zeros(len(points), dtype=bool)
-    step = 1e-6
+    tolerance = 1e-9
 
     for i, point in enumerate(points):
+        x, y = point
         if not any(point_in_rect(point, rect) for rect in rects):
             continue
 
-        # Ignore model (adiabatic|symmetry) edges.
-        if geometry['type'] == 'ceil' and (np.isclose(point[0], xse[0])
-                                          or np.isclose(point[0], xse[-1])):
-            continue
-        if geometry['type'] == 'wall' and (np.isclose(point[1], yse[0])
-                                          or np.isclose(point[1], yse[-1])):
+        if geometry['type'] == 'ceil':
+            if np.isclose(x, xse[0]) or np.isclose(x, xse[-1]):
+                continue
+            values = [rect[2] if side == 'min' else rect[3]
+                      for rect in rects
+                      if rect[0] - tolerance <= x <= rect[1] + tolerance]
+            coordinate = y
+        else:  # wall
+            if np.isclose(y, yse[0]) or np.isclose(y, yse[-1]):
+                continue
+            values = [rect[0] if side == 'min' else rect[1]
+                      for rect in rects
+                      if rect[2] - tolerance <= y <= rect[3] + tolerance]
+            coordinate = x
+
+        if not values:
             continue
 
-        for dx, dy in ((step, 0.0), (-step, 0.0), (0.0, step), (0.0, -step)):
-            probe = point + np.array([dx, dy], dtype=float)
-            if not any(point_in_rect(probe, rect) for rect in rects):
-                mask[i] = True
-                break
+        target = min(values) if side == 'min' else max(values)
+        mask[i] = np.isclose(coordinate, target)
 
     return mask
 

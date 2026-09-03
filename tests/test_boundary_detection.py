@@ -44,25 +44,29 @@ def test_ribbed_ceiling_boundary_ignores_model_edges_for_axis_y():
     geometry = fem_models["ribbed_ceiling_cmu"]
     mesh = _make_mesh_for("ribbed_ceiling_cmu")
 
-    boundary = boundary_mask_for_mesh(mesh, axis='y', geometry=geometry)
-    x_values = mesh.points[boundary, 0]
-    y_values = mesh.points[boundary, 1]
+    inside = boundary_mask_for_mesh(mesh, axis='y', side='min', geometry=geometry)
+    outside = boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=geometry)
+    inside_points = mesh.points[inside]
+    outside_points = mesh.points[outside]
 
-    assert np.any(np.isclose(y_values, geometry["ymin"]))
-    assert np.any(np.isclose(y_values, geometry["ymin"] + np.sum(geometry["dy"])))
-    assert not np.any(np.isclose(x_values, geometry["xmin"]))
-    assert not np.any(np.isclose(x_values, geometry["xmin"] + np.sum(geometry["dx"])))
+    assert np.any(np.isclose(inside_points[:, 1], geometry["ymin"]))
+    assert np.any(np.isclose(outside_points[:, 1], geometry["ymin"] + np.sum(geometry["dy"])))
+    assert not np.any(np.isclose(inside_points[:, 0], geometry["xmin"]))
+    assert not np.any(np.isclose(outside_points[:, 0], geometry["xmin"] + np.sum(geometry["dx"])))
+    assert not np.array_equal(inside, outside)
 
 
 def test_wall_boundary_ignores_model_edges_for_axis_x():
     geometry = fem_models["test_wall"]
     mesh = _make_mesh_for("test_wall")
 
-    boundary = boundary_mask_for_mesh(mesh, axis='x', geometry=geometry)
-    x_values = mesh.points[boundary, 0]
-    y_values = mesh.points[boundary, 1]
+    outside = boundary_mask_for_mesh(mesh, axis='x', side='min', geometry=geometry)
+    inside = boundary_mask_for_mesh(mesh, axis='x', side='max', geometry=geometry)
+    outside_points = mesh.points[outside]
+    inside_points = mesh.points[inside]
 
-    assert np.any(np.isclose(x_values, geometry["xmin"]))
-    assert np.any(np.isclose(x_values, geometry["xmin"] + np.sum(geometry["dx"])))
-    assert not np.any(np.isclose(y_values, geometry["ymin"]))
-    assert not np.any(np.isclose(y_values, geometry["ymin"] + np.sum(geometry["dy"])))
+    assert np.any(np.isclose(outside_points[:, 0], geometry["xmin"]))
+    assert np.any(np.isclose(inside_points[:, 0], geometry["xmin"] + np.sum(geometry["dx"])))
+    assert not np.any(np.isclose(outside_points[:, 1], geometry["ymin"]))
+    assert not np.any(np.isclose(inside_points[:, 1], geometry["ymin"] + np.sum(geometry["dy"])))
+    assert not np.array_equal(outside, inside)
