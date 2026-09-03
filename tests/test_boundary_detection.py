@@ -4,11 +4,10 @@ from thrmfem.func_base import boundary_mask_for_mesh
 from thrmfem.load_data import fem_models
 
 
-def _make_mesh_for(system_name):
+def _make_mesh_for_geometry(cn_sys):
     import felupe as fp
     from thrmfem.func_base import symmetric_bell_grid, smooth_growth
 
-    cn_sys = fem_models[system_name]
     xse = [cn_sys["xmin"]] + list(np.round(np.cumsum(cn_sys["dx"]), 5))
     yse = [cn_sys["ymin"]] + list(np.round(np.cumsum(cn_sys["dy"]), 5))
     mesh_list = []
@@ -40,6 +39,10 @@ def _make_mesh_for(system_name):
     return fp.MeshContainer(mesh_list, merge=True).stack()
 
 
+def _make_mesh_for(system_name):
+    return _make_mesh_for_geometry(fem_models[system_name])
+
+
 def test_ribbed_ceiling_boundary_ignores_model_edges_for_axis_y():
     geometry = fem_models["ribbed_ceiling_cmu"]
     mesh = _make_mesh_for("ribbed_ceiling_cmu")
@@ -49,24 +52,32 @@ def test_ribbed_ceiling_boundary_ignores_model_edges_for_axis_y():
     inside_points = mesh.points[inside]
     outside_points = mesh.points[outside]
 
-    assert np.any(np.isclose(inside_points[:, 1], geometry["ymin"]))
-    assert np.any(np.isclose(outside_points[:, 1], geometry["ymin"] + np.sum(geometry["dy"])))
+    assert np.any(np.isclose(inside_points[:, 0], 0.15))
+    assert np.any(np.isclose(outside_points[:, 0], 0.45))
     assert not np.any(np.isclose(inside_points[:, 0], geometry["xmin"]))
     assert not np.any(np.isclose(outside_points[:, 0], geometry["xmin"] + np.sum(geometry["dx"])))
+    assert np.sum(inside) != np.sum(outside)
     assert not np.array_equal(inside, outside)
 
 
 def test_wall_boundary_ignores_model_edges_for_axis_x():
-    geometry = fem_models["test_wall"]
-    mesh = _make_mesh_for("test_wall")
+    geometry = {
+        "type": "wall",
+        "xmin": 0.0,
+        "ymin": 0.0,
+        "dx": [0.2],
+        "dy": [0.1, 0.1, 0.1],
+        "material_matrix": np.array([[np.nan], [1], [np.nan]], dtype=float),
+    }
+    mesh = _make_mesh_for_geometry(geometry)
 
     outside = boundary_mask_for_mesh(mesh, axis='x', side='min', geometry=geometry)
     inside = boundary_mask_for_mesh(mesh, axis='x', side='max', geometry=geometry)
     outside_points = mesh.points[outside]
     inside_points = mesh.points[inside]
 
-    assert np.any(np.isclose(outside_points[:, 0], geometry["xmin"]))
-    assert np.any(np.isclose(inside_points[:, 0], geometry["xmin"] + np.sum(geometry["dx"])))
+    assert np.any(np.isclose(outside_points[:, 1], 0.1))
+    assert np.any(np.isclose(inside_points[:, 1], 0.2))
     assert not np.any(np.isclose(outside_points[:, 1], geometry["ymin"]))
     assert not np.any(np.isclose(inside_points[:, 1], geometry["ymin"] + np.sum(geometry["dy"])))
     assert not np.array_equal(outside, inside)

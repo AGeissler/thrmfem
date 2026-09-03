@@ -304,35 +304,82 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
         eps = 1e-9
         return x0 - eps <= x <= x1 + eps and y0 - eps <= y <= y1 + eps
 
+    occupied = ~np.isnan(material_matrix)
+    n_rows, n_cols = occupied.shape
+
+    # Flood-fill void cells connected to the requested exterior. This keeps
+    # vertical step faces connected to the selected flat surface.
+    seed_row = 0 if side == 'min' else n_rows - 1
+    exterior = np.zeros_like(occupied, dtype=bool)
+    pending = [(seed_row, column) for column in range(n_cols)
+               if not occupied[seed_row, column]]
+    while pending:
+        row, column = pending.pop()
+        if exterior[row, column]:
+            continue
+        exterior[row, column] = True
+        for next_row, next_column in (
+            (row - 1, column), (row + 1, column),
+            (row, column - 1), (row, column + 1),
+        ):
+            if (0 <= next_row < n_rows and 0 <= next_column < n_cols
+                    and not occupied[next_row, next_column]
+                    and not exterior[next_row, next_column]):
+                pending.append((next_row, next_column))
+
     points = np.asarray(mesh.points)
     mask = np.zeros(len(points), dtype=bool)
     tolerance = 1e-9
 
-    for i, point in enumerate(points):
+    for point_index, point in enumerate(points):
         x, y = point
-        if not any(point_in_rect(point, rect) for rect in rects):
+        if geometry['type'] == 'ceil' and (
+                np.isclose(x, xse[0]) or np.isclose(x, xse[-1])):
+            continue
+        if geometry['type'] == 'wall' and (
+                np.isclose(y, yse[0]) or np.isclose(y, yse[-1])):
             continue
 
-        if geometry['type'] == 'ceil':
-            if np.isclose(x, xse[0]) or np.isclose(x, xse[-1]):
-                continue
-            values = [rect[2] if side == 'min' else rect[3]
-                      for rect in rects
-                      if rect[0] - tolerance <= x <= rect[1] + tolerance]
-            coordinate = y
-        else:  # wall
-            if np.isclose(y, yse[0]) or np.isclose(y, yse[-1]):
-                continue
-            values = [rect[0] if side == 'min' else rect[1]
-                      for rect in rects
-                      if rect[2] - tolerance <= y <= rect[3] + tolerance]
-            coordinate = x
+        for row in range(n_rows):
+            for column in range(n_cols):
+                if not occupied[row, column]:
+                    continue
+                x0, x1 = xse[column], xse[column + 1]
+                y0, y1 = yse[row], yse[row + 1]
+                if not (x0 - tolerance <= x <= x1 + tolerance
+                        and y0 - tolerance <= y <= y1 + tolerance):
+                    continue
 
-        if not values:
-            continue
-
-        target = min(values) if side == 'min' else max(values)
-        mask[i] = np.isclose(coordinate, target)
+                faces = (
+                    ('bottom', np.isclose(y, y0), row - 1, column),
+                    ('top', np.isclose(y, y1), row + 1, column),
+                    ('left', np.isclose(x, x0), row, column - 1),
+                    ('right', np.isclose(x, x1), row, column + 1),
+                )
+                for face, on_face, neighbor_row, neighbor_column in faces:
+                    if not on_face:
+                        continue
+                    neighbor_is_exterior = (
+                        0 <= neighbor_row < n_rows
+                        and 0 <= neighbor_column < n_cols
+                        and exterior[neighbor_row, neighbor_column]
+                    )
+                    at_global_side = (
+                        (face == 'bottom' and row == 0 and side == 'min')
+                        or (face == 'top' and row == n_rows - 1 and side == 'max')
+                    )
+                    selected = (
+                        neighbor_is_exterior or at_global_side
+                        if face in ('bottom', 'top')
+                        else neighbor_is_exterior
+                    )
+                    if selected:
+                        mask[point_index] = True
+                        break
+                if mask[point_index]:
+                    break
+            if mask[point_index]:
+                break
 
     return mask
 
