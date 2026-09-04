@@ -251,6 +251,44 @@ def smooth_growth(frac, f1=0.01, f2=0.08):
 #
 
 # %%
+#| code-summary: "_match_points()"
+def _match_points(points, reference_points, decimals=9):
+    r"""
+    Vectorized point-membership test: for each row in ``points``, return True
+    if it matches (within rounding) a row in ``reference_points``.
+
+    Replaces an O(n_points * n_reference) nested-loop comparison with an
+    O(n log n) set/array lookup, used for mapping a global boundary mask onto
+    a region-local mesh.
+
+    Parameters
+    ----------
+    points : array-like, shape (n, 2)
+        Points to test.
+    reference_points : array-like, shape (m, 2)
+        Points to test membership against.
+    decimals : int, default: 9
+        Rounding precision for the coordinate comparison.
+
+    Returns
+    -------
+    mask : ndarray of bool, shape (n,)
+
+    """
+    points = np.asarray(points, dtype=float)
+    reference_points = np.asarray(reference_points, dtype=float)
+    if len(points) == 0 or len(reference_points) == 0:
+        return np.zeros(len(points), dtype=bool)
+
+    def _keys(array):
+        rounded = np.round(array, decimals)
+        return rounded.view(
+            [('', rounded.dtype)] * rounded.shape[1]
+        ).reshape(-1)
+
+    return np.isin(_keys(points), _keys(reference_points))
+
+
 #| code-summary: "_boundary_mask_for_mesh()"
 def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bool]:
     r"""
@@ -399,7 +437,7 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
 
 # %%
 #| code-summary: "build_felupe_mesh()"
-def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
+def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk=False):
     r"""
     Build mesh using FElupe.mesh.Grid() function which allows for using pre-defined
     x,y-coordinates for cell vertices.
@@ -409,7 +447,9 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     cn_sys : str
         Name of construction system.
     growth_type : str, default: 'polynomial3'
-        Type of mesh growth.
+        Type of mesh growth, one of [exponential, linear, polynomial[exp], custom]
+    with_h: bool, default: True
+        Toggle for calculation with or without heat transfer coefficient.
     write_vtk : bool, default: False
         Toggle for vtk output file.
 
@@ -425,10 +465,10 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     yse = [fem_models[cn_sys]["ymin"]] +\
             list(np.round(np.cumsum(fem_models[cn_sys]["dy"]), 5))
 
+    exp = 2.0  # set default value
     if 'polynom' in growth_type:
-        exp = float(growth_type[-1])
-    else:
-        exp = 2.0
+        if growth_type[-1].isdigit():
+            exp = float(growth_type[-1])  # extract desired exponent from growth_type
 
     # Use bespoke symmetric_bell_grid() function.
     mesh_list = []
@@ -487,18 +527,43 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
         mask_int = boundary_mask_for_mesh(mesh, axis='y', side='min', geometry=geo)
         mask_ext = boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=geo)
 
-    # Set boundary mesh points.
-    internal_loc = fp.RegionQuadBoundary(mesh, mask=mask_int)
-    external_loc = fp.RegionQuadBoundary(mesh, mask=mask_ext)
+    # Precompute (once) the flux-array indices for each boundary/region pair,
+    # avoiding an O(n_points^2) recompute inside callback() on every substep.
+    boundary_flux_selection = []
+    for boundary_mask in (mask_int, mask_ext):
+        boundary_points = mesh.points[np.asarray(boundary_mask, dtype=bool)]
+        selections = []
+        for fld in field_list:
+            local_mask = _match_points(fld.region.mesh.points, boundary_points)
+            selections.append(_boundary_flux_selection(fld.region.mesh, local_mask))
+        boundary_flux_selection.append(selections)
 
-    def surface_heat_transfer(_loc, _h):
-        _temp = fp.Field(_loc, dim=1)
-        _fld = fp.FieldContainer([_temp])
-        return fp.thermal.SolidBodySurfaceHeatTransfer(
-                   field=_fld,
-                   coefficient=_h,  # W/(m^2 K)
-                   temperature=20.0,  # °C
-               )
+    boundaries = None
+    if with_h:
+        # Set boundary mesh points.
+        internal_loc = fp.RegionQuadBoundary(mesh, mask=mask_int)
+        external_loc = fp.RegionQuadBoundary(mesh, mask=mask_ext)
+
+        # Set surface heat transfer.
+        def surface_heat_transfer(_loc, _h):
+            _temp = fp.Field(_loc, dim=1)
+            _fld = fp.FieldContainer([_temp])
+            return fp.thermal.SolidBodySurfaceHeatTransfer(
+                       field=_fld,
+                       coefficient=_h,  # W/(m^2 K)
+                       temperature=20.0,  # °C
+                   )
+
+        hx_list = [surface_heat_transfer(external_loc, h_tot()),
+                   surface_heat_transfer(internal_loc, h_tot())]
+    else:
+        # Attach the boundary temperature directly to the surface (Dirichlet
+        # condition), instead of approximating it via a near-zero resistance.
+        hx_list = None
+        boundaries = {
+            'external': fp.Boundary(temperature, mask=mask_ext, value=20.0),
+            'internal': fp.Boundary(temperature, mask=mask_int, value=20.0),
+        }
 
     materials = []
     for imat, fld in enumerate(field_list):
@@ -516,11 +581,12 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', write_vtk=False):
     fp_model = {
         'mesh_list': mesh_list,
         'boundary_list': [mask_int, mask_ext],
+        'boundary_flux_selection': boundary_flux_selection,
         'field': field,
         'field_list': field_list,
         'temperature': temperature,
-        'heat_transfer': [surface_heat_transfer(external_loc, h_tot()),
-                          surface_heat_transfer(internal_loc, h_tot())],
+        'heat_transfer': hx_list,
+        'boundaries': boundaries,
         'materials': materials,
         'material_index': material_index  # [mat_idx, ...], N=num_regions
     }
@@ -629,7 +695,7 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
     substep : int
         Current substep.
     model : dict
-        Felupe model returned from ``build_felupe_model``.
+        Felupe model returned from ``build_felupe_model()``.
     flux_data : dict
         Dictionary of desired callback variables.
 
@@ -637,64 +703,43 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
     for i, mat in enumerate(model['materials']):
         flux_data[i].append(mat.evaluate.stress(model['field_list'][i])[0][0].T)
 
-    global_mesh = model['field'].region.mesh
-    for boundary_index, boundary_mask in enumerate(model['boundary_list']):
-        boundary_fluxes = []
-        for field, material in zip(model['field_list'], model['materials']):
-            boundary_points = global_mesh.points[
-                np.asarray(boundary_mask, dtype=bool)
-            ]
-            local_mask = np.zeros(len(field.region.mesh.points), dtype=bool)
-            for point_index, point in enumerate(field.region.mesh.points):
-                local_mask[point_index] = np.any(
-                    np.all(np.isclose(boundary_points, point, atol=1e-9), axis=1)
-                )
-            boundary_fluxes.append(
-                boundary_flux(field.region.mesh, material, local_mask)
-            )
+    for boundary_index, selections in enumerate(model['boundary_flux_selection']):
+        boundary_fluxes = [
+            boundary_flux(material=material, selection=selection)
+            for material, selection in zip(model['materials'], selections)
+        ]
         flux_data[len(model['materials']) + boundary_index].append(
             np.concatenate(boundary_fluxes) if boundary_fluxes else np.array([])
         )
 
 
-def boundary_flux(bmesh, material, boundary_mask=None,
-                  coord_index=0, coord_value=0.):
+def _boundary_flux_selection(bmesh, boundary_mask):
     r"""
-    Extract boundary flux from mesh/material. Code by adtzlr.
-
-    Parameters
-    ----------
-    bmesh : felupe.Mesh
-        Mesh whose cells and material field are aligned.
-    material : list of SolidBodyThermal()
-        List of ``felupe.thermal.SolidBodyThermal()`` objects.
-    boundary_mask : array-like of bool, optional
-        Point mask on ``bmesh``. Boundary cell edges are selected from this mask.
-        If omitted, the legacy coordinate mask is used.
-    coord_index : int, default: 0
-        Coordinate index for the legacy flat-boundary mode.
-    coord_value : float, default: 0.
-        Coordinate value for the legacy flat-boundary mode.
+    Precompute, once, the flux-array indices selected by a boundary point mask.
 
     Returns
     -------
-    flux : array of float values for boundary flux.
+    (normal_idx, vertex_idx, cell_idx) : tuple of ndarray
+        Integer index arrays suitable for ``stress[normal_idx, vertex_idx,
+        cell_idx]`` fancy indexing. Computing this once at model-build time
+        (instead of inside ``callback()`` on every substep) avoids an
+        O(n_points^2) recompute per timestep.
 
     """
-    points = bmesh.points[bmesh.cells]
-    stress = material.evaluate.stress()[0]
-
-    if boundary_mask is None:
-        mask = np.isclose(points[..., coord_index], coord_value).T
-        return stress[coord_index, mask]
-
+    empty = np.array([], dtype=int)
     local_mask = np.asarray(boundary_mask, dtype=bool)
+    if not local_mask.any():
+        return empty, empty, empty
+
+    points = bmesh.points[bmesh.cells]
     vertex_mask = local_mask[bmesh.cells]
     selected = set()
-    for cell_index, cell_points in enumerate(points):
+    for cell_index, on_boundary in enumerate(vertex_mask):
+        if not on_boundary.any():
+            continue
+        cell_points = points[cell_index]
         for first, second in ((0, 1), (1, 2), (2, 3), (3, 0)):
-            if not (vertex_mask[cell_index, first]
-                    and vertex_mask[cell_index, second]):
+            if not (on_boundary[first] and on_boundary[second]):
                 continue
             normal_index = int(
                 abs(cell_points[first, 0] - cell_points[second, 0])
@@ -704,12 +749,58 @@ def boundary_flux(bmesh, material, boundary_mask=None,
             selected.add((normal_index, second, cell_index))
 
     if not selected:
-        return np.array([])
+        return empty, empty, empty
 
-    return np.asarray([
-        stress[normal_index, vertex_index, cell_index]
-        for normal_index, vertex_index, cell_index in sorted(selected)
-    ])
+    idx = np.asarray(sorted(selected))
+    return idx[:, 0], idx[:, 1], idx[:, 2]
+
+
+def boundary_flux(bmesh=None, material=None, boundary_mask=None,
+                  coord_index=0, coord_value=0., selection=None):
+    r"""
+    Extract boundary flux from mesh/material. Code by adtzlr.
+
+    Parameters
+    ----------
+    bmesh : felupe.Mesh, optional
+        Mesh whose cells and material field are aligned. Not required if
+        ``selection`` is given.
+    material : list of SolidBodyThermal()
+        List of ``felupe.thermal.SolidBodyThermal()`` objects.
+    boundary_mask : array-like of bool, optional
+        Point mask on ``bmesh``. Boundary cell edges are selected from this mask.
+        If omitted, the legacy coordinate mask is used.
+    coord_index : int, default: 0
+        Coordinate index for the legacy flat-boundary mode.
+    coord_value : float, default: 0.
+        Coordinate value for the legacy flat-boundary mode.
+    selection : tuple of ndarray, optional
+        Precomputed ``(normal_idx, vertex_idx, cell_idx)`` from
+        ``_boundary_flux_selection()``. When given, this fast path is used and
+        ``bmesh``/``boundary_mask`` are ignored.
+
+    Returns
+    -------
+    flux : array of float values for boundary flux.
+
+    """
+    stress = material.evaluate.stress()[0]
+
+    if selection is not None:
+        normal_idx, vertex_idx, cell_idx = selection
+        if len(normal_idx) == 0:
+            return np.array([])
+        return stress[normal_idx, vertex_idx, cell_idx]
+
+    if boundary_mask is None:
+        points = bmesh.points[bmesh.cells]
+        mask = np.isclose(points[..., coord_index], coord_value).T
+        return stress[coord_index, mask]
+
+    normal_idx, vertex_idx, cell_idx = _boundary_flux_selection(bmesh, boundary_mask)
+    if len(normal_idx) == 0:
+        return np.array([])
+    return stress[normal_idx, vertex_idx, cell_idx]
 
 
 def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
@@ -745,12 +836,19 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
     bnd_int = t_air(time_steps)
     bnd_ext = t_air(time_steps)
 
-    ramp = {model['heat_transfer'][0]: bnd_ext,
-            model['heat_transfer'][1]: bnd_int,
-            time: time_steps}
-
-    items = [time] + model['materials'] + model['heat_transfer']
-    step = fp.Step(items=items, ramp=ramp)
+    if model['heat_transfer'] is not None:
+        ramp = {model['heat_transfer'][0]: bnd_ext,
+                model['heat_transfer'][1]: bnd_int,
+                time: time_steps}
+        items = [time] + model['materials'] + model['heat_transfer']
+        step = fp.Step(items=items, ramp=ramp)
+    else:
+        boundaries = model['boundaries']
+        ramp = {boundaries['external']: bnd_ext,
+                boundaries['internal']: bnd_int,
+                time: time_steps}
+        items = [time] + model['materials']
+        step = fp.Step(items=items, ramp=ramp, boundaries=boundaries)
 
     # Create callback-results variable.
     flux_data = {i: [] for i, m in enumerate(model['materials'])}
@@ -782,29 +880,6 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
 
     return flux_data, res_df, tstep
 
-# Test.
-CON_NAME = "test_wall"
-# CON_NAME = "wood-frame_18x60x250"
-# CON_NAME = "ribbed_ceiling_cmu"
-flp_model = build_felupe_model(CON_NAME, write_vtk=False)
-
-flx_dat, res_df, dt = felupe_solver(flp_model)
-
-the_result = postprocess(CON_NAME, res_df, dt)
-
-# Validation.
-# Steady state check.
-#     10/(0.05/0.04+0.15/1.7+0.015/.7)
-#     Out[69]: 7.354758961681089
-#
-# "test_wall"
-# ISO 13786/FElupe base/FElupe bell: c_i = 49.83/49.19/49.36 => d = -1.3/-0.9 %
-#                                    c_e =  2.75/2.67/2.72 => d = -2.9/-1.1 %
-#
-# "wood-frame_18x60x250"
-# FElupe bell: 6.727 w/o heat transfer
-# FElupe bell: 6.368 w/ heat transfer
-
 
 def plot(subfield, field, temperature, _plotter=None):
     r"""
@@ -821,16 +896,48 @@ def plot(subfield, field, temperature, _plotter=None):
         clim=[temperature.values.min(), temperature.values.max()],
     )
 
-plotter = None
-for fld in flp_model['field_list']:
-    plotter = plot(fld, flp_model['field'], flp_model['temperature'],
-                   _plotter=plotter)
 
-if '__file__' in globals():
-    imgf = Path(__file__).resolve().parents[2] / 'docs' / '_static'
-else:
-    # Fallback for Quarto and interactive environments
-    imgf = Path("../../docs") / "_static"
+# Demo/validation run. Guarded so importing this module (e.g. for tests or
+# reuse of its functions) does not trigger a full model build and solve.
+if __name__ == "__main__":
+    # CON_NAME = "test_wall"
+    CON_NAME = "wood-frame_18x60x250"
+    # CON_NAME = "ribbed_ceiling_cmu"
+    the_result=[]
+    for hx in [False, True]:
+        flp_model = build_felupe_model(CON_NAME, with_h=hx, write_vtk=False)
+        flx_dat, res_df, dt = felupe_solver(flp_model)
 
-plotter.save_graphic(str(imgf) + '/' + CON_NAME +".svg", raster=False)
-plotter.close()  # has no effect ...
+        the_result.append(postprocess(CON_NAME, res_df, dt))
+
+    # Validation.
+    # Steady state check.
+    #     10/(0.05/0.04+0.15/1.7+0.015/.7)
+    #     Out[69]: 7.354758961681089
+    #
+    # "test_wall" (w/o heat transfer, Wh/(m2 K))
+    # ISO 13786/FElupe base/FElupe bell: c_i = 49.83/??/48.86 => d = ??/-1.9 %
+    #                                    c_e =  2.75/??/2.72 => d = ??/-1.1 %
+    #
+    # "test_wall" (w/ heat transfer, Wh/(m2 K))
+    # ISO 13786/FElupe base/FElupe bell: c_i = 19.35/??/20.96 => d = ??/+8.3 %
+    #                                    c_e =  2.55/??/2.77 => d = ??/+8.6 %
+    #
+    # "wood-frame_18x60x250"
+    # FElupe bell: c_e = c_i = 8.359 w/o heat transfer
+    # FElupe bell: c_e = c_i = 7.113 w/ heat transfer
+
+    plotter = None
+    for fld in flp_model['field_list']:
+        plotter = plot(fld, flp_model['field'], flp_model['temperature'],
+                       _plotter=plotter)
+
+    if '__file__' in globals():
+        imgf = Path(__file__).resolve().parents[2] / 'docs' / '_static'
+    else:
+        # Fallback for Quarto and interactive environments
+        imgf = Path("../../docs") / "_static"
+
+    plotter.save_graphic(str(imgf) + '/' + CON_NAME +".svg", raster=False)
+    plotter.close()  # has no effect ...
+
