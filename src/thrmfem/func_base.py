@@ -532,7 +532,11 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
 
     # Precompute (once) the flux-array indices for each boundary/region pair,
     # avoiding an O(n_points^2) recompute inside callback() on every substep.
+    # Edge lengths are precomputed alongside so that ribbed/stepped boundaries
+    # (whose air-contact surface is longer than the model's projected width)
+    # can be integrated correctly instead of naively point-averaged.
     boundary_flux_selection = []
+    boundary_edge_lengths = []
     for boundary_mask in (mask_int, mask_ext):
         boundary_points = mesh.points[np.asarray(boundary_mask, dtype=bool)]
         selections = []
@@ -540,6 +544,15 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
             local_mask = _match_points(fld.region.mesh.points, boundary_points)
             selections.append(_boundary_flux_selection(fld.region.mesh, local_mask))
         boundary_flux_selection.append(selections)
+        lengths = [sel[4] for sel in selections if len(sel[4])]
+        boundary_edge_lengths.append(
+            np.concatenate(lengths) if lengths else np.array([])
+        )
+
+    # Reference (projected/nominal) width of the construction, used to
+    # normalize boundary heat flow to a per-m2-of-footprint quantity, per
+    # ISO 13786 convention, regardless of any ribs/steps on the surface.
+    projected_length = sum(geo['dy']) if cn_type == 'wall' else sum(geo['dx'])
 
     boundaries = None
     if with_h:
@@ -584,6 +597,8 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
         'mesh_list': mesh_list,
         'boundary_list': [mask_int, mask_ext],
         'boundary_flux_selection': boundary_flux_selection,
+        'boundary_edge_lengths': boundary_edge_lengths,
+        'projected_length': projected_length,
         'field': field,
         'field_list': field_list,
         'temperature': temperature,
@@ -717,25 +732,32 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
 
 def _boundary_flux_selection(bmesh, boundary_mask):
     r"""
-    Precompute, once, the flux-array indices selected by a boundary point mask.
+    Precompute, once, the flux-array indices selected by a boundary point mask,
+    per boundary edge (rather than per vertex), together with each edge's
+    physical length.
 
     Returns
     -------
-    (normal_idx, vertex_idx, cell_idx) : tuple of ndarray
-        Integer index arrays suitable for ``stress[normal_idx, vertex_idx,
-        cell_idx]`` fancy indexing. Computing this once at model-build time
-        (instead of inside ``callback()`` on every substep) avoids an
-        O(n_points^2) recompute per timestep.
+    (normal_idx, first_idx, second_idx, cell_idx, length) : tuple of ndarray
+        One row per boundary edge. ``normal_idx``/``first_idx``/``second_idx``/
+        ``cell_idx`` are integer index arrays suitable for ``stress[normal_idx,
+        first_idx, cell_idx]`` fancy indexing (and likewise for
+        ``second_idx``); ``length`` is the edge's physical length, used to
+        area-weight the flux (needed for ribbed/stepped boundaries whose
+        air-contact surface has unequally-sized edges). Computing this once at
+        model-build time (instead of inside ``callback()`` on every substep)
+        avoids an O(n_points^2) recompute per timestep.
 
     """
-    empty = np.array([], dtype=int)
+    empty_i = np.array([], dtype=int)
+    empty_f = np.array([], dtype=float)
     local_mask = np.asarray(boundary_mask, dtype=bool)
     if not local_mask.any():
-        return empty, empty, empty
+        return empty_i, empty_i, empty_i, empty_i, empty_f
 
     points = bmesh.points[bmesh.cells]
     vertex_mask = local_mask[bmesh.cells]
-    selected = set()
+    edges = []
     for cell_index, on_boundary in enumerate(vertex_mask):
         if not on_boundary.any():
             continue
@@ -743,18 +765,17 @@ def _boundary_flux_selection(bmesh, boundary_mask):
         for first, second in ((0, 1), (1, 2), (2, 3), (3, 0)):
             if not (on_boundary[first] and on_boundary[second]):
                 continue
-            normal_index = int(
-                abs(cell_points[first, 0] - cell_points[second, 0])
-                > abs(cell_points[first, 1] - cell_points[second, 1])
-            )
-            selected.add((normal_index, first, cell_index))
-            selected.add((normal_index, second, cell_index))
+            dx = cell_points[first, 0] - cell_points[second, 0]
+            dy = cell_points[first, 1] - cell_points[second, 1]
+            normal_index = int(abs(dx) > abs(dy))
+            edges.append((normal_index, first, second, cell_index, math.hypot(dx, dy)))
 
-    if not selected:
-        return empty, empty, empty
+    if not edges:
+        return empty_i, empty_i, empty_i, empty_i, empty_f
 
-    idx = np.asarray(sorted(selected))
-    return idx[:, 0], idx[:, 1], idx[:, 2]
+    normal_idx, first_idx, second_idx, cell_idx, length = zip(*edges)
+    return (np.asarray(normal_idx), np.asarray(first_idx), np.asarray(second_idx),
+            np.asarray(cell_idx), np.asarray(length))
 
 
 def boundary_flux(bmesh=None, material=None, boundary_mask=None,
@@ -777,32 +798,36 @@ def boundary_flux(bmesh=None, material=None, boundary_mask=None,
     coord_value : float, default: 0.
         Coordinate value for the legacy flat-boundary mode.
     selection : tuple of ndarray, optional
-        Precomputed ``(normal_idx, vertex_idx, cell_idx)`` from
-        ``_boundary_flux_selection()``. When given, this fast path is used and
-        ``bmesh``/``boundary_mask`` are ignored.
+        Precomputed ``(normal_idx, first_idx, second_idx, cell_idx, length)``
+        from ``_boundary_flux_selection()``. When given, this fast path is
+        used and ``bmesh``/``boundary_mask`` are ignored.
 
     Returns
     -------
-    flux : array of float values for boundary flux.
+    flux : array of float values, one per boundary edge (average of its two
+        vertex flux values).
 
     """
     stress = material.evaluate.stress()[0]
 
     if selection is not None:
-        normal_idx, vertex_idx, cell_idx = selection
+        normal_idx, first_idx, second_idx, cell_idx, _length = selection
         if len(normal_idx) == 0:
             return np.array([])
-        return stress[normal_idx, vertex_idx, cell_idx]
+        return 0.5*(stress[normal_idx, first_idx, cell_idx]
+                     + stress[normal_idx, second_idx, cell_idx])
 
     if boundary_mask is None:
         points = bmesh.points[bmesh.cells]
         mask = np.isclose(points[..., coord_index], coord_value).T
         return stress[coord_index, mask]
 
-    normal_idx, vertex_idx, cell_idx = _boundary_flux_selection(bmesh, boundary_mask)
+    normal_idx, first_idx, second_idx, cell_idx, _length =\
+        _boundary_flux_selection(bmesh, boundary_mask)
     if len(normal_idx) == 0:
         return np.array([])
-    return stress[normal_idx, vertex_idx, cell_idx]
+    return 0.5*(stress[normal_idx, first_idx, cell_idx]
+                + stress[normal_idx, second_idx, cell_idx])
 
 
 def felupe_solver(model, num_days=12, tstep=720, verbosity=0):
@@ -874,9 +899,24 @@ def felupe_solver(model, num_days=12, tstep=720, verbosity=0):
         )
 
     # Postprocess.
-    # boundary_list is ordered as [internal, external].
-    q_int = np.mean(flux_data[len(model['materials'])], axis=1)  # W/m2
-    q_ext = np.mean(flux_data[len(model['materials'])+1], axis=1)  # W/m2
+    # boundary_list is ordered as [internal, external]. Area-weight by edge
+    # length and normalize by the model's projected (nominal) width, rather
+    # than plain-averaging over the developed air-contact surface: for
+    # ribbed/stepped constructions the developed surface (incl. rib flanks)
+    # is longer than the projected width, so a naive average under-reports
+    # the heat flow density relative to the reference (footprint) area.
+    def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
+        flux_array = np.asarray(raw_flux)
+        if edge_lengths.size == 0 or ref_length <= 0:
+            return np.mean(flux_array, axis=1)
+        return (flux_array @ edge_lengths) / ref_length
+
+    q_int = _area_weighted_flux(flux_data[len(model['materials'])],
+                                model['boundary_edge_lengths'][0],
+                                model['projected_length'])  # W/m2
+    q_ext = _area_weighted_flux(flux_data[len(model['materials'])+1],
+                                model['boundary_edge_lengths'][1],
+                                model['projected_length'])  # W/m2
 
     col_dat = [time_steps/3600, bnd_int, bnd_int, q_int, bnd_ext, q_ext]
     res_df = pd.DataFrame(col_dat).T

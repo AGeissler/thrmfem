@@ -451,8 +451,10 @@ def postprocess(construction_name, resdf, dt):
     # Use last day of data.
     resdf = resdf.iloc[-int(24*3600/dt+1):]
 
-    # q_int_avg/q_ext_avg are already area-averaged (W/m2); crangf() must not
-    # be normalized again by an arbitrary model dimension (dy/dx sum).
+    # q_int_avg/q_ext_avg are already normalized to the model's projected
+    # (nominal) reference area (W/m2), including for ribbed/stepped
+    # constructions (see felupe_solver()'s area-weighted flux integration);
+    # crangf() must not be normalized again by an arbitrary model dimension.
     _len = 1.0
 
     # U-value (partition): (2*0.13 + 2*0.018/0.4 + 0.25/0.035)^(-1) =
