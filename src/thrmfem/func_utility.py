@@ -448,12 +448,15 @@ def postprocess(construction_name, resdf, dt):
     # resdf.iloc[-1]['q_int_avg (W/m2)']
     # Out[26]: 2.672
 
+    # Assume dt to be equal for int and ext as exitation is symmetrical for ISO 13786.
     excite_dt = round(max(resdf["T_int (°C)"]) - min(resdf["T_int (°C)"]), 4)
-
-    m_phi = round(max(resdf["q_int_avg (W/m2)"]), 4)
     amp_t = excite_dt/2
 
-    c_wh = round(crangf(m_phi, amp_t, l=_len), 3)
+    m_phi_int = round(max(resdf["q_int_avg (W/m2)"]), 4)
+    m_phi_ext = round(max(resdf["q_ext_avg (W/m2)"]), 4)
+
+    c_wh_int = round(crangf(m_phi_int, amp_t, l=_len), 3)
+    c_wh_ext = round(crangf(m_phi_ext, amp_t, l=_len), 3)
     # w/o wood frame: SIA: 6.27, HTflux: 6.173 (-1.5 %)
     # func_fem_felupe: 6.157 => -0.3 % (vs. HTflux)
     # w/ wood frame HTflux: 6.465
@@ -461,9 +464,11 @@ def postprocess(construction_name, resdf, dt):
 
     return {construction_name:
                {"excite dt": excite_dt,
-                "m phi": m_phi,
+                "m phi_int": m_phi_int,
+                "m phi_ext": m_phi_ext,
                 "amp t": amp_t,
-                "c Wh/m2": c_wh,
+                "c_int Wh/m2": c_wh_int,
+                "c_ext Wh/m2": c_wh_ext,
                 "res": resdf}
            }
 

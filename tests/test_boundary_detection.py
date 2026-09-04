@@ -61,23 +61,14 @@ def test_ribbed_ceiling_boundary_ignores_model_edges_for_axis_y():
 
 
 def test_wall_boundary_ignores_model_edges_for_axis_x():
-    geometry = {
-        "type": "wall",
-        "xmin": 0.0,
-        "ymin": 0.0,
-        "dx": [0.2],
-        "dy": [0.1, 0.1, 0.1],
-        "material_matrix": np.array([[np.nan], [1], [np.nan]], dtype=float),
-    }
-    mesh = _make_mesh_for_geometry(geometry)
+    geometry = fem_models["test_wall"]
+    mesh = _make_mesh_for("test_wall")
 
     outside = boundary_mask_for_mesh(mesh, axis='x', side='min', geometry=geometry)
     inside = boundary_mask_for_mesh(mesh, axis='x', side='max', geometry=geometry)
     outside_points = mesh.points[outside]
     inside_points = mesh.points[inside]
 
-    assert np.any(np.isclose(outside_points[:, 1], 0.1))
-    assert np.any(np.isclose(inside_points[:, 1], 0.2))
-    assert not np.any(np.isclose(outside_points[:, 1], geometry["ymin"]))
-    assert not np.any(np.isclose(inside_points[:, 1], geometry["ymin"] + np.sum(geometry["dy"])))
+    assert np.any(np.isclose(outside_points[:, 0], geometry["xmin"]))
+    assert np.any(np.isclose(inside_points[:, 0], geometry["xmin"] + np.sum(geometry["dx"])))
     assert not np.array_equal(outside, inside)

@@ -18,6 +18,7 @@ along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 
 import importlib.metadata
 import math
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import felupe as fp
@@ -287,11 +288,12 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
     xse = [geometry['xmin']] + list(np.round(np.cumsum(geometry['dx']), 5))
     yse = [geometry['ymin']] + list(np.round(np.cumsum(geometry['dy']), 5))
     material_matrix = np.asarray(geometry['material_matrix'])
+    occupied = ~np.isnan(material_matrix)
 
     rects = []
     for x_idx, (x0, x1) in enumerate(zip(xse[:-1], xse[1:])):
         for y_idx, (y0, y1) in enumerate(zip(yse[:-1], yse[1:])):
-            if not np.isnan(material_matrix[y_idx, x_idx]):
+            if occupied[y_idx, x_idx]:
                 rects.append((x0, x1, y0, y1))
 
     if not rects:
@@ -305,7 +307,6 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
         eps = 1e-9
         return x0 - eps <= x <= x1 + eps and y0 - eps <= y <= y1 + eps
 
-    occupied = ~np.isnan(material_matrix)
     n_rows, n_cols = occupied.shape
 
     # Flood-fill void cells connected to the requested exterior. This keeps
@@ -334,13 +335,6 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
 
     for point_index, point in enumerate(points):
         x, y = point
-        if geometry['type'] == 'ceil' and (
-                np.isclose(x, xse[0]) or np.isclose(x, xse[-1])):
-            continue
-        if geometry['type'] == 'wall' and (
-                np.isclose(y, yse[0]) or np.isclose(y, yse[-1])):
-            continue
-
         for row in range(n_rows):
             for column in range(n_cols):
                 if not occupied[row, column]:
@@ -360,20 +354,38 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
                 for face, on_face, neighbor_row, neighbor_column in faces:
                     if not on_face:
                         continue
+                    if (geometry['type'] == 'ceil'
+                            and face == 'left' and column == 0):
+                        continue
+                    if (geometry['type'] == 'ceil'
+                            and face == 'right' and column == n_cols - 1):
+                        continue
+                    if (geometry['type'] == 'wall'
+                            and face == 'bottom' and row == 0):
+                        continue
+                    if (geometry['type'] == 'wall'
+                            and face == 'top' and row == n_rows - 1):
+                        continue
                     neighbor_is_exterior = (
                         0 <= neighbor_row < n_rows
                         and 0 <= neighbor_column < n_cols
                         and exterior[neighbor_row, neighbor_column]
                     )
                     at_global_side = (
-                        (face == 'bottom' and row == 0 and side == 'min')
-                        or (face == 'top' and row == n_rows - 1 and side == 'max')
+                        (geometry['type'] == 'ceil'
+                         and face == 'bottom' and row == 0 and side == 'min')
+                        or (geometry['type'] == 'ceil'
+                            and face == 'top' and row == n_rows - 1 and side == 'max')
+                        or (geometry['type'] == 'wall'
+                            and face == 'left' and column == 0 and side == 'min')
+                        or (geometry['type'] == 'wall'
+                            and face == 'right' and column == n_cols - 1 and side == 'max')
                     )
-                    selected = (
-                        neighbor_is_exterior or at_global_side
-                        if face in ('bottom', 'top')
-                        else neighbor_is_exterior
-                    )
+                    if (geometry['type'] == 'ceil'
+                            and face in ('bottom', 'top')
+                            and (np.isclose(x, xse[0]) or np.isclose(x, xse[-1]))):
+                        continue
+                    selected = neighbor_is_exterior or at_global_side
                     if selected:
                         mask[point_index] = True
                         break
@@ -761,8 +773,9 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
     return flux_data, res_df, tstep
 
 # Test.
-# CON_NAME = "wood-frame_18x60x250"
-CON_NAME = "ribbed_ceiling_cmu"
+# CON_NAME = "test_wall"
+CON_NAME = "wood-frame_18x60x250"
+# CON_NAME = "ribbed_ceiling_cmu"
 flp_model = build_felupe_model(CON_NAME, write_vtk=False)
 
 flx_dat, res_df, dt = felupe_solver(flp_model)
@@ -778,7 +791,7 @@ the_result = postprocess(CON_NAME, res_df, dt)
 # ISO 13786/FElupe base/FElupe bell: c_i = 49.83/49.19/49.36 => d = -1.3/-0.9 %
 #                                    c_e =  2.75/2.67/2.72 => d = -2.9/-1.1 %
 #
-# "wood-frame_18x60x250s"
+# "wood-frame_18x60x250"
 # FElupe bell: 6.727 w/o heat transfer
 # FElupe bell: 6.368 w/ heat transfer
 
@@ -803,5 +816,11 @@ for fld in flp_model['field_list']:
     plotter = plot(fld, flp_model['field'], flp_model['temperature'],
                    _plotter=plotter)
 
-plotter.save_graphic("../docs/_static/" + CON_NAME +".svg", raster=False)
+if '__file__' in globals():
+    imgf = Path(__file__).resolve().parents[2] / 'docs' / '_static'
+else:
+    # Fallback for Quarto and interactive environments
+    imgf = Path("../../docs") / "_static"
+
+plotter.save_graphic(str(imgf) + '/' + CON_NAME +".svg", raster=False)
 plotter.close()  # has no effect ...
