@@ -625,18 +625,22 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
     for i, mat in enumerate(model['materials']):
         flux_data[i].append(mat.evaluate.stress(model['field_list'][i])[0][0].T)
 
-    flux_data[len(model['materials'])].append(
-            boundary_flux(model['mesh_list'][0], model['materials'][0],
-                          coord_value=model['field'].region.mesh.x.min())
+    global_mesh = model['field'].region.mesh
+    for boundary_index, boundary_mask in enumerate(model['boundary_list']):
+        boundary_fluxes = []
+        for mesh, material in zip(model['mesh_list'], model['materials']):
+            boundary_fluxes.append(
+                boundary_flux(mesh, material,
+                              boundary_mask=boundary_mask,
+                              boundary_mesh=global_mesh)
+            )
+        flux_data[len(model['materials']) + boundary_index].append(
+            np.concatenate(boundary_fluxes) if boundary_fluxes else np.array([])
         )
 
-    flux_data[len(model['materials'])+1].append(
-            boundary_flux(model['mesh_list'][-1], model['materials'][-1],
-                          coord_value=model['field'].region.mesh.x.max())
-        )
 
-
-def boundary_flux(bmesh, material, coord_index=0, coord_value=0.):
+def boundary_flux(bmesh, material, coord_index=0, coord_value=0.,
+                  boundary_mask=None, boundary_mesh=None):
     r"""
     Extract boundary flux from mesh/material. Code by adtzlr.
 
@@ -650,16 +654,52 @@ def boundary_flux(bmesh, material, coord_index=0, coord_value=0.):
         Coordinate index for boundary (x or y).
     coord_value : float | array of float (?)
         Coordinate value for boundary.
+    boundary_mask : array-like of bool, optional
+        Point mask on ``boundary_mesh`` identifying a boundary. Boundary cell
+        edges are selected from this mask and their normal flux component is used.
+    boundary_mesh : felupe.Mesh, optional
+        Mesh containing ``boundary_mask`` points. Defaults to ``bmesh``.
 
     Returns
     -------
     flux : array of float values for boundary flux.
 
     """
+    stress = material.evaluate.stress()[0]
     points = bmesh.points[bmesh.cells]  # shape(n_cells, 4, 2)
-    mask = np.isclose(points[..., coord_index], coord_value).T  # shape(4, n_cells)
-    flux = material.evaluate.stress()[0][coord_index, mask]  # shape(38)
-    return flux
+
+    if boundary_mask is None:
+        mask = np.isclose(points[..., coord_index], coord_value).T
+        return stress[coord_index, mask]
+
+    if boundary_mesh is None:
+        boundary_mesh = bmesh
+    boundary_points = np.asarray(boundary_mesh.points)[
+        np.asarray(boundary_mask, dtype=bool)
+    ]
+    if boundary_points.size == 0:
+        return np.array([])
+
+    vertex_mask = np.zeros(points.shape[:2], dtype=bool)
+    for cell_index, cell_points in enumerate(points):
+        for vertex_index, point in enumerate(cell_points):
+            vertex_mask[cell_index, vertex_index] = np.any(
+                np.all(np.isclose(boundary_points, point, atol=1e-9), axis=1)
+            )
+
+    flux_values = []
+    for cell_index, cell_points in enumerate(points):
+        for first, second in ((0, 1), (1, 2), (2, 3), (3, 0)):
+            if not (vertex_mask[cell_index, first]
+                    and vertex_mask[cell_index, second]):
+                continue
+            normal_index = int(
+                abs(cell_points[first, 0] - cell_points[second, 0])
+                > abs(cell_points[first, 1] - cell_points[second, 1])
+            )
+            flux_values.append(stress[normal_index, first, cell_index])
+
+    return np.asarray(flux_values)
 
 
 def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
