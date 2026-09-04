@@ -639,26 +639,21 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
         )
 
 
-def boundary_flux(bmesh, material, coord_index=0, coord_value=0.,
-                  boundary_mask=None, boundary_mesh=None):
+def boundary_flux(mesh, material, boundary_mask, boundary_mesh):
     r"""
     Extract boundary flux from mesh/material. Code by adtzlr.
 
     Parameters
     ----------
-    bmesh : felupe.Mesh
+    mesh : felupe.Mesh
         FElupe mesh object.
     material : list of SolidBodyThermal()
         List of ``felupe.thermal.SolidBodyThermal()`` objects.
-    coord_index : ??
-        Coordinate index for boundary (x or y).
-    coord_value : float | array of float (?)
-        Coordinate value for boundary.
-    boundary_mask : array-like of bool, optional
+    boundary_mask : array-like of bool
         Point mask on ``boundary_mesh`` identifying a boundary. Boundary cell
         edges are selected from this mask and their normal flux component is used.
-    boundary_mesh : felupe.Mesh, optional
-        Mesh containing ``boundary_mask`` points. Defaults to ``bmesh``.
+    boundary_mesh : felupe.Mesh
+        Mesh containing ``boundary_mask`` points.
 
     Returns
     -------
@@ -666,14 +661,8 @@ def boundary_flux(bmesh, material, coord_index=0, coord_value=0.,
 
     """
     stress = material.evaluate.stress()[0]
-    points = bmesh.points[bmesh.cells]  # shape(n_cells, 4, 2)
+    points = mesh.points[mesh.cells]  # shape(n_cells, 4, 2)
 
-    if boundary_mask is None:
-        mask = np.isclose(points[..., coord_index], coord_value).T
-        return stress[coord_index, mask]
-
-    if boundary_mesh is None:
-        boundary_mesh = bmesh
     boundary_points = np.asarray(boundary_mesh.points)[
         np.asarray(boundary_mask, dtype=bool)
     ]
