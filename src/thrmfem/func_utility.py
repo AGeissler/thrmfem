@@ -302,7 +302,7 @@ def plot_boundary_lines(mesh, internal_mask, external_mask,
 
 # Handle __file__ not being defined in Quarto/interactive contexts
 if '__file__' in globals():
-    imgf = Path(__file__).resolve().parents[1] / "docs" / "_static"
+    imgf = Path(__file__).resolve().parents[2] / 'docs' / '_static'
 else:
     # Fallback for Quarto and interactive environments
     imgf = Path("docs") / "_static"
