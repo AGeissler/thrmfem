@@ -451,11 +451,9 @@ def postprocess(construction_name, resdf, dt):
     # Use last day of data.
     resdf = resdf.iloc[-int(24*3600/dt+1):]
 
-    # Calculate lenght of construction
-    if fem_models[construction_name]["type"] == "wall":
-        _len = sum(fem_models[construction_name]["dy"])
-    else:
-        _len = sum(fem_models[construction_name]["dx"])
+    # q_int_avg/q_ext_avg are already area-averaged (W/m2); crangf() must not
+    # be normalized again by an arbitrary model dimension (dy/dx sum).
+    _len = 1.0
 
     # U-value (partition): (2*0.13 + 2*0.018/0.4 + 0.25/0.035)^(-1) =
     # 1/7.49285714 = 0.13346 W(m2 K)
@@ -469,7 +467,7 @@ def postprocess(construction_name, resdf, dt):
     amp_t = excite_dt/2
 
     time_hours = resdf["Time (h)"].to_numpy()
-    
+
     m_phi_int = round(
         harmonic_amplitude(
             resdf["q_int_avg (W/m2)"],
@@ -477,7 +475,7 @@ def postprocess(construction_name, resdf, dt):
         ),
         4,
     )
-    
+
     m_phi_ext = round(
         harmonic_amplitude(
             resdf["q_ext_avg (W/m2)"],
@@ -486,15 +484,13 @@ def postprocess(construction_name, resdf, dt):
         4,
     )
 
-    # m_phi_int = round(max(resdf["q_int_avg (W/m2)"]), 4)
-    # m_phi_ext = round(max(resdf["q_ext_avg (W/m2)"]), 4)
-
     c_wh_int = round(crangf(m_phi_int, amp_t, l=_len), 3)
     c_wh_ext = round(crangf(m_phi_ext, amp_t, l=_len), 3)
+
     # w/o wood frame: SIA: 6.27, HTflux: 6.173 (-1.5 %)
     # func_fem_felupe: 6.157 => -0.3 % (vs. HTflux)
     # w/ wood frame HTflux: 6.465
-    # func_fem_felupe: 6.368 => -1.5 %
+    # func_fem_felupe: 7.113 => +10 %
 
     return {construction_name:
                {"excite dt": excite_dt,
