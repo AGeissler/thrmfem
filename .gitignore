@@ -48,6 +48,10 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 
+# Output
+*.h5
+*.xdmf
+
 # Translations
 *.mo
 *.pot
