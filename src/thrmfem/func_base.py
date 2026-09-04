@@ -505,7 +505,10 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
             material_index.append(int(mat_idx))
 
     # ------------ Define region meshes and fields ---------
-    mesh_container = fp.MeshContainer(mesh_list, merge=True)
+    # decimals=8: without rounding, floating-point noise in independently
+    # generated bell-grids can leave shared boundaries unmerged, disconnecting
+    # part of the mesh from the rest (no conductive coupling across the gap).
+    mesh_container = fp.MeshContainer(mesh_list, merge=True, decimals=8)
     regions = [fp.RegionQuad(m) for m in mesh_container]
     field_list = [fp.Field(r, dim=1).as_container() for r in regions]
 
@@ -540,7 +543,6 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
 
     boundaries = None
     if with_h:
-        # Set boundary mesh points.
         internal_loc = fp.RegionQuadBoundary(mesh, mask=mask_int)
         external_loc = fp.RegionQuadBoundary(mesh, mask=mask_ext)
 
@@ -803,7 +805,7 @@ def boundary_flux(bmesh=None, material=None, boundary_mask=None,
     return stress[normal_idx, vertex_idx, cell_idx]
 
 
-def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
+def felupe_solver(model, num_days=12, tstep=720, verbosity=0):
     r"""
     Bespoke transient FElupe solver for thermal domain.
 
@@ -811,8 +813,11 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
     ----------
     model : thrmFEM FElupe-based model
         whatever
-    num_days : integer, default: 4
-        Number of days to simulate.
+    num_days : integer, default: 12
+        Number of days to simulate. The added surface resistance in the
+        ``with_h=True`` case increases the system's time constant; 4 days is
+        not enough to reach periodic steady state (biases results by ~8 %),
+        12 days is converged.
     tstep : integer, default 720
         Time step for transient simulation.
     verbosity : integer, default 0
@@ -901,8 +906,8 @@ def plot(subfield, field, temperature, _plotter=None):
 # reuse of its functions) does not trigger a full model build and solve.
 if __name__ == "__main__":
     # CON_NAME = "test_wall"
-    CON_NAME = "wood-frame_18x60x250"
-    # CON_NAME = "ribbed_ceiling_cmu"
+    # CON_NAME = "wood-frame_18x60x250"
+    CON_NAME = "ribbed_ceiling_cmu"
     the_result=[]
     for hx in [False, True]:
         flp_model = build_felupe_model(CON_NAME, with_h=hx, write_vtk=False)
