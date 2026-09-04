@@ -148,7 +148,7 @@ def visualize_model_colored(construction_name,
                             outfolder='./examples/images/', merge=True):
     r"""
     Visualize (merged) rectangles with colored materials.
-    
+
     Parameters
     ----------
     construction_name : str
@@ -161,7 +161,7 @@ def visualize_model_colored(construction_name,
     """
     data = fem_models[construction_name]
     merged_rects = merge_blocks(data["material_matrix"], data["dx"], data["dy"],
-                                data["xmin"], data["ymin"], merge)
+                                data["xmin"], data["ymin"], merge=merge)
     materials = data["materials"]
     fig, ax = plt.subplots()
     ax.set_aspect("equal")
@@ -240,6 +240,64 @@ def visualize_model_colored(construction_name,
     plt.close()
 
     return fnam
+
+
+# %%
+#| code-summary: "plot_boundary_lines()"
+def plot_boundary_lines(mesh, internal_mask, external_mask,
+                        filename='boundary_lines.png', outfolder=None):
+    r"""
+    Plot internal and external boundary points in the mesh coordinate domain.
+
+    Parameters
+    ----------
+    mesh : felupe.Mesh
+        Mesh whose points are plotted.
+    internal_mask : array-like of bool
+        Mask for the internal boundary, plotted in red.
+    external_mask : array-like of bool
+        Mask for the external boundary, plotted in blue.
+    filename : str, default: 'boundary_lines.png'
+        Output filename. Absolute paths are used unchanged.
+    outfolder : path-like, optional
+        Output folder. Defaults to the project ``docs/_static`` folder.
+
+    Returns
+    -------
+    str
+        Path to the generated PNG file.
+    """
+    if outfolder is None:
+        project_root = Path(__file__).resolve().parents[2]
+        outfolder = project_root / 'docs' / '_static'
+    else:
+        outfolder = Path(outfolder)
+
+    output_path = Path(filename)
+    if not output_path.is_absolute():
+        output_path = outfolder / output_path
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    points = np.asarray(mesh.points)
+    internal_mask = np.asarray(internal_mask, dtype=bool)
+    external_mask = np.asarray(external_mask, dtype=bool)
+    if len(points) != len(internal_mask) or len(points) != len(external_mask):
+        raise ValueError('Boundary masks must have one entry per mesh point.')
+
+    fig, ax = plt.subplots()
+    ax.scatter(points[internal_mask, 0], points[internal_mask, 1],
+               color='red', s=8, label='Internal boundary')
+    ax.scatter(points[external_mask, 0], points[external_mask, 1],
+               color='blue', s=8, label='External boundary')
+    ax.set_aspect('equal')
+    ax.set_xlabel('X [m]')
+    ax.set_ylabel('Y [m]')
+    ax.grid(True, alpha=0.3)
+    ax.legend()
+    fig.savefig(output_path, dpi=300, bbox_inches='tight')
+    plt.close(fig)
+
+    return str(output_path)
 
 
 # Handle __file__ not being defined in Quarto/interactive contexts
