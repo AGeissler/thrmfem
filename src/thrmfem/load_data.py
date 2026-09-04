@@ -172,6 +172,14 @@ dictionary is as follows.
 """
 
 # %%
-# It is necessary to rotate 'material_matrix'.
+# It is necessary to flip 'material_matrix' so that row 0, as authored, maps to
+# the top of the model (highest y). For 'ceil' systems the column (x) order is
+# also reversed, matching the existing validated convention for asymmetric
+# ceilings (e.g. 'composite_ceiling'). For 'wall' systems the column order must
+# stay as authored (left-to-right = increasing x), otherwise materials end up
+# mirrored onto the wrong (internal/external) side for x-asymmetric walls.
 for key, data in fem_models.items():
-    data["material_matrix"] = np.rot90(data["material_matrix"], k=2)
+    if data["type"] == "wall":
+        data["material_matrix"] = np.flipud(data["material_matrix"])
+    else:
+        data["material_matrix"] = np.rot90(data["material_matrix"], k=2)
