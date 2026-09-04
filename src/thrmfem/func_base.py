@@ -640,55 +640,57 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
     global_mesh = model['field'].region.mesh
     for boundary_index, boundary_mask in enumerate(model['boundary_list']):
         boundary_fluxes = []
-        for mesh, material in zip(model['mesh_list'], model['materials']):
+        for field, material in zip(model['field_list'], model['materials']):
+            boundary_points = global_mesh.points[
+                np.asarray(boundary_mask, dtype=bool)
+            ]
+            local_mask = np.zeros(len(field.region.mesh.points), dtype=bool)
+            for point_index, point in enumerate(field.region.mesh.points):
+                local_mask[point_index] = np.any(
+                    np.all(np.isclose(boundary_points, point, atol=1e-9), axis=1)
+                )
             boundary_fluxes.append(
-                boundary_flux(mesh, material,
-                              boundary_mask=boundary_mask,
-                              boundary_mesh=global_mesh)
+                boundary_flux(field.region.mesh, material, local_mask)
             )
         flux_data[len(model['materials']) + boundary_index].append(
             np.concatenate(boundary_fluxes) if boundary_fluxes else np.array([])
         )
 
 
-def boundary_flux(mesh, material, boundary_mask, boundary_mesh):
+def boundary_flux(bmesh, material, boundary_mask=None,
+                  coord_index=0, coord_value=0.):
     r"""
     Extract boundary flux from mesh/material. Code by adtzlr.
 
     Parameters
     ----------
-    mesh : felupe.Mesh
-        FElupe mesh object.
+    bmesh : felupe.Mesh
+        Mesh whose cells and material field are aligned.
     material : list of SolidBodyThermal()
         List of ``felupe.thermal.SolidBodyThermal()`` objects.
-    boundary_mask : array-like of bool
-        Point mask on ``boundary_mesh`` identifying a boundary. Boundary cell
-        edges are selected from this mask and their normal flux component is used.
-    boundary_mesh : felupe.Mesh
-        Mesh containing ``boundary_mask`` points.
+    boundary_mask : array-like of bool, optional
+        Point mask on ``bmesh``. Boundary cell edges are selected from this mask.
+        If omitted, the legacy coordinate mask is used.
+    coord_index : int, default: 0
+        Coordinate index for the legacy flat-boundary mode.
+    coord_value : float, default: 0.
+        Coordinate value for the legacy flat-boundary mode.
 
     Returns
     -------
     flux : array of float values for boundary flux.
 
     """
+    points = bmesh.points[bmesh.cells]
     stress = material.evaluate.stress()[0]
-    points = mesh.points[mesh.cells]  # shape(n_cells, 4, 2)
 
-    boundary_points = np.asarray(boundary_mesh.points)[
-        np.asarray(boundary_mask, dtype=bool)
-    ]
-    if boundary_points.size == 0:
-        return np.array([])
+    if boundary_mask is None:
+        mask = np.isclose(points[..., coord_index], coord_value).T
+        return stress[coord_index, mask]
 
-    vertex_mask = np.zeros(points.shape[:2], dtype=bool)
-    for cell_index, cell_points in enumerate(points):
-        for vertex_index, point in enumerate(cell_points):
-            vertex_mask[cell_index, vertex_index] = np.any(
-                np.all(np.isclose(boundary_points, point, atol=1e-9), axis=1)
-            )
-
-    flux_values = []
+    local_mask = np.asarray(boundary_mask, dtype=bool)
+    vertex_mask = local_mask[bmesh.cells]
+    selected = set()
     for cell_index, cell_points in enumerate(points):
         for first, second in ((0, 1), (1, 2), (2, 3), (3, 0)):
             if not (vertex_mask[cell_index, first]
@@ -698,9 +700,16 @@ def boundary_flux(mesh, material, boundary_mask, boundary_mesh):
                 abs(cell_points[first, 0] - cell_points[second, 0])
                 > abs(cell_points[first, 1] - cell_points[second, 1])
             )
-            flux_values.append(stress[normal_index, first, cell_index])
+            selected.add((normal_index, first, cell_index))
+            selected.add((normal_index, second, cell_index))
 
-    return np.asarray(flux_values)
+    if not selected:
+        return np.array([])
+
+    return np.asarray([
+        stress[normal_index, vertex_index, cell_index]
+        for normal_index, vertex_index, cell_index in sorted(selected)
+    ])
 
 
 def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
@@ -733,8 +742,8 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
     hours = num_days*24
 
     time_steps = fp.math.linsteps([0, hours*3600], num=int(hours*3600/tstep))
-    bnd_int = t_air(time_steps)  # np.full((len(time_steps),), 10)
-    bnd_ext = t_air(time_steps)  # np.full((len(time_steps),), 0)
+    bnd_int = t_air(time_steps)
+    bnd_ext = t_air(time_steps)
 
     ramp = {model['heat_transfer'][0]: bnd_ext,
             model['heat_transfer'][1]: bnd_int,
@@ -762,8 +771,9 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
         )
 
     # Postprocess.
-    q_ext = np.mean(flux_data[len(model['materials'])], axis=1)  # W/m2 => len=1
-    q_int = np.mean(flux_data[len(model['materials'])+1], axis=1)  # W/m2
+    # boundary_list is ordered as [internal, external].
+    q_int = np.mean(flux_data[len(model['materials'])], axis=1)  # W/m2
+    q_ext = np.mean(flux_data[len(model['materials'])+1], axis=1)  # W/m2
 
     col_dat = [time_steps/3600, bnd_int, bnd_int, q_int, bnd_ext, q_ext]
     res_df = pd.DataFrame(col_dat).T
@@ -773,8 +783,8 @@ def felupe_solver(model, num_days=4, tstep=720, verbosity=0):
     return flux_data, res_df, tstep
 
 # Test.
-# CON_NAME = "test_wall"
-CON_NAME = "wood-frame_18x60x250"
+CON_NAME = "test_wall"
+# CON_NAME = "wood-frame_18x60x250"
 # CON_NAME = "ribbed_ceiling_cmu"
 flp_model = build_felupe_model(CON_NAME, write_vtk=False)
 
