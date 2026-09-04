@@ -426,6 +426,22 @@ def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
 # A simple postprocessor function is defined. It calculates 'internal thermal
 # capacity' according to the approach described in [@krec_berechnung_2007].
 
+def harmonic_amplitude(values, time_hours, period_hours=24.0):
+    values = np.asarray(values, dtype=float)
+    time_hours = np.asarray(time_hours, dtype=float)
+
+    omega = 2 * np.pi / period_hours
+    matrix = np.column_stack((
+        np.ones_like(time_hours),
+        np.cos(omega * time_hours),
+        np.sin(omega * time_hours),
+    ))
+
+    # Fit and remove the stationary heat-flow component.
+    coefficients, *_ = np.linalg.lstsq(matrix, values, rcond=None)
+    return np.hypot(coefficients[1], coefficients[2])
+
+
 # %%
 #| code-summary: "postprocess()"
 def postprocess(construction_name, resdf, dt):
@@ -452,8 +468,26 @@ def postprocess(construction_name, resdf, dt):
     excite_dt = round(max(resdf["T_int (°C)"]) - min(resdf["T_int (°C)"]), 4)
     amp_t = excite_dt/2
 
-    m_phi_int = round(max(resdf["q_int_avg (W/m2)"]), 4)
-    m_phi_ext = round(max(resdf["q_ext_avg (W/m2)"]), 4)
+    time_hours = resdf["Time (h)"].to_numpy()
+    
+    m_phi_int = round(
+        harmonic_amplitude(
+            resdf["q_int_avg (W/m2)"],
+            time_hours,
+        ),
+        4,
+    )
+    
+    m_phi_ext = round(
+        harmonic_amplitude(
+            resdf["q_ext_avg (W/m2)"],
+            time_hours,
+        ),
+        4,
+    )
+
+    # m_phi_int = round(max(resdf["q_int_avg (W/m2)"]), 4)
+    # m_phi_ext = round(max(resdf["q_ext_avg (W/m2)"]), 4)
 
     c_wh_int = round(crangf(m_phi_int, amp_t, l=_len), 3)
     c_wh_ext = round(crangf(m_phi_ext, amp_t, l=_len), 3)
