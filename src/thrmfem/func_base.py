@@ -651,7 +651,7 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
     r"""
     Bulk air temperature in °C. By default, sinusoidally changing temperatures with a
     default period length value of one day are returned. Optionally (amplitude=None)
-    the steady-state temperature 't0_' is returned.
+    the steady-state temperature 't0\_' is returned.
 
     The former is for the calculation of thermal capacity according to ISO 13786
     [sn_en_iso_13786_2018].
@@ -664,14 +664,14 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
         Air temperature, constant or average value.
     amplitude : float, default: 1
         Temperature amplitude in (K) of a sinusiodal temperature variation around t0.
-        If called with amplitude=None, a constant value t_air = t0_ is returned.
+        If called with amplitude=None, a constant value t_air = t0\_ is returned.
     period_length : float, default: 86400.0
         Period length of temperature fluctuation in (s).
 
     Returns
     -------
     t_ : Value at time t_s derived from sine curve with period length ``period_length``
-         or constant value t0_.
+         or constant value t0\_.
 
     """
     if amplitude:
@@ -680,28 +680,12 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
     return t0_  # constant, for U-value
 
 
-# %% [markdown]
-# ### Callback for step simulation
-#
-# FElupe step simulation allows for a callback function which can be used
-# for time-step based manipulation or evaluation of variables. The examples
-# [Non-homogeneous shear](https://felupe.readthedocs.io/en/stable/examples/ex08_shear.html)
-# and
-# [Animated torsional-shear loading](https://felupe.readthedocs.io/en/stable/examples/ex17_torsion-gif.html)
-# use this functionality and show some possibilities.
-#
-# A callback function which stores the time-step results for flux (overall
-# model domain and internal/external boundaries) is defined for the thermal
-# domain.
-
-# %%
-#| code-summary: "callback()"
 def callback(stepnumber, substepnumber, substep, model, flux_data):
     r"""
-    Extract stress data (flux), shape(n_cells, 4) per substep for the whole mesh and
-    separately for the internal and external boundary surfaces.
+    Extract time-step stress data (flux), shape(n_cells, 4) per substep for the whole
+    mesh and separately for the internal and external boundary surfaces.
 
-    Boundary surfaces are defined by ``model['boundary_list']`` elements.
+    Boundary flux array indices are stored in ``model['boundary_flux_selection']``.
 
     Parameters
     ----------
@@ -715,6 +699,15 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
         Felupe model returned from ``build_felupe_model()``.
     flux_data : dict
         Dictionary of desired callback variables.
+
+    Notes
+    -----
+    FElupe step simulation allows for a callback function which can be used for
+    time-step based manipulation or evaluation of variables. The examples
+    [Non-homogeneous shear](https://felupe.readthedocs.io/en/stable/examples/ex08_shear.html)
+    and
+    [Animated torsional-shear loading](https://felupe.readthedocs.io/en/stable/examples/ex17_torsion-gif.html)
+    use this functionality and show some possibilities.
 
     """
     for i, mat in enumerate(model['materials']):
@@ -732,9 +725,8 @@ def callback(stepnumber, substepnumber, substep, model, flux_data):
 
 def _boundary_flux_selection(bmesh, boundary_mask):
     r"""
-    Precompute, once, the flux-array indices selected by a boundary point mask,
-    per boundary edge (rather than per vertex), together with each edge's
-    physical length.
+    Precompute, once, the flux-array indices selected by a boundary point mask per
+    boundary edge (rather than per vertex), together with each edge's physical length.
 
     Returns
     -------
@@ -781,7 +773,8 @@ def _boundary_flux_selection(bmesh, boundary_mask):
 def boundary_flux(bmesh=None, material=None, boundary_mask=None,
                   coord_index=0, coord_value=0., selection=None):
     r"""
-    Extract boundary flux from mesh/material. Code by adtzlr.
+    Extract boundary flux from mesh/material. Extended code by GitHub Copilot based on
+    original code by adtzlr.
 
     Parameters
     ----------
@@ -829,6 +822,32 @@ def boundary_flux(bmesh=None, material=None, boundary_mask=None,
     return 0.5*(stress[normal_idx, first_idx, cell_idx]
                 + stress[normal_idx, second_idx, cell_idx])
 
+
+def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
+    """
+    Area-weight flux by edge length and normalize by the model's projected (nominal)
+    width, rather than plain-averaging over the developed air-contact surface. For
+    ribbed/stepped constructions the developed surface (incl. rib flanks) is longer
+    than the projected width, so a naive average under-reports the heat flow density
+    relative to the reference (footprint) area.
+
+    Parameters
+    ----------
+    raw_flux : 
+        Raw ...
+    edge_lengths : 
+        Edge ...
+    ref_length : float
+        Reference length for footprint area.
+
+    Returns
+    -------
+
+    """
+    flux_array = np.asarray(raw_flux)
+    if edge_lengths.size == 0 or ref_length <= 0:
+        return np.mean(flux_array, axis=1)
+    return (flux_array @ edge_lengths) / ref_length
 
 def felupe_solver(model, num_days=12, tstep=720, verbosity=0):
     r"""
@@ -899,18 +918,6 @@ def felupe_solver(model, num_days=12, tstep=720, verbosity=0):
         )
 
     # Postprocess.
-    # boundary_list is ordered as [internal, external]. Area-weight by edge
-    # length and normalize by the model's projected (nominal) width, rather
-    # than plain-averaging over the developed air-contact surface: for
-    # ribbed/stepped constructions the developed surface (incl. rib flanks)
-    # is longer than the projected width, so a naive average under-reports
-    # the heat flow density relative to the reference (footprint) area.
-    def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
-        flux_array = np.asarray(raw_flux)
-        if edge_lengths.size == 0 or ref_length <= 0:
-            return np.mean(flux_array, axis=1)
-        return (flux_array @ edge_lengths) / ref_length
-
     q_int = _area_weighted_flux(flux_data[len(model['materials'])],
                                 model['boundary_edge_lengths'][0],
                                 model['projected_length'])  # W/m2
@@ -930,6 +937,20 @@ def plot(subfield, field, temperature, _plotter=None):
     r"""
     Create view on solid body and show final temperature distribution
     (adapted from code by adtzlr).
+
+    Parameters
+    ----------
+    subfield :
+        Subfield of FElupe model.
+    field :
+        Mesh field.
+    temperature :
+        FElupe field Variable.
+    _plotter : 
+
+    Returns
+    -------
+    view :
 
     """
     view = subfield.region.mesh.view(

@@ -11,9 +11,13 @@ Various utility functions for `thrmFEM`.
 
 .. autofunction:: thrmfem.func_utility.visualize_model_colored
 
+.. autofunction:: thrmfem.func_utility.plot_boundary_lines
+
 .. autofunction:: thrmfem.func_utility.write_felupe_model_to_vtk
 
 .. autofunction:: thrmfem.func_utility.bell_grid_tester
+
+.. autofunction:: thrmfem.func_utility.harmonic_amplitude
 
 .. autofunction:: thrmfem.func_utility.postprocess
 

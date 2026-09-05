@@ -26,6 +26,26 @@ are 'helper classes'.
    :undoc-members:
    :show-inheritance:
 
+.. autoclass:: thrmfem.func_tabs.ThermalState
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. autoclass:: thrmfem.func_tabs.BoundaryConditions
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. autoclass:: thrmfem.func_tabs.PipeModel
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. autoclass:: thrmfem.func_tabs.SlabBoundaryConditions
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. autoclass:: thrmfem.func_tabs.SlabFemModel
    :members:
    :undoc-members:

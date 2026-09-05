@@ -3,6 +3,14 @@
 __all__ = [
     "the_db",
     "fem_models",
+    "merge_blocks",
+    "visualize_model_colored",
+    "plot_boundary_lines",
+    "write_felupe_model_to_vtk",
+    "bell_grid_tester",
+    "harmonic_amplitude",
+    "postprocess",
+    "crangf",
     "symmetric_bell_grid",
     "build_felupe_model",
     "felupe_solver",
@@ -24,6 +32,28 @@ def __getattr__(name):
         return {
             "the_db": the_db,
             "fem_models": fem_models
+        }[name]
+    if name in {"merge_blocks", "visualize_model_colored", "plot_boundary_lines",
+                "write_felupe_model_to_vtk", "bell_grid_tester", "harmonic_amplitude",
+                "postprocess", "crangf"}:
+        from .func_utility import (
+            merge_blocks, visualize_model_colored,
+            plot_boundary_lines,
+            write_felupe_model_to_vtk,
+            bell_grid_tester,
+            harmonic_amplitude,
+            postprocess,
+            crangf
+        )
+        return {
+            "merge_blocks": merge_blocks,
+            "visualize_model_colored": visualize_model_colored,
+            "plot_boundary_lines": plot_boundary_lines,
+            "write_felupe_model_to_vtk": write_felupe_model_to_vtk,
+            "bell_grid_tester": bell_grid_tester,
+            "harmonic_amplitude": harmonic_amplitude,
+            "postprocess": postprocess,
+            "crangf": crangf,
         }[name]
     if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver"}:
         from .func_base import symmetric_bell_grid, build_felupe_model, felupe_solver
