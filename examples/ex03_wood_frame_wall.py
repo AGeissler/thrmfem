@@ -44,4 +44,4 @@ plotter.show()
 
 the_result = thf.postprocess(CON_NAME, res_df, dt)
 
-print(f"c_i = {the_result['c_int Wh/m2']} Wh/(m2 K)")
+print(f"c_i = {the_result[CON_NAME]['c_int Wh/m2']} Wh/(m2 K)")

@@ -7,6 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.package-data]
 'thrmfem.view' = ['re_model.png']
+thrmfem = ["data/*.csv"]
 
 [project]
 name = "thrmfem"
@@ -73,6 +74,3 @@ all = ["thrmfem[plot,view]"]
 
 [tool.setuptools.dynamic]
 version = {attr = "thrmfem.__about__.__version__"}
-
- [tool.setuptools.package-data]
- thrmfem = ["data/*.csv"]
