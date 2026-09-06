@@ -426,19 +426,23 @@ def harmonic_amplitude(values, time_hours, period_hours=24.0):
 
 def postprocess(construction_name, resdf, dt):
     r"""Simple postprocessor for the evaluation of 'internal thermal capacity' according
-    to the approach described in [krec_berechnung_2007].
+    to the approach described in [krec_berechnung_2007]_.
 
     Parameters
     ----------
-    construction_name : string
+    construction_name : str
         Name of construction to be processed.
-    resdf : DataFrame
+    resdf : pandas.DataFrame
         Dataframe containing results data for construction.
     df : int
         Timestep in seconds.
 
     Returns
     -------
+    dict of result values.
+
+
+    .. [krec_berechnung_2007] Krec et.al. whatever.
 
     """
     # Use last day of data.
@@ -501,7 +505,7 @@ def postprocess(construction_name, resdf, dt):
 def crangf(phi, a_t, l=1.0):
     r"""
     Function to calculate specific transient thermal capacity C in 
-    :math:`Wh/(m^2 K)` based on heat flux amplitude and exitation
+    :math:`Wh/(m^{2} K)` based on heat flux amplitude and exitation
     temperature amplitude from 2d transient results.
     
     Parameters

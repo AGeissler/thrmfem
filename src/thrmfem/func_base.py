@@ -47,7 +47,7 @@ def symmetric_bell_grid(
     r"""
     Generate grid-point coordinates required for a symmetric bell grid on any given
     line [u0, u1] using a given distribution function (options: 'exponential', 'linear',
-    'polynomial' or 'bespoke' (custom), see :py:func:`thrmfem.func_base.smooth_growth`
+    'polynomial' or 'bespoke' (custom), see :py:func:`~thrmfem.func_base.smooth_growth`
     for an example of a custom function). Code adapted from base code by FHNW GPT
     Buddy, 19.02.2026.
 
@@ -265,8 +265,8 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
 
     n_rows, n_cols = occupied.shape
 
-    # Flood-fill void cells connected to the requested exterior. This keeps
-    # vertical step faces connected to the selected flat surface.
+    #: Flood-fill void cells connected to the requested exterior. This keeps vertical
+    #: step faces connected to the selected flat surface.
     seed_row = 0 if side == 'min' else n_rows - 1
     exterior = np.zeros_like(occupied, dtype=bool)
     pending = [(seed_row, column) for column in range(n_cols)
@@ -421,9 +421,9 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
             material_index.append(int(mat_idx))
 
     # ------------ Define region meshes and fields ---------
-    # decimals=8: without rounding, floating-point noise in independently
-    # generated bell-grids can leave shared boundaries unmerged, disconnecting
-    # part of the mesh from the rest (no conductive coupling across the gap).
+    #: decimals=8: without rounding, floating-point noise in independently
+    #: generated bell-grids can leave shared boundaries unmerged, disconnecting
+    #: part of the mesh from the rest (no conductive coupling across the gap).
     mesh_container = fp.MeshContainer(mesh_list, merge=True, decimals=8)
     regions = [fp.RegionQuad(m) for m in mesh_container]
     field_list = [fp.Field(r, dim=1).as_container() for r in regions]
@@ -433,7 +433,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
     region = fp.RegionQuad(mesh)
     field = fp.Field(region, dim=1).as_container()
 
-    temperature = field[0]  # define top-level field values as temperature
+    temperature = field[0]  #: define top-level field values as temperature
 
     x, y = field.region.mesh.points.T
     geo = fem_models[cn_sys]
@@ -534,13 +534,13 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
 def h_tot(r=0.13):
     r"""
     Total surface heat transfer coefficient (convection and radiation) in
-    :math:`W/(m^2 K)` calculated from the surface heat transfer resistance.
+    :math:`W/(m^{2} K)` calculated from the surface heat transfer resistance.
 
     Parameters
     ----------
     r : float, default: 0.13
-        Surface heat transfer resistance, default value corresponds to  'inside
-        surface, horizontal heat flux' from ISO 6946.
+        Surface heat transfer resistance, default value corresponds to 'inside
+        surface, horizontal heat flux' from [ISO_6946]_.
 
     Notes
     -----
@@ -557,6 +557,9 @@ def h_tot(r=0.13):
 
        R &= \frac{1}{h_r + h_c}
 
+
+    .. [ISO_6946] Book or article reference, URL or whatever.
+
     """
     return round(1/r, 5)
 
@@ -567,8 +570,7 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
     default period length value of one day are returned. Optionally (amplitude=None)
     the steady-state temperature 't0\_' is returned.
 
-    The former is for the calculation of thermal capacity according to ISO 13786
-    [sn_en_iso_13786_2018].
+    The former is for the calculation of thermal capacity according to [ISO_13786]_.
 
     Parameters
     ----------
@@ -586,6 +588,9 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
     -------
     t_ : Value at time t_s derived from sine curve with period length ``period_length``
          or constant value t0\_.
+
+
+    .. [ISO_13786] Book or article reference, URL or whatever.
 
     """
     if amplitude:

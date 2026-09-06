@@ -5,9 +5,8 @@ Setting up an environment
 The following instructions are for MacOS on ARM hardware. The installation of
 FElupe/thrmFEM for usage in Spyder (or similar), without Jupyter Notebooks is
 described. If Miniforge and conda and/or mamba is already installed, jump to
-:ref:`sec-felupe`, otherwise sections @sec-brew-base and @sec-miniforge3 are
-required as preliminary installation steps.
-
+:ref:`sec-felupe`, otherwise sections :ref:`sec-brew-base` and :ref:`sec-miniforge3`
+are required as preliminary installation steps.
 """
 
 # %%
