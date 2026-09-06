@@ -1,0 +1,47 @@
+r"""
+Wood-frame wall construction
+----------------------------
+
+.. topic:: Set up and run wood-frame construction.
+
+   * use :class:`~felupe.thermal.SolidBodyThermal`
+
+   * evaluate 24 h internal surface thermal capacity
+
+
+This example describes a wood-frame construction system.
+
+Surface heat transfer is modelled with a bulk approach for convection and
+radiation.
+
+"""
+import matplotlib.pyplot as plt
+import numpy as np
+
+import felupe as fem
+import thrmfem as thf
+
+# %%
+# Set demo/validation case from thf.fem_models.
+CON_NAME = "wood-frame_18x60x250"
+# CON_NAME = "ribbed_ceiling_cmu"
+
+flp_model = thf.build_felupe_model(CON_NAME, write_vtk=False)
+flx_dat, res_df, dt = thf.felupe_solver(flp_model)
+
+# %%
+# Temperature distribution at the end of the simulation.
+plotter = None
+for fld in flp_model['field_list']:
+    plotter = thf.plot(fld, flp_model['field'], flp_model['temperature'],
+                       _plotter=plotter)
+
+plotter.show()
+
+# %%
+# Internal surface thermal capacity.
+# Reference value: wood-frame wall, HTflux: 6.465 Wh/(m2 K).
+
+the_result = thf.postprocess(CON_NAME, res_df, dt)
+
+print(f"c_i = {the_result['c_int Wh/m2']} Wh/(m2 K)")

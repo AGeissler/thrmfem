@@ -14,6 +14,7 @@ __all__ = [
     "symmetric_bell_grid",
     "build_felupe_model",
     "felupe_solver",
+    "plot",
     "PipeLayer",
     "SlabData",
     "SlabMeshContainer",
@@ -55,12 +56,13 @@ def __getattr__(name):
             "postprocess": postprocess,
             "crangf": crangf,
         }[name]
-    if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver"}:
-        from .func_base import symmetric_bell_grid, build_felupe_model, felupe_solver
+    if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver", "plot"}:
+        from .func_base import symmetric_bell_grid, build_felupe_model, felupe_solver, plot
         return {
             "symmetric_bell_grid": symmetric_bell_grid,
             "build_felupe_model": build_felupe_model,
             "felupe_solver": felupe_solver,
+            "plot": plot,
         }[name]
     if name in {"PipeLayer", "SlabData", "SlabMeshContainer", "SlabBoundaryConditions"}:
         from .func_tabs import PipeLayer, SlabData

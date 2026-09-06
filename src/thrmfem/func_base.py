@@ -613,9 +613,6 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
 
     return fp_model
 
-# Test
-# con_name = "wood-frame_18x60x250"
-# my_model = build_felupe_model(con_name, growth_type='polynomial3', write_vtk=True)
 
 def h_tot(r=0.13):
     r"""
@@ -961,49 +958,3 @@ def plot(subfield, field, temperature, _plotter=None):
         plotter=_plotter,
         clim=[temperature.values.min(), temperature.values.max()],
     )
-
-
-# Demo/validation run. Guarded so importing this module (e.g. for tests or
-# reuse of its functions) does not trigger a full model build and solve.
-if __name__ == "__main__":
-    # CON_NAME = "test_wall"
-    # CON_NAME = "wood-frame_18x60x250"
-    CON_NAME = "ribbed_ceiling_cmu"
-    the_result=[]
-    for hx in [False, True]:
-        flp_model = build_felupe_model(CON_NAME, with_h=hx, write_vtk=False)
-        flx_dat, res_df, dt = felupe_solver(flp_model)
-
-        the_result.append(postprocess(CON_NAME, res_df, dt))
-
-    # Validation.
-    # Steady state check.
-    #     10/(0.05/0.04+0.15/1.7+0.015/.7)
-    #     Out[69]: 7.354758961681089
-    #
-    # "test_wall" (w/o heat transfer, Wh/(m2 K))
-    # ISO 13786/FElupe base/FElupe bell: c_i = 49.83/??/48.86 => d = ??/-1.9 %
-    #                                    c_e =  2.75/??/2.72 => d = ??/-1.1 %
-    #
-    # "test_wall" (w/ heat transfer, Wh/(m2 K))
-    # ISO 13786/FElupe base/FElupe bell: c_i = 19.35/??/20.96 => d = ??/+8.3 %
-    #                                    c_e =  2.55/??/2.77 => d = ??/+8.6 %
-    #
-    # "wood-frame_18x60x250"
-    # FElupe bell: c_e = c_i = 8.359 w/o heat transfer
-    # FElupe bell: c_e = c_i = 7.113 w/ heat transfer
-
-    plotter = None
-    for fld in flp_model['field_list']:
-        plotter = plot(fld, flp_model['field'], flp_model['temperature'],
-                       _plotter=plotter)
-
-    if '__file__' in globals():
-        imgf = Path(__file__).resolve().parents[2] / 'docs' / '_static'
-    else:
-        # Fallback for Quarto and interactive environments
-        imgf = Path("../../docs") / "_static"
-
-    plotter.save_graphic(str(imgf) + '/' + CON_NAME +".svg", raster=False)
-    plotter.close()  # has no effect ...
-
