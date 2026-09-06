@@ -33,78 +33,7 @@ except ImportError:  # pragma: no cover - fallback for script-style execution
 
 FELUPE_VERSION = importlib.metadata.version('felupe')
 
-# %% [markdown]
-# # FEM using FElupe
-#
-# [FElupe](https://felupe.readthedocs.io/en/latest/index.html) is a
-# light-weight FEM package. The version `{python} FELUPE_VERSION` is used.
-# The code concerned with actually solving FEM problems in the thermal domain
-# given in this section would not be possible without the great support and
-# specific development of 'SolidBodyThermal' by Andreas Dutzler (adtzlr), the
-# developer of the FElupe system [@dutzler_felupe_2026].
-#
-#
-# ## Installation requirements
-#
-# Set up a 'minimal' virtual environment for FElupe by installing following
-# packages (spyder-kernels are necessary if a 'central' Spyder app is used).
-#
-# |  `mamba create -n felupe-3.12 python=3.12`
-# |  `mamba install spyder-kernels=3.1`
-# |  `mamba install felupe`
-# |  `mamba install meshio`
-# |  `mamba install matplotlib`
-# |  `mamba install pyvista`
-# |  `mamba install pandas`
-# |  `pip install ~/ProjectsGit/ISO_13786/.`
-#
-# ## FElupe 'region' approach
-#
-# Advantages of a 'region-based' structure are (text by FHNW GPT Buddy)
-#
-#  * simple extension: for new materials and geometries only additional
-#    fp.Region definitions are required
-#
-#  * flexible: regions can be derived from multiple coordinate restraints or
-#    from a .msh-file
-#
-#  * transparent: material definitions and allocation is de-coupled from the
-#    assembly
-#
-#  * complex construction systems: multiple-layer systems and other complex
-#    geometries require a new region list, nothing more (?)
-#
-#
-# ## Base model description dict {#sec-fem-model-description-dict}
-#
-# In @sec-fem-construction-systems the base data for constructions systems for
-# FEM analysis is given. The structure of a system definition is based on
-# a dict entry:
-#
-# |  `"<str:construction-system-name>": {`
-# |      `# Model origin.`
-# |      `"xmin": <float>,`
-# |      `"ymin": <float>,`
-# |      `# Model cell x,y sizes.`
-# |      `"dx": <list of delta-x values>,`
-# |      `"dy": <list of delta-y values>,`
-# |      `"materials": <list of materials>,`
-# |      `"material_matrix": np.array([`
-# |      `    <lists of material index per cell>`
-# |      `], dtype=int)`
-# |  `}`
-#
-#
-# ## Symmetric bell-grid {#sec-symmetric-bell-grid-func}
-# ### Grid point generation
-#
-# A function is defined which generates the grid-points required for a
-# symmetric bell grid on any given line [u0, u1] using a given ('exponential',
-# 'linear' or 'polynomial') or bespoke (custom) distribution function (see
-# @sec-custom-distribution-func for an example of such a function).
 
-# %%
-#| code-summary: "symmetric_bell_grid()"
 def symmetric_bell_grid(
     start: float,
     stop: float,
@@ -116,8 +45,11 @@ def symmetric_bell_grid(
     growth_func=None  # optional custom growth function
 ):
     r"""
-    Generate a symmetric bell-shaped simulation grid for FEM mesh. Adapted
-    from base code by FHNW GPT Buddy, 19.02.2026.
+    Generate grid-point coordinates required for a symmetric bell grid on any given
+    line [u0, u1] using a given distribution function (options: 'exponential', 'linear',
+    'polynomial' or 'bespoke' (custom), see :py:func:`thrmfem.func_base.smooth_growth`
+    for an example of a custom function). Code adapted from base code by FHNW GPT
+    Buddy, 19.02.2026.
 
     Parameters
     ----------
@@ -221,17 +153,9 @@ def symmetric_bell_grid(
     return points
 
 
-# %% [markdown]
-# ### Example custom distribution function {#sec-custom-distribution-func}
-#
-# An example custom distribution function based on 'sinusoidal easing' is
-# defined.
-
-# %%
-#| code-summary: "smooth_growth()"
 def smooth_growth(frac, f1=0.01, f2=0.08):
     r"""
-    Custom smooth-step growth: sinusoidal easing.
+    Example custom smooth-step growth: sinusoidal easing.
 
     Parameters
     ----------
@@ -246,12 +170,6 @@ def smooth_growth(frac, f1=0.01, f2=0.08):
     return f1 + (f2 - f1) * (math.sin(frac * math.pi / 2) ** 2)
 
 
-# %% [markdown]
-# ## FElupe mesh builder
-#
-
-# %%
-#| code-summary: "_match_points()"
 def _match_points(points, reference_points, decimals=9):
     r"""
     Vectorized point-membership test: for each row in ``points``, return True
@@ -435,8 +353,6 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
     return mask
 
 
-# %%
-#| code-summary: "build_felupe_mesh()"
 def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk=False):
     r"""
     Build mesh using FElupe.mesh.Grid() function which allows for using pre-defined
@@ -594,6 +510,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
             )
 
     fp_model = {
+        'mesh': mesh,
         'mesh_list': mesh_list,
         'boundary_list': [mask_int, mask_ext],
         'boundary_flux_selection': boundary_flux_selection,

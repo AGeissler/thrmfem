@@ -1,12 +1,13 @@
 r"""
 Setting up an environment
--------------------------
+=========================
 
 The following instructions are for MacOS on ARM hardware. The installation of
 FElupe/thrmFEM for usage in Spyder (or similar), without Jupyter Notebooks is
 described. If Miniforge and conda and/or mamba is already installed, jump to
-@sec-felupe, otherwise sections @sec-brew-base and @sec-miniforge3
-are required as preliminary installation steps.
+:ref:`sec-felupe`, otherwise sections @sec-brew-base and @sec-miniforge3 are
+required as preliminary installation steps.
+
 """
 
 # %%
@@ -111,12 +112,12 @@ are required as preliminary installation steps.
 
 
 # %%
-# Create Python environment for FElupe and Spyder
-# ===============================================
+# Create Python environment
+# =========================
 #
 # It is good practice to never install any 'project specific' packages into the
-# miniforge conda/mamba 'base' environment. Therefore, a specific environment for FEM
-# analysis is created.
+# miniforge conda/mamba 'base' environment. Therefore, a specific environment -- for
+# FEM analysis in this case -- is created.
 #
 # Using Mamba (fast):
 #
@@ -131,8 +132,8 @@ are required as preliminary installation steps.
 #    conda create -n fenlupe-env -c conda-forge felupe spyder
 #
 #
-# Or to use a specific Python version for the environment (as of Jan '26 this
-# is necessary for vtk to work with FElupe/pyvista) do
+# Or, to use a specific Python version for the environment (as of Jan '26 this
+# is necessary for vtk to work with FElupe/pyvista), do
 #
 # .. code-block:: console
 #
@@ -144,6 +145,13 @@ are required as preliminary installation steps.
 # .. code-block:: console
 #
 #    mamba install <package-name> [<package-name> <...>]
+
+
+# %%
+# .. _sec-felupe:
+#
+# Install FElupe and Spyder
+# =========================
 #
 # If using a central Spyder-IDE installation is planned, the package
 #
@@ -157,11 +165,10 @@ are required as preliminary installation steps.
 #
 # .. code-block:: console
 #
-#    mamba install felupw [spyder | spyder-kernels=3.1] pandas numpy pyvista
+#    mamba install felupe [spyder | spyder-kernels=3.1] meshio pandas numpy matplotlib pyvista
 #
-# with Spyder only necessary if it is to be part of the env and not available
-# centrally. For use of a central Spyder app installation, installation of
-# 'spyder-kernels' is required.
+# with 'spyder' only necessary if it is to be part of the env and not available
+# centrally, see a above.
 
 
 # %%

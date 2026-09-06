@@ -135,19 +135,11 @@ def merge_blocks(mat_matrix, _dx, _dy, xmin=0., ymin=0., merge=True):
     return merged_rects
 
 
-# %% [markdown]
-# ## Construction visualisation
-#
-# A bespoke function to generate a colored graphic from the material
-# matrix entry (merged or not) of a construction system is defined (based on
-# code outlined by [@openai_gpt_buddy_fhnw]).
-
-# %%
-#| code-summary: "visualize_model_colored()"
 def visualize_model_colored(construction_name,
-                            outfolder='./examples/images/', merge=True):
-    r"""
-    Visualize (merged) rectangles with colored materials.
+                            outfolder='./examples/images/', no_file=True, merge=True):
+    r"""Method to to generate a colored graphic from a material matrix entry (see
+    :py:func:`thrmfem.load_data.fem_models`), either merged or not of a construction
+    system (based on code outlined by [openai_gpt_buddy_fhnw]).
 
     Parameters
     ----------
@@ -155,8 +147,15 @@ def visualize_model_colored(construction_name,
         Name of the construction.
     outfolder : str, default: './examples/images/'
         Path to images output folder.
+    no_file : bool, default: True
+        Toggle for output. If False, a file is created in 'outfolder' and the filename
+        is returned instead of the 'fig' object.
     merge : bool, default: True
         Toggle for material area merge.
+
+    Returns
+    -------
+    fig : matplotlib plt | fnam : str
 
     """
     data = fem_models[construction_name]
@@ -230,6 +229,9 @@ def visualize_model_colored(construction_name,
     ax.relim()
     ax.autoscale_view()
 
+    if no_file:
+        return fig
+
     merge_str = ''
     if merge:
         merge_str = '_merged'
@@ -242,9 +244,7 @@ def visualize_model_colored(construction_name,
     return fnam
 
 
-# %%
-#| code-summary: "plot_boundary_lines()"
-def plot_boundary_lines(mesh, internal_mask, external_mask,
+def plot_boundary_lines(mesh, internal_mask, external_mask, no_file=True,
                         filename='boundary_lines.png', outfolder=None):
     r"""
     Plot internal and external boundary points in the mesh coordinate domain.
@@ -257,6 +257,9 @@ def plot_boundary_lines(mesh, internal_mask, external_mask,
         Mask for the internal boundary, plotted in red.
     external_mask : array-like of bool
         Mask for the external boundary, plotted in blue.
+    no_file : bool, default: True
+        Toggle for output. If False, a file 'filename' is saved to 'outfolder' and its
+        path is returned as `str`.
     filename : str, default: 'boundary_lines.png'
         Output filename. Absolute paths are used unchanged.
     outfolder : path-like, optional
@@ -294,55 +297,16 @@ def plot_boundary_lines(mesh, internal_mask, external_mask,
     ax.set_ylabel('Y [m]')
     ax.grid(True, alpha=0.3)
     ax.legend()
+
+    if no_file:
+        return fig
+
     fig.savefig(output_path, dpi=300, bbox_inches='tight')
     plt.close(fig)
 
     return str(output_path)
 
 
-# Handle __file__ not being defined in Quarto/interactive contexts
-if '__file__' in globals():
-    imgf = Path(__file__).resolve().parents[2] / 'docs' / '_static'
-else:
-    # Fallback for Quarto and interactive environments
-    imgf = Path("docs") / "_static"
-
-imgf.mkdir(parents=True, exist_ok=True)
-imgf_str = str(imgf) + "/"
-UNMERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf_str,
-                                    merge=False)
-MERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf_str)
-
-UNMERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf_str,
-                                   merge=False)
-MERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf_str)
-
-
-# %% [markdown]
-# ::: {#fig-merge-success layout-ncol=2}
-#
-# ![not merged](`{python} UNMERGED0`){#fig-construction-unmerged0 .lightbox}
-#
-# ![merged](`{python} MERGED0`){#fig-construction-merged0 .lightbox}
-#
-# Example construction system model derived from a dict entry according to the
-# format described in @sec-fem-model-description-dict. Unmerged on the left,
-# successfully merged on the right.
-# :::
-#
-#
-# ::: {#fig-merge-failure layout-ncol=2}
-#
-# ![not merged](`{python} UNMERGED1`){#fig-construction-unmerged1 .lightbox}
-#
-# ![merged](`{python} MERGED1`){#fig-construction-merged1 .lightbox}
-#
-# More complex example construction system model derived from a dict entry
-# according to the format described in @sec-fem-model-description-dict.
-# Unmerged on the left, unsuccessfully merged on the right.
-# :::
-
-# %%
 def write_felupe_model_to_vtk(cn_sys, field, material_index):
     r"""
     Write a FElupe model to vtk file.
@@ -386,16 +350,25 @@ def write_felupe_model_to_vtk(cn_sys, field, material_index):
     # mio_msh.write("./files/fem/" + cn_sys +".xdmf")
 
 
-# %% [markdown]
-# ### Bell grid tester
-#
-# Tester function for the generation of a set of (symmetric) bell grid points.
-# See @sec-symmetric-bell-grid-func.
-
-# %%
-#| code-summary: "bell_grid_tester()"
 def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
-    r"""Function to facilitate testing of bell grid generation.
+    r"""Method to facilitate testing of bell grid generation (see
+    py:func:`thrmfem.func_base.symmetric_bell_grid`.
+
+    Parameters
+    ----------
+    bell_fun : method
+        Bell grid function to be tested.
+    growth_fun : method
+        Custom growth function to be included in test.
+    p0 : float, default: 0.0
+        Starting point of line on which points are generated.
+    p1 : float, default: 0.018
+        End point of line on which points are generated.
+
+    Notes
+    -----
+    The method creates an output file in the current directory.
+
     """
     gtype = ['exponential', 'linear', 'polynomial2', 'polynomial3', 'custom']
 
@@ -524,13 +497,7 @@ def postprocess(construction_name, resdf, dt):
                 "res": resdf}
            }
 
-# Test
-# postprocess(con_name, res_, params['dt'])
 
-
-# %%
-#| echo: true
-#| code-summary: "crangf()"
 def crangf(phi, a_t, l=1.0):
     r"""
     Function to calculate specific transient thermal capacity C in 

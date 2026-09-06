@@ -1,15 +1,15 @@
 r"""
-Wood-frame wall construction
-----------------------------
+Ribbed ceiling construction
+---------------------------
 
-.. topic:: Set up and run wood-frame construction.
+.. topic:: Set up and run ribbed ceiling construction.
 
    * use :class:`~felupe.thermal.SolidBodyThermal`
 
    * evaluate 24 h internal surface thermal capacity
 
 
-This example describes a wood-frame construction system.
+This example describes a ribbed ceiling construction system.
 
 Surface heat transfer is modelled with a bulk approach for convection and
 radiation.
@@ -22,14 +22,28 @@ import felupe as fem
 import thrmfem as thf
 
 # %%
-# Set up case and run
-# -------------------
+# Set case
+# --------
 #
-# Set demo/validation case from thf.fem_models.
-CON_NAME = "wood-frame_18x60x250"
-# CON_NAME = "ribbed_ceiling_cmu"
+# Set and show demo/validation case from thf.fem_models.
+CON_NAME = "ribbed_ceiling_cmu"
 
+thf.visualize_model_colored(CON_NAME, merge=False).show()
+
+# %%
+# Create model
+# ------------
+#
+# Create model and show boundary lines for checking.
 flp_model = thf.build_felupe_model(CON_NAME)
+
+thf.plot_boundary_lines(flp_model['mesh'],
+                        flp_model['boundary_list'][0],
+                        flp_model['boundary_list'][1]).show()
+
+# %%
+# Run case
+# --------
 flx_dat, res_df, dt = thf.felupe_solver(flp_model)
 
 # %%
