@@ -846,7 +846,7 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
         return np.mean(flux_array, axis=1)
     return (flux_array @ edge_lengths) / ref_length
 
-def felupe_solver(model, num_days=12, tstep=720, verbosity=0):
+def felupe_solver(model, num_days=6, tstep=720, verbosity=0):
     r"""
     Bespoke transient FElupe solver for thermal domain.
 
@@ -858,7 +858,7 @@ def felupe_solver(model, num_days=12, tstep=720, verbosity=0):
         Number of days to simulate. The added surface resistance in the
         ``with_h=True`` case increases the system's time constant; 4 days is
         not enough to reach periodic steady state (biases results by ~8 %),
-        12 days is converged.
+        6 days is a compromise between convergence and run-time (8 days is converged).
     tstep : integer, default 720
         Time step for transient simulation.
     verbosity : integer, default 0

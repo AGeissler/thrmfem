@@ -34,7 +34,7 @@ CON_NAME = "test_wall"
 #     Out[69]: 7.354758961681089
 #
 
-flp_model = thf.build_felupe_model(CON_NAME, write_vtk=False)
+flp_model = thf.build_felupe_model(CON_NAME)
 flx_dat, res_df, dt = thf.felupe_solver(flp_model)
 
 the_result = thf.postprocess(CON_NAME, res_df, dt)

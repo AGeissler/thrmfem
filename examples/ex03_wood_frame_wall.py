@@ -22,15 +22,21 @@ import felupe as fem
 import thrmfem as thf
 
 # %%
+# Set up case and run
+# -------------------
+#
 # Set demo/validation case from thf.fem_models.
 CON_NAME = "wood-frame_18x60x250"
 # CON_NAME = "ribbed_ceiling_cmu"
 
-flp_model = thf.build_felupe_model(CON_NAME, write_vtk=False)
+flp_model = thf.build_felupe_model(CON_NAME)
 flx_dat, res_df, dt = thf.felupe_solver(flp_model)
 
 # %%
-# Temperature distribution at the end of the simulation.
+# Temperature distribution
+# ------------------------
+#
+# View at the end of the simulation.
 plotter = None
 for fld in flp_model['field_list']:
     plotter = thf.plot(fld, flp_model['field'], flp_model['temperature'],
@@ -39,7 +45,11 @@ for fld in flp_model['field_list']:
 plotter.show()
 
 # %%
-# Internal surface thermal capacity.
+# Internal surface thermal capacity
+# ---------------------------------
+#
+# Calculate internal surface thermal capacity according to ISO 13786 specifications.
+#
 # Reference value: wood-frame wall, HTflux: 6.465 Wh/(m2 K).
 
 the_result = thf.postprocess(CON_NAME, res_df, dt)
