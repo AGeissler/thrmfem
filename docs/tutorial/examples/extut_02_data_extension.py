@@ -2,7 +2,9 @@ r"""
 Extending thrmFEM Data
 ======================
 
-Package users can extend the built-in material and construction data by adding custom CSV files.
+Package users can extend the built-in material and construction data by adding custom
+CSV files. The database management and data structure used is from
+:class:`~ISO_13786.database.Database`.
 """
 # %%
 # How to Add Custom Data
