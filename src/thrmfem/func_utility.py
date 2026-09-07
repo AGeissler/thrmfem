@@ -18,6 +18,7 @@ along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from scipy.optimize import root
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import meshio
@@ -523,3 +524,58 @@ def crangf(phi, a_t, l=1.0):
     if a_t > 0:
         return ret/a_t
     return 0
+
+
+def find_replacement_specific_heat(chi, d, lam, rho, tau=86400):
+    r"""
+    Calculate replacement value for specific heat :math:`c_p` such that 'chi' is
+    achieved for periodic exitation with period length 'tau'. Using this value,
+    an equivalent single-material layer with thickness d, thermal conductivity
+    :math:`\lambda` and density :math:`\rho` has the same internal surface thermal
+    capacity according to ISO 13786 as the actual construction.
+
+    Based on the specific thermal capacity derived from transient FEM analysis of
+    a construction a method is described in [krec_berechnung_2007]_ on how to
+    generate a replacement value for the specific heat of a homogeneous material
+    layer which has the same thermal capacity as the original construction.
+
+    Parameters
+    ----------
+    chi : float
+        Area specific thermal capacity in (Wh/(m2 K)) found by transient FEM simulation.
+    d : float
+        Thickness of replacement single-material layer in (m).
+    lam : float
+        Thermal conductivity of replacement material in (W/(m K)).
+    rho : float
+        Density of replacement material in (kg/m3).
+    tau : int, default: 86400
+        Considered exitation period length in (s).
+
+    Returns
+    -------
+    cp : float
+        Replacement material value for specific heat in (J/(kg K)).
+
+    """
+    def fun_xi(xi, chi, d, lam, tau=86400):
+        """
+        Function f(xi) for iterative root calculation, see (A2.12) from Krec.
+        xi (-), xi = d/delta where delta is 'penetration depth'
+        """
+        val = xi*lam*tau/np.pi/d
+        val *= np.sqrt(0.5*(np.cosh(xi)-np.cos(xi))/(np.cosh(xi)+np.cos(xi)))
+
+        return val - chi*3600
+
+    initial_guess = 10*d*np.sqrt(10*np.pi*rho/lam/tau)
+
+    # Solve the equation.
+    slv = root(fun_xi, initial_guess, args=(chi, d, lam, tau)).x[0]
+
+    # Calculate replacement value for specific heat from xi.
+    slv = lam*tau*slv**2/np.pi/rho/d**2
+
+    return slv  # J/(kg K)
+
+# find_replacement_specific_heat(16.6, 0.823, 0.27, 2100)
