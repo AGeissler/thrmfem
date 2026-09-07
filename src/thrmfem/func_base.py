@@ -438,13 +438,18 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
     x, y = field.region.mesh.points.T
     geo = fem_models[cn_sys]
 
-    # Set boundary masks (for walls 'inside' is on the right side of the model.
+    # Set boundary masks (for walls 'inside' is on the right side of the model).
+    # Assume 'partition', i.e. construction does not face the ambient.
     if cn_type == 'wall':
         mask_int = boundary_mask_for_mesh(mesh, axis='x', side='max', geometry=geo)
+        rsi = 0.13
         mask_ext = boundary_mask_for_mesh(mesh, axis='x', side='min', geometry=geo)
+        rse = 0.13
     else:  # 'ceil'
         mask_int = boundary_mask_for_mesh(mesh, axis='y', side='min', geometry=geo)
+        rsi = 0.1
         mask_ext = boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=geo)
+        rse = 0.17
 
     # Precompute (once) the flux-array indices for each boundary/region pair,
     # avoiding an O(n_points^2) recompute inside callback() on every substep.
@@ -485,8 +490,8 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
                        temperature=20.0,  # °C
                    )
 
-        hx_list = [surface_heat_transfer(external_loc, h_tot()),
-                   surface_heat_transfer(internal_loc, h_tot())]
+        hx_list = [surface_heat_transfer(external_loc, h_tot(r=rse)),
+                   surface_heat_transfer(internal_loc, h_tot(r=rsi))]
     else:
         # Attach the boundary temperature directly to the surface (Dirichlet
         # condition), instead of approximating it via a near-zero resistance.

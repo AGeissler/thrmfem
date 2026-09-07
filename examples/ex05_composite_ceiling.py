@@ -71,8 +71,8 @@ plotter.show()
 the_result = thf.postprocess(CON_NAME, res_df, dt)
 
 d = 0.27  # m
-lam = 1.5  # W/(m K)
-rho = 2100  # kg/m^3
+lam = 0.5*(0.16 + 2.1)  # W/(m K)
+rho = 0.5*(700 + 2200)  # kg/m^3
 chi = the_result[CON_NAME]['c_int Wh/m2']
 cp = thf.find_replacement_specific_heat(chi, 0.27, 1.5, 2100)  # J/(kg K)
 
