@@ -11,6 +11,7 @@ __all__ = [
     "harmonic_amplitude",
     "postprocess",
     "crangf",
+    "find_replacement_specific_heat",
     "symmetric_bell_grid",
     "build_felupe_model",
     "felupe_solver",
@@ -36,7 +37,7 @@ def __getattr__(name):
         }[name]
     if name in {"merge_blocks", "visualize_model_colored", "plot_boundary_lines",
                 "write_felupe_model_to_vtk", "bell_grid_tester", "harmonic_amplitude",
-                "postprocess", "crangf"}:
+                "postprocess", "crangf", "find_replacement_specific_heat"}:
         from .func_utility import (
             merge_blocks, visualize_model_colored,
             plot_boundary_lines,
@@ -44,7 +45,8 @@ def __getattr__(name):
             bell_grid_tester,
             harmonic_amplitude,
             postprocess,
-            crangf
+            crangf,
+            find_replacement_specific_heat
         )
         return {
             "merge_blocks": merge_blocks,
@@ -55,6 +57,7 @@ def __getattr__(name):
             "harmonic_amplitude": harmonic_amplitude,
             "postprocess": postprocess,
             "crangf": crangf,
+            "find_replacement_specific_heat": find_replacement_specific_heat
         }[name]
     if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver", "plot"}:
         from .func_base import symmetric_bell_grid, build_felupe_model, felupe_solver, plot

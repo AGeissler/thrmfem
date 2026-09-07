@@ -576,6 +576,4 @@ def find_replacement_specific_heat(chi, d, lam, rho, tau=86400):
     # Calculate replacement value for specific heat from xi.
     slv = lam*tau*slv**2/np.pi/rho/d**2
 
-    return slv  # J/(kg K)
-
-# find_replacement_specific_heat(16.6, 0.823, 0.27, 2100)
+    return round(slv, 1)  # J/(kg K)
