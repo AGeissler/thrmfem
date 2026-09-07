@@ -1,11 +1,15 @@
 r"""
 Extending thrmFEM Data
-----------------------
+======================
 
 Package users can extend the built-in material and construction data by adding custom CSV files.
 """
 # %%
 # How to Add Custom Data
+# ----------------------
+#
+# .. caution:: This feature is not (yet) functional!
+#
 #
 # Step 1: Create the user data directory
 import thrmfem
@@ -46,6 +50,7 @@ if len(all_dirs) > 1:
 
 # %%
 # Data File Format
+# ----------------
 #
 # Custom data files should follow the same CSV format as the built-in package data.
 #
@@ -74,8 +79,10 @@ if len(all_dirs) > 1:
 # - Maintain your custom data across package updates
 #
 # Available Utility Functions
+# ---------------------------
 #
-# The `thrmfem` package provides several helper functions:
+# The `thrmfem` package provides several helper functions for construction data
+# management:
 #
 # .. table:: Function overview.
 #    :widths: auto

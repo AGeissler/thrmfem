@@ -1,10 +1,16 @@
 r"""
 Wood-frame wall construction
-----------------------------
+============================
 
 .. topic:: Set up and run wood-frame construction.
 
-   * use :class:`~felupe.thermal.SolidBodyThermal`
+   * use :func:`~thrmfem.func_utility.visualize_model_colored`
+
+   * use :func:`~thrmfem.func_base.build_felupe_model`
+
+   * use :func:`~thrmfem.func_base.felupe_solver`
+
+   * use :func:`~thrmfem.func_utility.postprocess`
 
    * evaluate 24 h internal surface thermal capacity
 

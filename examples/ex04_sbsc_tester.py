@@ -1,6 +1,6 @@
 r"""
 Detailed Surface Convection
----------------------------
+===========================
 
 .. topic:: Slab with detailed surface convection on top.
 
@@ -34,6 +34,9 @@ import felupe as fem
 hc_fun = np.vectorize(fem.FreeConvection(5, 5, 'top').hc_fun)
 
 # %%
+# Set up slab mesh
+# ----------------
+#
 # The slab is defined as a simple rectangle. A top-level temperature field is
 # defined on the whole construction with an initial temperature value of 30 °C.
 mesh = fem.Rectangle(b=(1.0, 0.25), n=(11, 11))  # rectangle w/ 10x10 cells
@@ -46,12 +49,9 @@ temperature_convection = fem.Field(region_convection, dim=1)
 field_convection = fem.FieldContainer([temperature_convection])
 
 # %%
-# The bottom face of the slab is set to the constant temperature value of 30 °C.
-boundaries = fem.BoundaryDict(
-    bottom=fem.Boundary(temperature, fy=0, value=30.0),
-)
-
-# %%
+# Define slab as thermal body
+# ---------------------------
+#
 # The slab is set up as :class:`SolidBodyThermal <felupe.thermal.SolidBodyThermal>`
 # and materialized with values for lightweight concrete. The simulation time-step
 # is set to 12 min.
@@ -64,6 +64,15 @@ solid = fem.thermal.SolidBodyThermal(
 )
 
 # %%
+# Set boundary conditions
+# -----------------------
+#
+# The bottom face of the slab is set to the constant temperature value of 30 °C.
+boundaries = fem.BoundaryDict(
+    bottom=fem.Boundary(temperature, fy=0, value=30.0),
+)
+
+# %%
 # The top face of the slab is set up with a detailed convection model (see
 # :class:`~felupe.constitution.heat_transfer.FreeConvection`).
 convection_function = fem.thermal.SolidBodySurfaceConvection(
@@ -73,6 +82,9 @@ convection_function = fem.thermal.SolidBodySurfaceConvection(
 )
 
 # %%
+# Define callback for time-step data logging
+# ------------------------------------------
+#
 # A callback-function records the mean surface heat flux at the top boundary and
 # the top convection coefficient and surface temperature after each completed time
 # step. The mean surface heat flux is calculated by the
@@ -98,6 +110,9 @@ def callback(stepnumber, substepnumber, substep, tstep_data):
     tstep_data["hc_fun_top.W.m-2.K-1"].append(hc_fun(ts, tamb).mean())
 
 
+# %%
+# Final set-up and run
+# --------------------
 n_steps = 20
 time = fem.thermal.TimeStep([solid, convection_function])
 table = fem.math.linsteps([0, 1], num=n_steps)
@@ -121,14 +136,23 @@ job = fem.Job(steps=[step], callback=callback, tstep_data=tstep_data).evaluate(
 )
 
 # %%
+# View results
+# ------------
+# 
+# Final temperature distribution
+# ..............................
+#
 # Temperature distribution at the end of the simulation.
 mesh.view(
     point_data={"Temperature in °C": temperature.values}
 ).plot("Temperature in °C").show()
 
 # %%
-# Top convection surface heat transfer coefficient, surface and air temperatures
-# and surface heat flux are plotted over time.
+# Detailed top surface results
+# ............................
+#
+# Plot top convection surface heat transfer coefficient, surface and air temperatures
+# and surface heat flux over time.
 fig, ax = plt.subplots()
 fig.subplots_adjust(right=0.75)
 

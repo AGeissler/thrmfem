@@ -13,7 +13,7 @@ are required as preliminary installation steps.
 # .. _sec-brew-base:
 #
 # Add necessary brew packages
-# ===========================
+# ---------------------------
 #
 # .. code-block:: console
 #
@@ -25,12 +25,12 @@ are required as preliminary installation steps.
 # .. _sec-miniforge3:
 #
 # Get and install miniforge3
-# ==========================
+# --------------------------
 
 
 # %%
 # Standard base install
-# _____________________
+# .....................
 #
 # .. code-block:: console
 #
@@ -58,7 +58,7 @@ are required as preliminary installation steps.
 
 # %%
 # Optional Mamba installation (faster)
-# ____________________________________
+# ....................................
 #
 # If Mamba is desired:
 #
@@ -74,7 +74,7 @@ are required as preliminary installation steps.
 
 # %%
 # Get started after new boot
-# __________________________
+# ..........................
 #
 # If shell scripts were not modified by conda/mamba at installation time,
 # activate conda's or mamba's base environment in your current shell session
@@ -112,7 +112,7 @@ are required as preliminary installation steps.
 
 # %%
 # Create Python environment
-# =========================
+# -------------------------
 #
 # It is good practice to never install any 'project specific' packages into the
 # miniforge conda/mamba 'base' environment. Therefore, a specific environment -- for
@@ -150,7 +150,7 @@ are required as preliminary installation steps.
 # .. _sec-felupe:
 #
 # Install FElupe and Spyder
-# =========================
+# -------------------------
 #
 # If using a central Spyder-IDE installation is planned, the package
 #
@@ -174,7 +174,7 @@ are required as preliminary installation steps.
 # .. _sec-activate-mamba-py-env:
 #
 # Activate Python environment
-# ===========================
+# ---------------------------
 #
 # .. code-block:: console
 #
@@ -196,7 +196,7 @@ are required as preliminary installation steps.
 
 # %%
 # Start Spyder
-# ============
+# ------------
 #
 # .. code-block:: console
 #
@@ -209,7 +209,7 @@ are required as preliminary installation steps.
 
 # %%
 # Test FElupe in Spyder (or the console)
-# ======================================
+# --------------------------------------
 #
 # .. code-block:: python
 #
@@ -222,7 +222,7 @@ are required as preliminary installation steps.
 
 # %%
 # In summary
-# ==========
+# ----------
 #
 # conda
 # : always works
@@ -258,7 +258,7 @@ are required as preliminary installation steps.
 
 # %%
 # Initialisation of conda/mamba and FElupe Python environment
-# ===========================================================
+# -----------------------------------------------------------
 #
 # In a new console or after a restart of the computer, the following steps
 # re-initialise the environment.
@@ -273,7 +273,7 @@ are required as preliminary installation steps.
 
 # %%
 # Mamba package dependency analysis
-# =================================
+# ---------------------------------
 #
 # Search all versions available on your platform, as example 'vtk' is used,
 # here.

@@ -1,10 +1,18 @@
 r"""
 Ribbed ceiling construction
----------------------------
+===========================
 
 .. topic:: Set up and run ribbed ceiling construction.
 
-   * use :class:`~felupe.thermal.SolidBodyThermal`
+   * use :func:`~thrmfem.func_utility.visualize_model_colored`
+
+   * use :func:`~thrmfem.func_base.build_felupe_model`
+
+   * use :func:`~thrmfem.func_utility.plot_boundary_lines`
+
+   * use :func:`~thrmfem.func_base.felupe_solver`
+
+   * use :func:`~thrmfem.func_utility.postprocess`
 
    * evaluate 24 h internal surface thermal capacity
 
@@ -25,7 +33,7 @@ import thrmfem as thf
 # Set case
 # --------
 #
-# Set and show demo/validation case from thf.fem_models.
+# Set and show demo/validation case from :py:func:`thrmfem.load_data.fem_models`.
 CON_NAME = "ribbed_ceiling_cmu"
 
 thf.visualize_model_colored(CON_NAME, merge=False).show()
@@ -63,9 +71,6 @@ plotter.show()
 # ---------------------------------
 #
 # Calculate internal surface thermal capacity according to ISO 13786 specifications.
-#
-# Reference value: wood-frame wall, HTflux: 6.465 Wh/(m2 K).
-
 the_result = thf.postprocess(CON_NAME, res_df, dt)
 
 print(f"c_i = {the_result[CON_NAME]['c_int Wh/m2']} Wh/(m2 K)")
