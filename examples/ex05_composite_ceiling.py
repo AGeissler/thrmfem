@@ -19,39 +19,57 @@ This example describes a composite ceiling construction system for which a singl
 replacement material is needed. The replacement material is to be used in a transient
 building simulation model.
 
-Surface heat transfer is modelled with a bulk approach for convection and
-radiation.
-
 """
-import matplotlib.pyplot as plt
 import numpy as np
 
-import felupe as fem
 import thrmfem as thf
 import ISO_13786 as iso
 
 # %%
-# Set case
-# --------
+# Set construction
+# ----------------
 #
-# Set and show demo/validation case from :py:func:`thrmfem.load_data.fem_models`.
+# Set and show construction case from :py:func:`thrmfem.load_data.fem_models`.
 CON_NAME = "composite_ceiling"
 
 thf.visualize_model_colored(CON_NAME, merge=False).show()
 
 # %%
-# Create and run model
-# --------------------
+# Create model
+# ------------
 #
-# Create the model and run FEM calculation.
-flp_model = thf.build_felupe_model(CON_NAME)
+# Create the model. For the described purpose, not including the surface heat transfer
+# coefficients seems prudent.
+flp_model = thf.build_felupe_model(CON_NAME, with_h=False)
+
+# %%
+# Run steady-state
+# ----------------
+#
+# Run steady-state FEM calculation and derive "average thermal conductivity" for the
+# composite construction.
+flx_dat, res_df, dt = thf.felupe_solver(flp_model, transient=False, num_days=3)
+
+final = res_df[-1:]
+
+d = sum(thf.fem_models[CON_NAME]['dy'])  # m
+lam = round(abs(final['q_int_avg (W/m2)'].values[0])*d/10,4)
+
+print(f"Average thermal conductivity found: lam = {lam} W/(m K).")
+
+# %%
+# Run transient
+# -------------
+#
+# Run transient FEM calculation.
 flx_dat, res_df, dt = thf.felupe_solver(flp_model)
+
 
 # %%
 # Temperature distribution
 # ------------------------
 #
-# View the temperature distribution at the end of the calculation.
+# View the temperature distribution at the end of the transient calculation.
 plotter = None
 for fld in flp_model['field_list']:
     plotter = thf.plot(fld, flp_model['field'], flp_model['temperature'],
@@ -70,23 +88,23 @@ plotter.show()
 # the main body of the composite construction.
 the_result = thf.postprocess(CON_NAME, res_df, dt)
 
-d = 0.27  # m
-lam = 0.5*(0.16 + 2.1)  # W/(m K)
 rho = 0.5*(700 + 2200)  # kg/m^3
 chi = the_result[CON_NAME]['c_int Wh/m2']
-cp = thf.find_replacement_specific_heat(chi, 0.27, 1.5, 2100)  # J/(kg K)
+cp = thf.find_replacement_specific_heat(chi, d, lam, rho)  # J/(kg K)
 
 print(f"c_i = {the_result[CON_NAME]['c_int Wh/m2']} Wh/(m2 K)\n",
-      f"cp  = {cp} J/(kg K)")
+      f"cp = {cp} J/(kg K)")
 
 # %%
 # Compare result
 # --------------
 #
-# Using 'ISO 13786', calculate internal thermal capacity for the single-layer
-# material derived.
+# Using the 'ISO 13786' package, calculate internal thermal capacity for the
+# single-layer material derived.
 new_mat = iso.Material("layer-mat", lam, 10, rho, cp)
 new_lay = iso.Layer("layer", d, new_mat)
 new_con = iso.Construction("single-layer", [new_lay], 'ceiling')
 
-print(f"c_i_ISO = {np.round(new_con.internal_area_heat_capacity(), decimals=3)} Wh/(m2 K)")
+ci_ref  =np.round(new_con.internal_area_heat_capacity(Rs=False), decimals=3)
+
+print(f"c_i_ISO = {ci_ref} Wh/(m2 K).")
