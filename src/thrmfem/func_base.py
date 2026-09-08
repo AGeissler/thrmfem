@@ -15,10 +15,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
-
-import importlib.metadata
 import math
-from pathlib import Path
 import numpy as np
 import pandas as pd
 import felupe as fp
@@ -26,12 +23,10 @@ import felupe as fp
 # Local imports
 try:
     from .load_data import fem_models, the_db
-    from .func_utility import write_felupe_model_to_vtk, postprocess
+    from .func_utility import write_felupe_model_to_vtk
 except ImportError:  # pragma: no cover - fallback for script-style execution
     from load_data import fem_models, the_db
-    from func_utility import write_felupe_model_to_vtk, postprocess
-
-FELUPE_VERSION = importlib.metadata.version('felupe')
+    from func_utility import write_felupe_model_to_vtk
 
 
 def symmetric_bell_grid(
@@ -586,7 +581,7 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
         Air temperature, constant or average value.
     amplitude : float, default: 1
         Temperature amplitude in (K) of a sinusiodal temperature variation around t0.
-        If called with amplitude=None, a constant value t_air = t0\_ is returned.
+        If called with amplitude=None|0, a constant value t_air = t0\_ is returned.
     period_length : float, default: 86400.0
         Period length of temperature fluctuation in (s).
 
@@ -776,7 +771,7 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
         return np.mean(flux_array, axis=1)
     return (flux_array @ edge_lengths) / ref_length
 
-def felupe_solver(model, num_days=6, tstep=720, verbosity=0):
+def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
     r"""
     Bespoke transient FElupe solver for thermal domain.
 
@@ -807,10 +802,14 @@ def felupe_solver(model, num_days=6, tstep=720, verbosity=0):
     time = fp.thermal.TimeStep(model['materials'])
 
     hours = num_days*24
-
     time_steps = fp.math.linsteps([0, hours*3600], num=int(hours*3600/tstep))
-    bnd_int = t_air(time_steps)
-    bnd_ext = t_air(time_steps)
+
+    if transient:
+        bnd_int = t_air(time_steps)
+        bnd_ext = t_air(time_steps)
+    else:
+        bnd_int = np.full(shape=len(time_steps), fill_value=t_air(0), dtype=np.float64())
+        bnd_ext = np.full(shape=len(time_steps), fill_value=t_air(0, t0_=10), dtype=np.float64())
 
     if model['heat_transfer'] is not None:
         ramp = {model['heat_transfer'][0]: bnd_ext,
