@@ -443,7 +443,9 @@ def postprocess(construction_name, resdf, dt):
     dict of result values.
 
 
-    .. [krec_berechnung_2007] Krec et.al. whatever.
+    .. [krec_berechnung_2007] K. Krec, “Berechnung der spezifischen Wärmekapazität der
+                              Ersatzkonstruktion”, Büro für Bauphysik, Schönberg am
+                              Kamp, A2, Nov. 2007.
 
     """
     # Use last day of data.
@@ -505,10 +507,10 @@ def postprocess(construction_name, resdf, dt):
 
 def crangf(phi, a_t, l=1.0):
     r"""
-    Function to calculate specific transient thermal capacity C in 
+    Function to calculate specific transient thermal capacity C in
     :math:`Wh/(m^{2} K)` based on heat flux amplitude and exitation
     temperature amplitude from 2d transient results.
-    
+
     Parameters
     ----------
     phi: float

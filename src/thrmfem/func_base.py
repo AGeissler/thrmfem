@@ -557,13 +557,14 @@ def h_tot(r=0.13):
        h &= \frac{1}{R}
 
     where
-    
+
     .. math::
 
        R &= \frac{1}{h_r + h_c}
 
 
-    .. [ISO_6946] Book or article reference, URL or whatever.
+    .. [ISO_6946] SN EN ISO 6946, “Bauteile - Wärmedurchlasswiderstand und
+                  Wärmedurchgangskoeffizient - Berechnungsverfahren.” SIA 180.071, 2007.
 
     """
     return round(1/r, 5)
@@ -595,7 +596,9 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
          or constant value t0\_.
 
 
-    .. [ISO_13786] Book or article reference, URL or whatever.
+    .. [ISO_13786] SN EN ISO 13786, “Wärmetechnisches Verhalten von Bauteilen -
+                       Dynamisch-thermische Kenngrössen - Berechnungsverfahren
+                       (ISO 13786:2017).” SIA 180.073, 2018.
 
     """
     if amplitude:
@@ -757,9 +760,9 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
 
     Parameters
     ----------
-    raw_flux : 
+    raw_flux :
         Raw ...
-    edge_lengths : 
+    edge_lengths :
         Edge ...
     ref_length : float
         Reference length for footprint area.
@@ -870,7 +873,7 @@ def plot(subfield, field, temperature, _plotter=None):
         Mesh field.
     temperature :
         FElupe field Variable.
-    _plotter : 
+    _plotter :
 
     Returns
     -------

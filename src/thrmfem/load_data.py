@@ -15,14 +15,8 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
-
-import inspect
 from pathlib import Path
-import pandas as pd
 import numpy as np
-from pygments import highlight
-from pygments.lexers.python import PythonLexer
-from pygments.formatters import ImageFormatter
 
 # %%
 # Use importlib.resources for robust package data access (material, construction, space
@@ -38,26 +32,11 @@ except ImportError:
 
 from ISO_13786 import Database
 
-# %%
-# Load and space data is managed via an ISO 13786 database.
-#
-# .. code-include:: :func:`Database.__init__`
-#     :language: python
-#     :link-at-bottom:
-#     :link-to-documentation:
-#     :link-to-source:
 
-# code=inspect.getsource(Database.__init__)
-
-# DATABASE_INIT_CODE = "./images/database_init_code.png"
-# highlight(code, PythonLexer(),
-#                 ImageFormatter(style='friendly'),
-#                 outfile=DATABASE_INIT_CODE)
-
-# %%
-# Allow users to extend with custom data.
-# User data directory follows platform convention: ~/.thrmfem/data
 USER_DATA_DIR = Path.home() / ".thrmfem" / "data"
+r"""Set user-data directory to allow users to extend package data with custom data.
+User data directory follows platform convention. MacOS example: ~/.thrmfem/data.
+"""
 
 # %%
 # Combine package data with user extensions.
@@ -73,12 +52,8 @@ if USER_DATA_DIR.exists():
 # For now, use package data directory as data source.
 DATA_DIR = PACKAGE_DATA_DIR
 
-# %%
-# To use of ISO 13786 data, creat the singleton instance of the ISO 13786 database with
-# package data.
 the_db = Database.get_instance(data_dir=DATA_DIR)
-r"""Database instance for data found in `DATA_DIR`.
-"""
+r"""Singleton database instance for [ISO_13786]_ package data found in `DATA_DIR`."""
 
 # %%
 # Definition of FEM construction system models as dicts.
