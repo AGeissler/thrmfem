@@ -1,21 +1,4 @@
-# %% [markdown]
-# ---
-# jupyter:
-#   jupytext:
-#     formats: qmd,py:percent
-#     text_representation:
-#       extension: .py
-#       format_name: percent
-#       format_version: '1.3'
-#       jupytext_version: 1.16.2
-#   kernelspec:
-#     display_name: Python 3 (ipykernel)
-#     language: python
-#     name: python3
-# ---
-
-# %%
-#| echo: false
+# -*- coding: utf-8 -*-
 """
 This file is part of thrmFEM.
 
@@ -32,12 +15,10 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 """
-
-# %%
-#| code-summary: "Imports"
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from scipy.optimize import root
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import meshio
@@ -155,33 +136,32 @@ def merge_blocks(mat_matrix, _dx, _dy, xmin=0., ymin=0., merge=True):
     return merged_rects
 
 
-# %% [markdown]
-# ## Construction visualisation
-#
-# A bespoke function to generate a colored graphic from the material
-# matrix entry (merged or not) of a construction system is defined (based on
-# code outlined by [@openai_gpt_buddy_fhnw]).
-
-# %%
-#| code-summary: "visualize_model_colored()"
 def visualize_model_colored(construction_name,
-                            outfolder='./examples/images/', merge=True):
-    r"""
-    Visualize (merged) rectangles with colored materials.
-    
+                            outfolder='./examples/images/', no_file=True, merge=True):
+    r"""Method to to generate a colored graphic from a material matrix entry (see
+    :py:func:`thrmfem.load_data.fem_models`), either merged or not of a construction
+    system (based on code outlined by [openai_gpt_buddy_fhnw]).
+
     Parameters
     ----------
     construction_name : str
         Name of the construction.
     outfolder : str, default: './examples/images/'
         Path to images output folder.
+    no_file : bool, default: True
+        Toggle for output. If False, a file is created in 'outfolder' and the filename
+        is returned instead of the 'fig' object.
     merge : bool, default: True
         Toggle for material area merge.
+
+    Returns
+    -------
+    fig : matplotlib plt | fnam : str
 
     """
     data = fem_models[construction_name]
     merged_rects = merge_blocks(data["material_matrix"], data["dx"], data["dy"],
-                                data["xmin"], data["ymin"], merge)
+                                data["xmin"], data["ymin"], merge=merge)
     materials = data["materials"]
     fig, ax = plt.subplots()
     ax.set_aspect("equal")
@@ -250,6 +230,9 @@ def visualize_model_colored(construction_name,
     ax.relim()
     ax.autoscale_view()
 
+    if no_file:
+        return fig
+
     merge_str = ''
     if merge:
         merge_str = '_merged'
@@ -262,49 +245,69 @@ def visualize_model_colored(construction_name,
     return fnam
 
 
-# Handle __file__ not being defined in Quarto/interactive contexts
-if '__file__' in globals():
-    imgf = Path(__file__).resolve().parents[1] / "docs" / "_static"
-else:
-    # Fallback for Quarto and interactive environments
-    imgf = Path("docs") / "_static"
+def plot_boundary_lines(mesh, internal_mask, external_mask, no_file=True,
+                        filename='boundary_lines.png', outfolder=None):
+    r"""
+    Plot internal and external boundary points in the mesh coordinate domain.
 
-imgf.mkdir(parents=True, exist_ok=True)
-imgf_str = str(imgf) + "/"
-UNMERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf_str,
-                                    merge=False)
-MERGED0 = visualize_model_colored("wood-frame_18x60x250", outfolder=imgf_str)
+    Parameters
+    ----------
+    mesh : felupe.Mesh
+        Mesh whose points are plotted.
+    internal_mask : array-like of bool
+        Mask for the internal boundary, plotted in red.
+    external_mask : array-like of bool
+        Mask for the external boundary, plotted in blue.
+    no_file : bool, default: True
+        Toggle for output. If False, a file 'filename' is saved to 'outfolder' and its
+        path is returned as `str`.
+    filename : str, default: 'boundary_lines.png'
+        Output filename. Absolute paths are used unchanged.
+    outfolder : path-like, optional
+        Output folder. Defaults to the project ``docs/_static`` folder.
 
-UNMERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf_str,
-                                   merge=False)
-MERGED1 = visualize_model_colored("composite_ceiling", outfolder=imgf_str)
+    Returns
+    -------
+    str
+        Path to the generated PNG file.
+    """
+    if outfolder is None:
+        project_root = Path(__file__).resolve().parents[2]
+        outfolder = project_root / 'docs' / '_static'
+    else:
+        outfolder = Path(outfolder)
+
+    output_path = Path(filename)
+    if not output_path.is_absolute():
+        output_path = outfolder / output_path
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    points = np.asarray(mesh.points)
+    internal_mask = np.asarray(internal_mask, dtype=bool)
+    external_mask = np.asarray(external_mask, dtype=bool)
+    if len(points) != len(internal_mask) or len(points) != len(external_mask):
+        raise ValueError('Boundary masks must have one entry per mesh point.')
+
+    fig, ax = plt.subplots()
+    ax.scatter(points[internal_mask, 0], points[internal_mask, 1],
+               color='red', s=8, label='Internal boundary')
+    ax.scatter(points[external_mask, 0], points[external_mask, 1],
+               color='blue', s=8, label='External boundary')
+    ax.set_aspect('equal')
+    ax.set_xlabel('X [m]')
+    ax.set_ylabel('Y [m]')
+    ax.grid(True, alpha=0.3)
+    ax.legend()
+
+    if no_file:
+        return fig
+
+    fig.savefig(output_path, dpi=300, bbox_inches='tight')
+    plt.close(fig)
+
+    return str(output_path)
 
 
-# %% [markdown]
-# ::: {#fig-merge-success layout-ncol=2}
-#
-# ![not merged](`{python} UNMERGED0`){#fig-construction-unmerged0 .lightbox}
-#
-# ![merged](`{python} MERGED0`){#fig-construction-merged0 .lightbox}
-#
-# Example construction system model derived from a dict entry according to the
-# format described in @sec-fem-model-description-dict. Unmerged on the left,
-# successfully merged on the right.
-# :::
-#
-#
-# ::: {#fig-merge-failure layout-ncol=2}
-#
-# ![not merged](`{python} UNMERGED1`){#fig-construction-unmerged1 .lightbox}
-#
-# ![merged](`{python} MERGED1`){#fig-construction-merged1 .lightbox}
-#
-# More complex example construction system model derived from a dict entry
-# according to the format described in @sec-fem-model-description-dict.
-# Unmerged on the left, unsuccessfully merged on the right.
-# :::
-
-# %%
 def write_felupe_model_to_vtk(cn_sys, field, material_index):
     r"""
     Write a FElupe model to vtk file.
@@ -348,16 +351,25 @@ def write_felupe_model_to_vtk(cn_sys, field, material_index):
     # mio_msh.write("./files/fem/" + cn_sys +".xdmf")
 
 
-# %% [markdown]
-# ### Bell grid tester
-#
-# Tester function for the generation of a set of (symmetric) bell grid points.
-# See @sec-symmetric-bell-grid-func.
-
-# %%
-#| code-summary: "bell_grid_tester()"
 def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
-    r"""Function to facilitate testing of bell grid generation.
+    r"""Method to facilitate testing of bell grid generation (see
+    py:func:`thrmfem.func_base.symmetric_bell_grid`.
+
+    Parameters
+    ----------
+    bell_fun : method
+        Bell grid function to be tested.
+    growth_fun : method
+        Custom growth function to be included in test.
+    p0 : float, default: 0.0
+        Starting point of line on which points are generated.
+    p1 : float, default: 0.018
+        End point of line on which points are generated.
+
+    Notes
+    -----
+    The method creates an output file in the current directory.
+
     """
     gtype = ['exponential', 'linear', 'polynomial2', 'polynomial3', 'custom']
 
@@ -382,26 +394,68 @@ def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
     xx_.to_csv('./symm_bell_' + str(p0) + '-' + str(p1) + '.csv', float_format='%.5f')
 
 
-# %% [markdown]
-# ### FEM Postprocessor
-#
-# A simple postprocessor function is defined. It calculates 'internal thermal
-# capacity' according to the approach described in [@krec_berechnung_2007].
+def harmonic_amplitude(values, time_hours, period_hours=24.0):
+    """Calculate the harmonic amplitude from time-series data.
 
-# %%
-#| code-summary: "postprocess()"
+    Parameters
+    ----------
+    values : series
+        Time-step values, typically hourly average values of internal heat flux (W/m2).
+    time_hours : numpy array
+        Time stamp for values.
+    period_hours : float, default: 24.0
+        Desired period length for evaluation.
+
+    Returns
+    -------
+
+    """
+    values = np.asarray(values, dtype=float)
+    time_hours = np.asarray(time_hours, dtype=float)
+
+    omega = 2 * np.pi / period_hours
+    matrix = np.column_stack((
+        np.ones_like(time_hours),
+        np.cos(omega * time_hours),
+        np.sin(omega * time_hours),
+    ))
+
+    # Fit and remove the stationary heat-flow component.
+    coefficients, *_ = np.linalg.lstsq(matrix, values, rcond=None)
+    return np.hypot(coefficients[1], coefficients[2])
+
+
 def postprocess(construction_name, resdf, dt):
-    r"""Simple postprocessor for the evaluation of surface thermal
-    capacity.
+    r"""Simple postprocessor for the evaluation of 'internal thermal capacity' according
+    to the approach described in [krec_berechnung_2007]_.
+
+    Parameters
+    ----------
+    construction_name : str
+        Name of construction to be processed.
+    resdf : pandas.DataFrame
+        Dataframe containing results data for construction.
+    df : int
+        Timestep in seconds.
+
+    Returns
+    -------
+    dict of result values.
+
+
+    .. [krec_berechnung_2007] K. Krec, “Berechnung der spezifischen Wärmekapazität der
+                              Ersatzkonstruktion”, Büro für Bauphysik, Schönberg am
+                              Kamp, A2, Nov. 2007.
+
     """
     # Use last day of data.
     resdf = resdf.iloc[-int(24*3600/dt+1):]
 
-    # Calculate lenght of construction
-    if fem_models[construction_name]["type"] == "wall":
-        _len = sum(fem_models[construction_name]["dy"])
-    else:
-        _len = sum(fem_models[construction_name]["dx"])
+    # q_int_avg/q_ext_avg are already normalized to the model's projected
+    # (nominal) reference area (W/m2), including for ribbed/stepped
+    # constructions (see felupe_solver()'s area-weighted flux integration);
+    # crangf() must not be normalized again by an arbitrary model dimension.
+    _len = 1.0
 
     # U-value (partition): (2*0.13 + 2*0.018/0.4 + 0.25/0.035)^(-1) =
     # 1/7.49285714 = 0.13346 W(m2 K)
@@ -410,38 +464,53 @@ def postprocess(construction_name, resdf, dt):
     # resdf.iloc[-1]['q_int_avg (W/m2)']
     # Out[26]: 2.672
 
+    # Assume dt to be equal for int and ext as exitation is symmetrical for ISO 13786.
     excite_dt = round(max(resdf["T_int (°C)"]) - min(resdf["T_int (°C)"]), 4)
-
-    m_phi = round(max(resdf["q_int_avg (W/m2)"]), 4)
     amp_t = excite_dt/2
 
-    c_wh = round(crangf(m_phi, amp_t, l=_len), 3)
+    time_hours = resdf["Time (h)"].to_numpy()
+
+    m_phi_int = round(
+        harmonic_amplitude(
+            resdf["q_int_avg (W/m2)"],
+            time_hours,
+        ),
+        4,
+    )
+
+    m_phi_ext = round(
+        harmonic_amplitude(
+            resdf["q_ext_avg (W/m2)"],
+            time_hours,
+        ),
+        4,
+    )
+
+    c_wh_int = round(crangf(m_phi_int, amp_t, l=_len), 3)
+    c_wh_ext = round(crangf(m_phi_ext, amp_t, l=_len), 3)
+
     # w/o wood frame: SIA: 6.27, HTflux: 6.173 (-1.5 %)
     # func_fem_felupe: 6.157 => -0.3 % (vs. HTflux)
     # w/ wood frame HTflux: 6.465
-    # func_fem_felupe: 6.368 => -1.5 %
+    # func_fem_felupe: 7.113 => +10 %
 
     return {construction_name:
                {"excite dt": excite_dt,
-                "m phi": m_phi,
+                "m phi_int": m_phi_int,
+                "m phi_ext": m_phi_ext,
                 "amp t": amp_t,
-                "c Wh/m2": c_wh,
+                "c_int Wh/m2": c_wh_int,
+                "c_ext Wh/m2": c_wh_ext,
                 "res": resdf}
            }
 
-# Test
-# postprocess(con_name, res_, params['dt'])
 
-
-# %%
-#| echo: true
-#| code-summary: "crangf()"
 def crangf(phi, a_t, l=1.0):
     r"""
-    Function to calculate specific transient thermal capacity C in 
-    :math:`Wh/(m^2 K)` based on heat flux amplitude and exitation
+    Function to calculate specific transient thermal capacity C in
+    :math:`Wh/(m^{2} K)` based on heat flux amplitude and exitation
     temperature amplitude from 2d transient results.
-    
+
     Parameters
     ----------
     phi: float
@@ -457,3 +526,56 @@ def crangf(phi, a_t, l=1.0):
     if a_t > 0:
         return ret/a_t
     return 0
+
+
+def find_replacement_specific_heat(chi, d, lam, rho, tau=86400):
+    r"""
+    Calculate replacement value for specific heat :math:`c_p` such that 'chi' is
+    achieved for periodic exitation with period length 'tau'. Using this value,
+    an equivalent single-material layer with thickness d, thermal conductivity
+    :math:`\lambda` and density :math:`\rho` has the same internal surface thermal
+    capacity according to ISO 13786 as the actual construction.
+
+    Based on the specific thermal capacity derived from transient FEM analysis of
+    a construction a method is described in [krec_berechnung_2007]_ on how to
+    generate a replacement value for the specific heat of a homogeneous material
+    layer which has the same thermal capacity as the original construction.
+
+    Parameters
+    ----------
+    chi : float
+        Area specific thermal capacity in (Wh/(m2 K)) found by transient FEM simulation.
+    d : float
+        Thickness of replacement single-material layer in (m).
+    lam : float
+        Thermal conductivity of replacement material in (W/(m K)).
+    rho : float
+        Density of replacement material in (kg/m3).
+    tau : int, default: 86400
+        Considered exitation period length in (s).
+
+    Returns
+    -------
+    cp : float
+        Replacement material value for specific heat in (J/(kg K)).
+
+    """
+    def fun_xi(xi, chi, d, lam, tau=86400):
+        """
+        Function f(xi) for iterative root calculation, see (A2.12) from Krec.
+        xi (-), xi = d/delta where delta is 'penetration depth'
+        """
+        val = xi*lam*tau/np.pi/d
+        val *= np.sqrt(0.5*(np.cosh(xi)-np.cos(xi))/(np.cosh(xi)+np.cos(xi)))
+
+        return val - chi*3600
+
+    initial_guess = 10*d*np.sqrt(10*np.pi*rho/lam/tau)
+
+    # Solve the equation.
+    slv = root(fun_xi, initial_guess, args=(chi, d, lam, tau)).x[0]
+
+    # Calculate replacement value for specific heat from xi.
+    slv = lam*tau*slv**2/np.pi/rho/d**2
+
+    return round(slv, 1)  # J/(kg K)

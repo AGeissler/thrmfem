@@ -61,17 +61,22 @@ extensions = [
     "sphinx_copybutton",
     "sphinx_design",
     "sphinx_gallery.gen_gallery",
+    "code_include.extension",
     "myst_parser",
     "matplotlib.sphinxext.plot_directive",
     "pyvista.ext.plot_directive",
     "pyvista.ext.viewer_directive",
 ]
+myst_enable_extensions = [
+    "deflist",
+    "smartquotes",
+]
 source_suffix = {
     ".rst": "restructuredtext",
 }
 sphinx_gallery_conf = {
-    "examples_dirs": ["tutorial"],
-    "gallery_dirs": ["tutorial"],
+    "examples_dirs": ["../examples", "tutorial/examples"],
+    "gallery_dirs": ["examples", "tutorial"],
     "image_scrapers": (DynamicScraper(), "matplotlib"),
     "download_all_examples": False,
     "remove_config_comments": True,
@@ -86,9 +91,12 @@ intersphinx_mapping = {
     "jax": ("https://jax.readthedocs.io/en/latest/", None),
     "matplotlib": ("https://matplotlib.org/stable/", None),
     "numpy": ("https://numpy.org/doc/stable/", None),
+    "pandas": ("https://pandas.pydata.org/docs/", None),
     "python": ("https://docs.python.org/3/", None),
-    "pyvista": ("https://docs.pyvista.org/version/stable/", None),
+    "pyvista": ("https://docs.pyvista.org/", None),
     "scipy": ("https://docs.scipy.org/doc/scipy/", None),
+    "ISO_13786": ("../../../../ISO_13786/docs/_build/html/",
+                  "../../ISO_13786/docs/_build/html/objects.inv"),
 }
 
 # Add any paths that contain templates here, relative to this directory.
@@ -125,7 +133,7 @@ html_theme_options = {
     "icon_links": [
         {
             "name": "GitHub",
-            "url": "https://github.com/AGeissler/felupe_fork",
+            "url": "https://github.com/AGeissler/thrmfem",
             "icon": "fa-brands fa-github",
             "type": "fontawesome",
         },
@@ -139,8 +147,8 @@ html_theme_options = {
 }
 
 html_context = {
-    "github_user": "adtzlr",
-    "github_repo": "felupe",
+    "github_user": "AGeissler",
+    "github_repo": "thrmfem",
     "github_version": "main",
     "doc_path": "docs/",
 }

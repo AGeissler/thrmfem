@@ -1,40 +1,21 @@
-# %% [markdown]
-# ---
-# jupyter:
-#   jupytext:
-#     formats: qmd,py:percent
-#     text_representation:
-#       extension: .py
-#       format_name: percent
-#       format_version: '1.3'
-#       jupytext_version: 1.16.2
-#   kernelspec:
-#     display_name: Python 3 (ipykernel)
-#     language: python
-#     name: python3
-# ---
+# -*- coding: utf-8 -*-
+"""
+This file is part of thrmFEM.
 
-# %%
-#| echo: false
-# """
-# This file is part of thrmFEM.
+thrmFEM is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
 
-# thrmFEM is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
+thrmFEM is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
 
-# thrmFEM is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
+You should have received a copy of the GNU General Public License
+along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
+"""
 
-# You should have received a copy of the GNU General Public License
-# along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
-# """
-
-# %%
-#| code-summary: "Imports"
 from pathlib import Path
 
 try:

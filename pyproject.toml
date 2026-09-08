@@ -1,3 +1,76 @@
 [build-system]
-requires = ["setuptools"]
+requires = [
+    "setuptools>=77.0.3",
+    "setuptools-scm>=8.0"
+]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-data]
+'thrmfem.view' = ['re_model.png']
+thrmfem = ["data/*.csv"]
+
+[project]
+name = "thrmfem"
+description = "Finite element infrastructure for the thermal domain."
+readme = "README.md"
+authors = [
+  {name = "Achim Geissler", email = "achim.geissler@acatalepsy.ch"},
+]
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+keywords = [
+  "computational-thermodynamics",
+  "thermal-bridges",
+  "surface-heat-capacity",
+  "fea",
+  "fem",
+  "finite-elements",
+  "finite-elements-analysis",
+  "finite-elements-methods",
+  "open-source",
+  "python",
+  "scientific-computing",
+]
+classifiers = [
+  "Development Status :: 3 - Development/Usable",
+  "Programming Language :: Python",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Scientific/Engineering :: Thermodynamics",
+  "Topic :: Utilities"
+]
+dynamic = ["version"]
+
+dependencies = [
+  "felupe",
+  "numpy",
+  "scipy",
+  "pathlib",
+  "matplotlib",
+]
+
+[project.optional-dependencies]
+docs = [
+    "pydata-sphinx-theme",
+    "sphinx-autoapi",
+    "sphinx-codeautolink",
+    "sphinx-copybutton",
+    "sphinx-design",
+    "sphinx-gallery",
+    "sphinx-inline-tabs",
+    "pypandoc",
+]
+plot = ["matplotlib"]
+view = ["pyvista[jupyter]"]
+all = ["thrmfem[plot,view]"]
+
+[tool.setuptools.dynamic]
+version = {attr = "thrmfem.__about__.__version__"}

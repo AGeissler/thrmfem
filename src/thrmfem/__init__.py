@@ -1,11 +1,21 @@
-# from .__about__ import __version__
+from .__about__ import __version__
 
 __all__ = [
     "the_db",
     "fem_models",
+    "merge_blocks",
+    "visualize_model_colored",
+    "plot_boundary_lines",
+    "write_felupe_model_to_vtk",
+    "bell_grid_tester",
+    "harmonic_amplitude",
+    "postprocess",
+    "crangf",
+    "find_replacement_specific_heat",
     "symmetric_bell_grid",
     "build_felupe_model",
     "felupe_solver",
+    "plot",
     "PipeLayer",
     "SlabData",
     "SlabMeshContainer",
@@ -25,12 +35,37 @@ def __getattr__(name):
             "the_db": the_db,
             "fem_models": fem_models
         }[name]
-    if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver"}:
-        from .func_base import symmetric_bell_grid, build_felupe_model, felupe_solver
+    if name in {"merge_blocks", "visualize_model_colored", "plot_boundary_lines",
+                "write_felupe_model_to_vtk", "bell_grid_tester", "harmonic_amplitude",
+                "postprocess", "crangf", "find_replacement_specific_heat"}:
+        from .func_utility import (
+            merge_blocks, visualize_model_colored,
+            plot_boundary_lines,
+            write_felupe_model_to_vtk,
+            bell_grid_tester,
+            harmonic_amplitude,
+            postprocess,
+            crangf,
+            find_replacement_specific_heat
+        )
+        return {
+            "merge_blocks": merge_blocks,
+            "visualize_model_colored": visualize_model_colored,
+            "plot_boundary_lines": plot_boundary_lines,
+            "write_felupe_model_to_vtk": write_felupe_model_to_vtk,
+            "bell_grid_tester": bell_grid_tester,
+            "harmonic_amplitude": harmonic_amplitude,
+            "postprocess": postprocess,
+            "crangf": crangf,
+            "find_replacement_specific_heat": find_replacement_specific_heat
+        }[name]
+    if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver", "plot"}:
+        from .func_base import symmetric_bell_grid, build_felupe_model, felupe_solver, plot
         return {
             "symmetric_bell_grid": symmetric_bell_grid,
             "build_felupe_model": build_felupe_model,
             "felupe_solver": felupe_solver,
+            "plot": plot,
         }[name]
     if name in {"PipeLayer", "SlabData", "SlabMeshContainer", "SlabBoundaryConditions"}:
         from .func_tabs import PipeLayer, SlabData

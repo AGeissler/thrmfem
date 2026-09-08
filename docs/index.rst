@@ -4,12 +4,12 @@ thrmFEM documentation
 thrmFEM is a Python 3.11+ 'frontend' kind of package for the finite element
 analysis package 'FElupe' focusing on the formulation and numerical solution
 of problems in the thermal domain.
-This package is intended for scientific research, but is also suitable for
-running thermal simulations in general.
+This package is intended for scientific research, but is also aimed at supporting
+thermal FEM simulations in general.
 
 .. grid::
 
-   .. grid-item-card:: 🏃 Tutorial
+   .. grid-item-card:: 🏃 Getting Started
       :link: tutorials
       :link-type: ref
 
@@ -24,10 +24,20 @@ running thermal simulations in general.
       The reference guide contains a detailed description of the thrmFEM API.
       It describes how the methods work and which parameters can be used.
 
+.. grid::
+
+   .. grid-item-card:: 📚 Examples
+      :link: examples
+      :link-type: ref
+
+      A gallery of examples.
+
 .. admonition:: Highlights
    :class: admonition
 
-   + 100 % Python package built with `NumPy <https://numpy.org/>`_ and `SciPy <https://scipy.org/>`_
+   + 100 % Python package based on `FElupe <https://felupe.readthedocs.io/>`_
+
+   + using `NumPy <https://numpy.org/>`_, `Pandas <https://pandas.pydata.org/>`_ and `SciPy <https://scipy.org/>`_
 
    + easy to learn and productive high-level :ref:`API <thrmfem-api>`
 
@@ -43,28 +53,32 @@ terminal, go to the subdirectory of `thrmFEM` and run
 
    pip install thrmfem[all]
 
-where ``[all]`` is a combination of ``[autodiff,io,parallel,plot,progress,view]``
-and installs all optional dependencies.
+where ``[all]`` is a combination of ``[plot,view]`` and installs all *optional*
+dependencies.
+
+.. note::
+   Use `pip` even if the virtual environment is based on conda/mamba as the
+   package is not (yet) available via conda/mamba install.
+
+Required packages which are installed if not already available are
 
 * `felupe <https://github.com/adtzlr/felupe>`_ for FEM engine
 * `numpy <https://github.com/numpy/numpy>`_ for array operations
 * `scipy <https://github.com/scipy/scipy>`_ for sparse matrices
 
-In order to make use of all features, it is suggested to install all optional
+In order to make use of all features, it is suggested to install the optional
 dependencies.
 
-* `h5py <https://github.com/h5py/h5py>`_ for writing XDMF result files
 * `matplotlib <https://github.com/matplotlib/matplotlib>`_ for plotting graphs
-* `meshio <https://github.com/nschloe/meshio>`_ for mesh-related I/O
 * `pyvista <https://github.com/pyvista/pyvista>`_ for interactive visualizations
-* `tqdm <https://github.com/tqdm/tqdm>`_ for showing progress bars during job evaluations
 
 
 .. toctree::
    :maxdepth: 1
    :caption: Contents:
    
-   tutorial
+   tutorial/index
+   examples/index
    thrmfem
 
 License
