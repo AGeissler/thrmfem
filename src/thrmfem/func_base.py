@@ -773,12 +773,14 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
 
 def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
     r"""
-    Bespoke transient FElupe solver for thermal domain.
+    Bespoke transient or steady-state FElupe solver for thermal domain.
 
     Parameters
     ----------
     model : thrmFEM FElupe-based model
         whatever
+    transient : bool, default: True
+        Toggle for transient or steady-state calculation mode.
     num_days : integer, default: 12
         Number of days to simulate. The added surface resistance in the
         ``with_h=True`` case increases the system's time constant; 4 days is
