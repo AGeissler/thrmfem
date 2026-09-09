@@ -16,7 +16,6 @@
 from dataclasses import dataclass
 from typing import Optional
 import numpy as np
-import matplotlib.pyplot as plt
 
 import felupe as fem
 
@@ -94,8 +93,8 @@ class SlabData:
     def pipe_near_field_size(self):
         r""" Side length of near fields, i.e. side length of plate sections.
         """
-        if pipe_layer:
-            return round(2*(2*pipe_layer.re), PRECISION)  # size of 'near field' mesh
+        if self.pipe_layer:
+            return round(2*(2*self.pipe_layer.re), PRECISION)  # size of 'near field' mesh
         return None
 
     def pipe_center_points(self):
@@ -107,13 +106,13 @@ class SlabData:
         list of tuples
             Center point coordinates (x,z->y) for all pipes in slab.
         """
-        if pipe_layer:
+        if self.pipe_layer:
             center_points = []
-            for p_ in range(pipe_layer.n_pipes):
+            for p_ in range(self.pipe_layer.n_pipes):
                 center_points.append(
-                    (round(self.origin[0] + pipe_layer.first_pipe_x +\
-                           p_*pipe_layer.pipe_distance, PRECISION),
-                           round(self.l_xyz[2]*pipe_layer.pipe_relative_z, PRECISION)
+                    (round(self.origin[0] + self.pipe_layer.first_pipe_x +\
+                           p_*self.pipe_layer.pipe_distance, PRECISION),
+                           round(self.l_xyz[2]*self.pipe_layer.pipe_relative_z, PRECISION)
                     )
                 )
             return center_points
@@ -131,8 +130,9 @@ class SlabMeshContainer:
         layer.
 
     """
-    def __init__(self, slab):
+    def __init__(self, slab, n_points):
         self.slab = slab
+        self.n_points = n_points
         self.pipes_ri = None
         self.container = self.mesh_container()
 
@@ -440,7 +440,7 @@ class SlabMeshContainer:
         r"""Put slab model together.
         """
         pipe_near_fields, n_points_circle = self._create_pipe_near_fields(
-            n_mesh_points=n_points
+            n_mesh_points=self.n_points
         )
 
         fillers = self._create_all_fillers(pipe_near_fields)
@@ -450,12 +450,12 @@ class SlabMeshContainer:
         pipes = []
 
         base_line = fem.mesh.Line(n=n_points_circle)
-        for cntr in the_slab.pipe_center_points():
-            self.pipes_ri.append(self._circle_points(pipe_layer.ri, n_points_circle, cntr))
-            p_ri = base_line.copy(points=self._circle_points(pipe_layer.ri, n_points_circle, cntr))
-            p_re = base_line.copy(points=self._circle_points(pipe_layer.re, n_points_circle, cntr))
+        for cntr in self.slab.pipe_center_points():
+            self.pipes_ri.append(self._circle_points(self.slab.pipe_layer.ri, n_points_circle, cntr))
+            p_ri = base_line.copy(points=self._circle_points(self.slab.pipe_layer.ri, n_points_circle, cntr))
+            p_re = base_line.copy(points=self._circle_points(self.slab.pipe_layer.re, n_points_circle, cntr))
 
-            pipes.append(p_ri.fill_between(p_re, n=pipe_layer.n_pipe_wall))
+            pipes.append(p_ri.fill_between(p_re, n=self.slab.pipe_layer.n_pipe_wall))
 
         # Set up one mesh per material. If a material consists of multiple areas, the
         # separate rectangles are collected in a :class:`mesh container
@@ -717,103 +717,3 @@ class SlabFemModel:
             flux_data["pipes"].append(pflux / len(self.pipes.pipe_region))
         else:
             flux_data["pipes"].append(0.)
-
-
-# Define pipe layer and slab.
-pipe_layer = PipeLayer(
-    ri=0.01,
-    re=0.013,
-    n_pipes=4,
-    first_pipe_x=0.2,
-    pipe_relative_z=0.5,
-    pipe_distance=0.2,
-    n_pipe_wall=4
-)
-
-the_slab = SlabData(
-    [1.0, 1.0, 0.22],  # l_xyz
-    [0., 0., 0.],  # x0, y0, z0
-    pipe_layer=pipe_layer
-)
-
-n_points = 6  # mesh points per pipe_near_field_size
-
-the_slab_mesh = SlabMeshContainer(the_slab)
-
-material_data = {
-    'density': [700, 2100],  # kg/m^3
-    'specific_heat': [1000, 1000],  # J/(kg K)
-    'thermal_conductivity': [0.3, 2.1]  # W/(m K)
-}
-
-the_model = SlabFemModel(the_slab_mesh, material_data)
-
-N_DAYS = 1
-N_TIMESTEPS = int(N_DAYS * 24 * 3600 / 720)
-
-time_steps = fem.math.linsteps([0, N_DAYS * 24 * 3600], num=N_TIMESTEPS)[1:]
-
-# %%
-# The time step item is created with the thermal solid bodies. It must be
-# located as the first item in the step to properly update the time step in the
-# materials. The internal and external heat transfer item values are defined
-# in the ramp, which specifies how their values change over time. Finally, a
-# job is created with the step and the callback function, and evaluated with
-# the top-level temperature field. A result file is created for visualization
-# in Paraview, and the temperature field is saved as point-data in the result
-# file.
-object_list = [*the_model.thermal.materials, the_model.boundaries.top_heat_transfer,
-               the_model.boundaries.bottom_heat_transfer] + the_model.pipes.pipe_flux
-
-time = fem.thermal.TimeStep(object_list)
-
-t_int = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
-t_ext = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
-
-ramp = {
-    time: time_steps,
-    the_model.boundaries.top_heat_transfer: t_int,
-    the_model.boundaries.bottom_heat_transfer: t_ext,
-}
-
-step = fem.Step(
-    items=object_list,
-    ramp=ramp,
-)
-
-ts_data = {"top": [], "bottom": [], "pipes": []}
-
-job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).evaluate(
-    x0=the_model.thermal.field,
-    filename="result.xdmf",  # create a result file for Paraview
-    point_data={"Temperature": lambda field, substep: the_model.thermal.temperature.values},
-    point_data_default=False,
-    cell_data_default=False,
-)
-
-
-# %%
-# Internal and external surface heat flux values are plotted over time.
-fig, ax = plt.subplots()
-ax.plot(time_steps / 3600, ts_data["top"], color="C3", label="top")
-ax.plot(time_steps / 3600, ts_data["bottom"], color="C0", label="bottom")
-ax.plot(time_steps / 3600, ts_data["pipes"], color="C1", label="pipes")
-
-tmin, tmax = ax.get_xlim()
-ax.plot([tmin, tmax], np.zeros(2), "black", lw=0.5)
-
-text_kwargs = {"transform": ax.transAxes, "ha": "center", "va": "center"}
-ax.text(0.5, 0.97, "heat goes here", **text_kwargs)
-ax.text(0.5, 0.03, "heat goes there", **text_kwargs)
-
-ax.legend()
-ax.set(xlim=(tmin, tmax),
-       xlabel="time in h",
-       ylabel=r"surface heat flux in W/m$^2$")
-
-
-# %%
-# A view on the temperature field at the end of the simulation period
-# visualizes the temperature distribution.
-view = the_model.mesh.view(point_data={"Field": the_model.thermal.temperature.values})
-view.plot("Field", scalar_bar_vertical=True).show()

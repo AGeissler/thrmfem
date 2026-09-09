@@ -1,0 +1,148 @@
+r"""
+TABS system
+===========
+
+.. topic:: Set up and simulate a concrete-embedded-pipes system (TABS).
+
+   * use :func:`~thrmfem.func_utility.visualize_model_colored`
+
+   * use :func:`~thrmfem.func_base.build_felupe_model`
+
+   * use :func:`~thrmfem.func_base.felupe_solver`
+
+   * use :func:`~thrmfem.func_utility.postprocess`
+
+   * find value of :math:`c_p` for replacement single-material layer
+
+
+This example describes ...
+
+"""
+import numpy as np
+import matplotlib.pyplot as plt
+
+import felupe as fem
+import thrmfem as thf
+
+# %%
+# Define base components
+# ----------------------
+#
+# Define pipe layer and slab.
+pipe_layer = thf.PipeLayer(
+    ri=0.01,
+    re=0.013,
+    n_pipes=4,
+    first_pipe_x=0.2,
+    pipe_relative_z=0.5,
+    pipe_distance=0.2,
+    n_pipe_wall=4
+)
+
+the_slab = thf.SlabData(
+    [1.0, 1.0, 0.22],  # l_xyz
+    [0., 0., 0.],  # x0, y0, z0
+    pipe_layer=pipe_layer
+)
+
+
+# %%
+# Create slab model
+# -----------------
+#
+# Set up slab mesh using the bespoke method (...), define material properties and build
+# FEM model using (...).
+n_points = 6  # mesh points per pipe_near_field_size
+
+the_slab_mesh = thf.SlabMeshContainer(the_slab, n_points)
+
+material_data = {
+    'density': [700, 2100],  # kg/m^3
+    'specific_heat': [1000, 1000],  # J/(kg K)
+    'thermal_conductivity': [0.3, 2.1]  # W/(m K)
+}
+
+the_model = thf.SlabFemModel(the_slab_mesh, material_data)
+
+
+# %%
+# Set up solver
+# -------------
+#
+# Set up necessary ...
+N_DAYS = 1
+N_TIMESTEPS = int(N_DAYS * 24 * 3600 / 720)
+
+time_steps = fem.math.linsteps([0, N_DAYS * 24 * 3600], num=N_TIMESTEPS)[1:]
+
+
+# %%
+# The time step item is created with the thermal solid bodies. It must be
+# located as the first item in the step to properly update the time step in the
+# materials. The internal and external heat transfer item values are defined
+# in the ramp, which specifies how their values change over time. Finally, a
+# job is created with the step and the callback function, and evaluated with
+# the top-level temperature field. A result file is created for visualization
+# in Paraview, and the temperature field is saved as point-data in the result
+# file.
+object_list = [*the_model.thermal.materials, the_model.boundaries.top_heat_transfer,
+               the_model.boundaries.bottom_heat_transfer] + the_model.pipes.pipe_flux
+
+time = fem.thermal.TimeStep(object_list)
+
+t_int = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
+t_ext = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
+
+ramp = {
+    time: time_steps,
+    the_model.boundaries.top_heat_transfer: t_int,
+    the_model.boundaries.bottom_heat_transfer: t_ext,
+}
+
+step = fem.Step(
+    items=object_list,
+    ramp=ramp,
+)
+
+ts_data = {"top": [], "bottom": [], "pipes": []}
+
+job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).evaluate(
+    x0=the_model.thermal.field,
+    filename="result.xdmf",  # create a result file for Paraview
+    point_data={"Temperature": lambda field, substep: the_model.thermal.temperature.values},
+    point_data_default=False,
+    cell_data_default=False,
+)
+
+
+# %%
+# View surface heat flux
+# ----------------------
+#
+# Plot internal and external surface heat flux values over time.
+fig, ax = plt.subplots()
+ax.plot(time_steps / 3600, ts_data["top"], color="C3", label="top")
+ax.plot(time_steps / 3600, ts_data["bottom"], color="C0", label="bottom")
+ax.plot(time_steps / 3600, ts_data["pipes"], color="C1", label="pipes")
+
+tmin, tmax = ax.get_xlim()
+ax.plot([tmin, tmax], np.zeros(2), "black", lw=0.5)
+
+text_kwargs = {"transform": ax.transAxes, "ha": "center", "va": "center"}
+ax.text(0.5, 0.97, "heat goes here", **text_kwargs)
+ax.text(0.5, 0.03, "heat goes there", **text_kwargs)
+
+ax.legend()
+ax.set(xlim=(tmin, tmax),
+       xlabel="time in h",
+       ylabel=r"surface heat flux in W/m$^2$")
+
+
+# %%
+# View temperature field
+# ----------------------
+#
+# A view on the temperature field at the end of the simulation period
+# visualizes the temperature distribution.
+view = the_model.mesh.view(point_data={"Field": the_model.thermal.temperature.values})
+view.plot("Field", scalar_bar_vertical=True).show()
