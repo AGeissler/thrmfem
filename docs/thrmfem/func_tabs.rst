@@ -11,42 +11,8 @@ are 'helper classes'.
 
 .. currentmodule:: thrmfem
 
-.. autoclass:: thrmfem.func_tabs.PipeLayer
+.. automodule:: thrmfem.func_tabs
    :members:
    :undoc-members:
-   :show-inheritance:
-
-.. autoclass:: thrmfem.func_tabs.SlabData
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. autoclass:: thrmfem.func_tabs.SlabMeshContainer
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. autoclass:: thrmfem.func_tabs.ThermalState
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. autoclass:: thrmfem.func_tabs.BoundaryConditions
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. autoclass:: thrmfem.func_tabs.PipeModel
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. autoclass:: thrmfem.func_tabs.SlabBoundaryConditions
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. autoclass:: thrmfem.func_tabs.SlabFemModel
-   :members:
-   :undoc-members:
+   :private-members:
    :show-inheritance:
