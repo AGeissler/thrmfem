@@ -4,18 +4,26 @@ Simple test wall construction
 
 .. topic:: Set up and run simple construction.
 
-   * use :func:`~thrmfem.func_base.build_felupe_model`
+   * use :func:`~thrmfem.func_base.build_felupe_model` to set up FEM model based on
+     :py:func:`thrmfem.load_data.fem_models` entry
 
-   * use :func:`~thrmfem.func_base.felupe_solver`
+   * use :func:`~thrmfem.func_base.felupe_solver` to run model in mode 'steady-state'
+     and in mode 'transient'
 
-   * use :func:`~thrmfem.func_utility.postprocess`
+   * access :py:func:`thrmfem.load_data.the_db` for ISO 13786 comparison values
 
-   * evaluate 24 h internal surface thermal capacity
+   * use :func:`~thrmfem.func_utility.postprocess` to analyse transient result values
+     for 24 h internal surface thermal capacity
 
 
-This example describes a simple construction system. It is used to compare steady-state
-heat flux against one-dimensional U-value based calculation. The example also shows
-how to extract material data from the embedded 'ISO 13786' database.
+This example describes a simple construction system. It is first used to compare
+steady-state heat flux against one-dimensional U-value based calculation. The example
+also shows how to extract data from the embedded 'ISO 13786' database which is used as
+reference.
+
+The simple construction system is then used to compare FEM-based 24 h surface thermal
+capacity with and without taking surface heat transfer into account. Again, the reference
+is taken from the 'ISO 13786' database.
 
 Surface heat transfer is modelled with a bulk approach for convection and
 radiation.
@@ -112,15 +120,6 @@ print("\nw/ heat transfer, Wh/(m2 K)")
 print("Case\tISO 13786\tthrmFEM\tdivergence (%)")
 print(f"c_i:\t{round(ci_iso, 2)}\t\t{round(ci, 2)}\t{round(100*(ci/ci_iso-1), 1)}")
 print(f"c_e:\t{round(ce_iso, 2)}\t\t{round(ce, 2)}\t{round(100*(ce/ce_iso-1), 1)}")
-
-# ```
-#  .. table::
-#     +------+-----------+---------+------------+
-#     | Case | ISO 13786 | thrmFEM | divergence |
-#     +======+===========+=========+============+
-#     | c_i  | ``round(ci_iso_no_h, 2)`` | ``round(ci_no_h, 2)`` | ``round(100*(ci_no_h/ci_iso_no_h-1), 1)`` |
-#     +------+-----------+---------+------------+
-# ```
 
 # %%
 # Temperature distribution
