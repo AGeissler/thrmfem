@@ -104,15 +104,23 @@ ce_no_h = the_result_no_h[CON_NAME]["c_ext Wh/m2"]
 
 print("Construction 'test_wall'/'FElupe_test'")
 print("w/o heat transfer, Wh/(m2 K)")
-print("Case\tISO 13786\t\tthrmFEM\tdivergence")
+print("Case\tISO 13786\tthrmFEM\tdivergence")
 print(f"c_i:\t{round(ci_iso_no_h, 2)}\t\t{round(ci_no_h, 2)}\t{round(100*(ci_no_h/ci_iso_no_h-1), 1)}")
 print(f"c_e:\t{round(ce_iso_no_h, 2)}\t\t{round(ce_no_h, 2)}\t{round(100*(ce_no_h/ce_iso_no_h-1), 1)}")
 
 print("\nw/ heat transfer, Wh/(m2 K)")
-print("Case\tISO 13786\t\tthrmFEM\tdivergence (%)")
+print("Case\tISO 13786\tthrmFEM\tdivergence (%)")
 print(f"c_i:\t{round(ci_iso, 2)}\t\t{round(ci, 2)}\t{round(100*(ci/ci_iso-1), 1)}")
 print(f"c_e:\t{round(ce_iso, 2)}\t\t{round(ce, 2)}\t{round(100*(ce/ce_iso-1), 1)}")
 
+# ```
+#  .. table::
+#     +------+-----------+---------+------------+
+#     | Case | ISO 13786 | thrmFEM | divergence |
+#     +======+===========+=========+============+
+#     | c_i  | ``round(ci_iso_no_h, 2)`` | ``round(ci_no_h, 2)`` | ``round(100*(ci_no_h/ci_iso_no_h-1), 1)`` |
+#     +------+-----------+---------+------------+
+# ```
 
 # %%
 # Temperature distribution
