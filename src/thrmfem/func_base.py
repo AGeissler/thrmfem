@@ -836,7 +836,7 @@ def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
         model=model,
         flux_data=flux_data).evaluate(
             x0=model['field'],
-            filename="result.xdmf",  # result file for Paraview
+            # filename="result.xdmf",  # result file for Paraview
             point_data={"Temperature": lambda field, substep: model['temperature'].values},
             point_data_default=False,
             cell_data_default=False,

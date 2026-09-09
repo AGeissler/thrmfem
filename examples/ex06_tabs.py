@@ -4,16 +4,13 @@ TABS system
 
 .. topic:: Set up and simulate a concrete-embedded-pipes system (TABS).
 
-   * use :func:`~thrmfem.func_utility.visualize_model_colored`
+   * use :class:`~thrmfem.func_slab.PipeLayer` and :class:`~thrmfem.func_slab.SlabData`
+     as basis for setting up a thermally activated slab construction
 
-   * use :func:`~thrmfem.func_base.build_felupe_model`
+   * use :class:`~thrmfem.func_slab.SlabMeshContainer` and :class:`~thrmfem.func_slab.SlabFemModel`
+     to create the mesh and build the model
 
-   * use :func:`~thrmfem.func_base.felupe_solver`
-
-   * use :func:`~thrmfem.func_utility.postprocess`
-
-   * find value of :math:`c_p` for replacement single-material layer
-
+   * set up a 'solver' using native `FElupe` methods
 
 This example describes ...
 
@@ -28,7 +25,8 @@ import thrmfem as thf
 # Define base components
 # ----------------------
 #
-# Define pipe layer and slab.
+# Set base parameters for pipe layer and slab using the corresponding bespoke data
+# classes.
 pipe_layer = thf.PipeLayer(
     ri=0.01,
     re=0.013,
@@ -50,11 +48,11 @@ the_slab = thf.SlabData(
 # Create slab model
 # -----------------
 #
-# Set up slab mesh using the bespoke method (...), define material properties and build
-# FEM model using (...).
-n_points = 6  # mesh points per pipe_near_field_size
+# Set up slab mesh using the bespoke class :class:`~thrmfem.func_slab.SlabMeshContainer`,
+# define material properties and build FEM model using :class:`~thrmfem.func_slab.SlabFemModel`.
+N_POINTS = 6  # mesh points per pipe_near_field_size
 
-the_slab_mesh = thf.SlabMeshContainer(the_slab, n_points)
+the_slab_mesh = thf.SlabMeshContainer(the_slab, N_POINTS)
 
 material_data = {
     'density': [700, 2100],  # kg/m^3
@@ -77,14 +75,13 @@ time_steps = fem.math.linsteps([0, N_DAYS * 24 * 3600], num=N_TIMESTEPS)[1:]
 
 
 # %%
-# The time step item is created with the thermal solid bodies. It must be
-# located as the first item in the step to properly update the time step in the
-# materials. The internal and external heat transfer item values are defined
-# in the ramp, which specifies how their values change over time. Finally, a
-# job is created with the step and the callback function, and evaluated with
-# the top-level temperature field. A result file is created for visualization
-# in Paraview, and the temperature field is saved as point-data in the result
-# file.
+# The time step item is created with the thermal solid bodies. It must be located as the
+# first item in the step to properly update the time step in the materials. The internal
+# and external heat transfer item values are defined in the ramp, which specifies how
+# their values change over time. Finally, a job is created with the step and the
+# callback function, and evaluated with the top-level temperature field. A result file
+# is created for visualization in Paraview, and the temperature field is saved as
+# point-data in the result file.
 object_list = [*the_model.thermal.materials, the_model.boundaries.top_heat_transfer,
                the_model.boundaries.bottom_heat_transfer] + the_model.pipes.pipe_flux
 
@@ -108,7 +105,7 @@ ts_data = {"top": [], "bottom": [], "pipes": []}
 
 job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).evaluate(
     x0=the_model.thermal.field,
-    filename="result.xdmf",  # create a result file for Paraview
+    filename="ex06_result.xdmf",  # create a result file for Paraview
     point_data={"Temperature": lambda field, substep: the_model.thermal.temperature.values},
     point_data_default=False,
     cell_data_default=False,
