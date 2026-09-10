@@ -612,7 +612,7 @@ class SlabFemModel:
     r"""Set up FEM model of a slab. This can optionally have a hydronic pipe
     layer for heating/cooling.
     """
-    def __init__(self, slab_mesh_container, material_dict):
+    def __init__(self, slab_mesh_container, material_dict, tinit=20., flux_value=0.0):
         """
         Initialize the slab FEM model with grouped attributes.
 
@@ -622,6 +622,11 @@ class SlabFemModel:
             Container with mesh geometry and pipe information
         material_dict : dict
             Dictionary with material properties (density, specific_heat, thermal_conductivity)
+        tinit : float, optional
+            The temperature value for top level field initialisation in (°C).
+        flux_value : float, optional
+            The desired pipe heat flux value per pipe inside face area in (W/m2). Negative
+            values indicate heat injection into the slab.
         """
         self.mesh_container = slab_mesh_container
         self.material_data = material_dict
@@ -632,7 +637,36 @@ class SlabFemModel:
         self.boundaries = BoundaryConditions()
         self.pipes = PipeModel()
 
+        self._tinit = tinit
+        self._flux_value = flux_value
+
         self.slab_fem_model()
+
+    @property
+    def tinit(self):
+        r"""Top level field initialisation temperature in (°C). Setting this
+        value after model creation updates the temperature field in place.
+        """
+        return self._tinit
+
+    @tinit.setter
+    def tinit(self, value):
+        self._tinit = value
+        if self.thermal.temperature is not None:
+            self.thermal.temperature.values[:] = value
+
+    @property
+    def flux_value(self):
+        r"""Pipe heat flux value in (W/m2). Setting this value after boundary
+        conditions were set up updates the pipe heat flux items in place.
+        """
+        return self._flux_value
+
+    @flux_value.setter
+    def flux_value(self, value):
+        self._flux_value = value
+        for item in self.pipes.pipe_flux:
+            item.heat_flux = value
 
     def _build_slab_fem_model(self, t_init: float):
         r"""
@@ -688,8 +722,8 @@ class SlabFemModel:
 
     def slab_fem_model(self):
         r"""Put it all together."""
-        self._build_slab_fem_model(20.)
-        self._set_slab_boundary_conditions(flux_value=-294.6)
+        self._build_slab_fem_model(self._tinit)
+        self._set_slab_boundary_conditions(flux_value=self._flux_value)
 
 
     def callback(self, stepnumber, substepnumber, substep, flux_data):
