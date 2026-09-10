@@ -454,9 +454,12 @@ class SlabMeshContainer:
 
         base_line = fem.mesh.Line(n=n_points_circle)
         for cntr in self.slab.pipe_center_points():
-            self.pipes_ri.append(self._circle_points(self.slab.pipe_layer.ri, n_points_circle, cntr))
-            p_ri = base_line.copy(points=self._circle_points(self.slab.pipe_layer.ri, n_points_circle, cntr))
-            p_re = base_line.copy(points=self._circle_points(self.slab.pipe_layer.re, n_points_circle, cntr))
+            self.pipes_ri.append(
+                self._circle_points(self.slab.pipe_layer.ri, n_points_circle, cntr))
+            p_ri = base_line.copy(
+                points=self._circle_points(self.slab.pipe_layer.ri, n_points_circle, cntr))
+            p_re = base_line.copy(
+                points=self._circle_points(self.slab.pipe_layer.re, n_points_circle, cntr))
 
             pipes.append(p_ri.fill_between(p_re, n=self.slab.pipe_layer.n_pipe_wall))
 
@@ -655,6 +658,7 @@ class SlabFemModel:
         return self._tinit
 
     def set_tinit(self, value):
+        """Set top level field initialisation temperature in (°C)."""
         self._tinit = value
         if self.thermal.temperature is not None:
             self.thermal.temperature.values[:] = value
