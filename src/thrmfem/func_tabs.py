@@ -192,18 +192,20 @@ class SlabMeshContainer:
         n_mesh_points: integer
             Number of mesh points to use for plate edges.
 
-        Notes
-        -----
-
-         y ^  (here, y is used for 'area spread')
-           |
-           ------
-           |    |
-           ⊃---------> x
-
         Returns
         -------
         quarter hole in plate mesh
+
+
+        Notes
+        -----
+        A quarter circle is created at the bottom left corner of a block::
+
+            y ^  (here, y is used for 'area spread')
+              |
+              ------
+              |    |
+              ⊃---------> x
 
         """
         x_ = [center[0], center[0] + self.slab.pipe_near_field_size()]
@@ -407,17 +409,18 @@ class SlabMeshContainer:
 
     def _create_all_fillers(self, near_fields):
         r"""
-        Create filler meshs for the slab.
-         z ^
-           |
-           ---- --- -- --- -- --- -- --- ----
-           |                                | upper mesh field
+        Create filler meshs for the slab.::
 
-           |     o      o      o      o     | left fill, n_pipes - 1 fillers, right fill
+            z \^
+              |
+              ---- --- -- --- -- --- -- --- ----
+              |                                | upper mesh field
 
-           |                                | lower mesh field
-           ---- --- -- --- -- --- -- --- -------------> x
-             0       1      2      3      3   pipe_idx
+              |     o      o      o      o     | left fill, n_pipes - 1 fillers, right fill
+
+              |                                | lower mesh field
+              ---- --- -- --- -- --- -- --- -------------> x
+                0       1      2      3      3   pipe_idx
 
         Returns
         -------
@@ -657,16 +660,14 @@ class SlabFemModel:
 
     @property
     def flux_value(self):
-        r"""Pipe heat flux value in (W/m2). Setting this value after boundary
-        conditions were set up updates the pipe heat flux items in place.
-        """
+        r"""Pipe heat flux value in (W/m2)."""
         return self._flux_value
 
-    @flux_value.setter
-    def flux_value(self, value):
+    def set_flux_value(self, value):
+        r"""Set the pipe heat flux value, updating existing pipe flux items in place."""
         self._flux_value = value
         for item in self.pipes.pipe_flux:
-            item.heat_flux = value
+            item.update(value)
 
     def _build_slab_fem_model(self, t_init: float):
         r"""

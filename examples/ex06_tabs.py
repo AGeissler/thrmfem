@@ -63,6 +63,9 @@ material_data = {
 the_model = thf.SlabFemModel(the_slab_mesh, material_data)
 the_model.tinit = 20.0  # set the top level initial temperature from outside
 
+# Set the desired pipe heat flux per pipe area (W/m2), negative values indicate heat
+# injection into the slab (extraction from fluid).
+the_model.set_flux_value(-294.6)  # 74/(4*3.14*2*ri)
 
 # %%
 # Set up solver
@@ -90,10 +93,6 @@ time = fem.thermal.TimeStep(object_list)
 
 t_int = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
 t_ext = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
-
-# Set the desired pipe heat flux per pipe area (W/m2), negative values indicate heat
-# injection into the slab (extraction from fluid).
-the_model.flux_value = -294.6. # 74/(4*3.14*2*ri)
 
 ramp = {
     time: time_steps,

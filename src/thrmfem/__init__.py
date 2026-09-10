@@ -67,12 +67,19 @@ def __getattr__(name):
             "felupe_solver": felupe_solver,
             "plot": plot,
         }[name]
-    if name in {"PipeLayer", "SlabData", "SlabMeshContainer", "SlabBoundaryConditions"}:
-        from .func_tabs import PipeLayer, SlabData
+    if name in {"PipeLayer", "SlabData", "SlabMeshContainer", "SlabBoundaryConditions", "SlabFemModel"}:
+        from .func_tabs import (
+            PipeLayer,
+            SlabData,
+            SlabMeshContainer,
+            SlabBoundaryConditions,
+            SlabFemModel
+        )
         return {"PipeLayer": PipeLayer,
                 "SlabData": SlabData,
                 "SlabMeshContainer": SlabMeshContainer,
-                "SlabBoundaryConditions": SlabBoundaryConditions
+                "SlabBoundaryConditions": SlabBoundaryConditions,
+                "SlabFemModel": SlabFemModel
                 }[name]
     if name in {"get_package_data_dir", "get_user_data_dir", "create_user_data_dir",
                 "get_all_data_dirs", "find_data_file"}:
