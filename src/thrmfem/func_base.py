@@ -769,7 +769,8 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
         return np.mean(flux_array, axis=1)
     return (flux_array @ edge_lengths) / ref_length
 
-def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
+def felupe_solver(model, transient=True, num_days=6,
+                  tstep=720, verbosity=0, paraview=None):
     r"""
     Bespoke transient or steady-state FElupe solver for thermal domain.
 
@@ -788,6 +789,8 @@ def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
         Time step for transient simulation.
     verbosity : integer, default 0
         Toggle for verbosity of run-time messages.
+    paraview : str, default: None
+        File name (part) for output of paraview file(s).
 
     Returns
     -------
@@ -830,13 +833,18 @@ def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
     flux_data[len(model['materials'])] = []
     flux_data[len(model['materials'])+1] = []
 
+    if paraview:
+        fnam = paraview + "res.xdmf"
+    else:
+        fnam = None
+
     job = fp.Job(
         steps=[step],
         callback=callback,
         model=model,
         flux_data=flux_data).evaluate(
             x0=model['field'],
-            # filename="result.xdmf",  # result file for Paraview
+            filename=fnam,  # result file for Paraview
             point_data={"Temperature": lambda field, substep: model['temperature'].values},
             point_data_default=False,
             cell_data_default=False,
