@@ -61,17 +61,22 @@ material_data = {
 }
 
 the_model = thf.SlabFemModel(the_slab_mesh, material_data)
-the_model.tinit = 20.0  # set the top level initial temperature from outside
 
-# Set the desired pipe heat flux per pipe area (W/m2), negative values indicate heat
-# injection into the slab (extraction from fluid).
-the_model.set_flux_value(-294.6)  # 74/(4*3.14*2*ri)
+# Set the top level initial temperature.
+the_model.set_tinit(20.0)
+
+# Set surface heat transfer coefficients (top, bottom).
+the_model.set_surface_coefficients(7.69, 1.0)
+
 
 # %%
 # Set up solver
 # -------------
 #
-# Set up necessary ...
+# Time stepping
+# .............
+#
+# Set up necessary parameters for time-stepping of transient simulation.
 N_DAYS = 1
 N_TIMESTEPS = int(N_DAYS * 24 * 3600 / 720)
 
@@ -79,6 +84,9 @@ time_steps = fem.math.linsteps([0, N_DAYS * 24 * 3600], num=N_TIMESTEPS)[1:]
 
 
 # %%
+# FElupe TimeStep
+# ...............
+#
 # The time step item is created with the thermal solid bodies. It must be located as the
 # first item in the step to properly update the time step in the materials. The internal
 # and external heat transfer item values are defined in the ramp, which specifies how
@@ -91,9 +99,19 @@ object_list = [*the_model.thermal.materials, the_model.boundaries.top_heat_trans
 
 time = fem.thermal.TimeStep(object_list)
 
+# %%
+# Temperatures and pipe flux
+# ..........................
 t_int = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
 t_ext = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
 
+# Set the desired pipe heat flux per pipe area (W/m2), negative values indicate heat
+# injection into the slab (extraction from fluid).
+the_model.set_flux_value(-294.6)  # 74/(4*3.14*2*ri)
+
+# %%
+# Ramp, step and job setup
+# ........................
 ramp = {
     time: time_steps,
     the_model.boundaries.top_heat_transfer: t_int,
@@ -113,6 +131,7 @@ job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).eval
     point_data={"Temperature": lambda field, substep: the_model.thermal.temperature.values},
     point_data_default=False,
     cell_data_default=False,
+    verbose=0,
 )
 
 

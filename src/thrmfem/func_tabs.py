@@ -506,6 +506,8 @@ class BoundaryConditions:
     bottom_region: Optional = None
     top_heat_transfer: Optional = None
     bottom_heat_transfer: Optional = None
+    hs_top: float = 7.69  # W/(m^2 K)
+    hs_bottom: float = 5.0  # W/(m^2 K)
 
 
 @dataclass
@@ -567,7 +569,7 @@ class SlabBoundaryConditions:
 
         self.boundaries.bottom_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
             field=bottom_field,
-            coefficient=5.0,  # W/(m^2 K)
+            coefficient=self.boundaries.hs_bottom,
             temperature=20.0,  # °C
         )
 
@@ -579,7 +581,7 @@ class SlabBoundaryConditions:
 
         self.boundaries.top_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
             field=top_field,
-            coefficient=7.69,  # W/(m^2 K)
+            coefficient=self.boundaries.hs_top,
             temperature=20.0,  # °C
         )
 
@@ -652,11 +654,20 @@ class SlabFemModel:
         """
         return self._tinit
 
-    @tinit.setter
-    def tinit(self, value):
+    def set_tinit(self, value):
         self._tinit = value
         if self.thermal.temperature is not None:
             self.thermal.temperature.values[:] = value
+
+    def set_surface_coefficients(self, hs_top=None, hs_bottom=None):
+        r"""Set the top and/or bottom surface heat transfer coefficient, updating
+        the existing boundary items in place."""
+        if hs_top is not None:
+            self.boundaries.hs_top = hs_top
+            self.boundaries.top_heat_transfer._update_coefficient(hs_top)
+        if hs_bottom is not None:
+            self.boundaries.hs_bottom = hs_bottom
+            self.boundaries.bottom_heat_transfer._update_coefficient(hs_bottom)
 
     @property
     def flux_value(self):
@@ -718,7 +729,8 @@ class SlabFemModel:
             The desired pipe heat flux value.
 
         """
-        bc_helper = SlabBoundaryConditions(self.mesh, self.mesh_container, self.boundaries, self.pipes)
+        bc_helper = SlabBoundaryConditions(self.mesh, self.mesh_container,
+                                           self.boundaries, self.pipes)
         bc_helper.setup(flux_value=flux_value)
 
     def slab_fem_model(self):
