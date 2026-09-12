@@ -393,8 +393,8 @@ def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
 
 
 def harmonic_amplitude(values, time_hours, period_hours=24.0):
-    """Calculate the harmonic amplitude from time-series data according to
-    
+    r"""Calculate the harmonic amplitude from time-series data according to
+
     .. math::
         \omega = \frac{2\,\pi}{T}
         \Phi = 1
@@ -410,7 +410,7 @@ def harmonic_amplitude(values, time_hours, period_hours=24.0):
 
     Returns
     -------
-
+    numpy.ndarray of amplitude
     """
     values = np.asarray(values, dtype=float)
     time_hours = np.asarray(time_hours, dtype=float)
@@ -427,7 +427,7 @@ def harmonic_amplitude(values, time_hours, period_hours=24.0):
     return np.hypot(coefficients[1], coefficients[2])
 
 
-def postprocess(construction_name, resdf, dt, period_hours=24.0):
+def postprocess(construction_name, resdf, dt, period_hours=24.0, harmonic=False):
     r"""Simple postprocessor for the evaluation of 'internal thermal capacity' according
     to the approach described in [krec_berechnung_2007]_.
 
@@ -468,21 +468,12 @@ def postprocess(construction_name, resdf, dt, period_hours=24.0):
 
     time_hours = resdf["Time (h)"].to_numpy()
 
-    m_phi_int = round(
-        harmonic_amplitude(
-            resdf["q_int_avg (W/m2)"],
-            time_hours,
-        ),
-        4,
-    )
-
-    m_phi_ext = round(
-        harmonic_amplitude(
-            resdf["q_ext_avg (W/m2)"],
-            time_hours,
-        ),
-        4,
-    )
+    if harmonic:
+        m_phi_int = round(harmonic_amplitude(resdf["q_int_avg (W/m2)"], time_hours), 4)
+        m_phi_ext = round(harmonic_amplitude(resdf["q_ext_avg (W/m2)"], time_hours), 4)
+    else:
+        m_phi_int = round(max(resdf["q_int_avg (W/m2)"]), 4)
+        m_phi_ext = round(max(resdf["q_ext_avg (W/m2)"]), 4)
 
     c_wh_int = round(crangf(m_phi_int, amp_t), 3)
     c_wh_ext = round(crangf(m_phi_ext, amp_t), 3)
@@ -518,7 +509,7 @@ def crangf(phi, a_t, period_hours=24.0, l=1.0):
         Desired period length of exitation and for evaluation.
     l: float, default: 1.0
         Length of construction model simulated; used for conversion to area-specific
-        if :math:`\Phi` given is not already per unit area.
+        value if :math:`\Phi` given is not already per unit area.
 
     Returns
     -------

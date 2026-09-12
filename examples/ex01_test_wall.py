@@ -38,12 +38,14 @@ import thrmfem as thf
 # Set construction case from :py:func:`thrmfem.load_data.fem_models`.
 CON_NAME = "test_wall"
 
+
 # %%
 # Create model
 # ------------
 #
 # Create the model (including the surface heat transfer coefficients, the default).
 flp_model = thf.build_felupe_model(CON_NAME)
+
 
 # %%
 # Run steady-state
@@ -61,6 +63,7 @@ final = res_df[-1:]
 
 q_fem = abs(final['q_int_avg (W/m2)'].values[0])
 
+
 # %%
 # Steady-state validation
 # -----------------------
@@ -74,10 +77,11 @@ q_fem = abs(final['q_int_avg (W/m2)'].values[0])
 #
 q_ref = thf.the_db.constructions['FElupe_test'].thermal_transmittance()*10
 
-print(f"q_fem = {round(q_fem, 3)} W/m^2\n",
-      f"q_ref = {round(q_ref, 3)} W/m^2\n",
+print(f"q_ref = {round(q_ref, 3)} W/m^2\n",
+      f"q_fem = {round(q_fem, 3)} W/m^2\n",
       f"div = {round(100*(q_fem/q_ref-1),1)} %"
       )
+
 
 # %%
 # Run transient
@@ -93,6 +97,7 @@ flx_dat_no_h, res_df_no_h, _ = thf.felupe_solver(flp_model_no_h)
 
 the_result = thf.postprocess(CON_NAME, res_df, dt)
 the_result_no_h = thf.postprocess(CON_NAME, res_df_no_h, dt)
+
 
 # %%
 # Transient validation
@@ -120,6 +125,7 @@ print("\nw/ heat transfer, Wh/(m2 K)")
 print("Case\tISO 13786\tthrmFEM\tdivergence (%)")
 print(f"c_i:\t{round(ci_iso, 2)}\t\t{round(ci, 2)}\t{round(100*(ci/ci_iso-1), 1)}")
 print(f"c_e:\t{round(ce_iso, 2)}\t\t{round(ce, 2)}\t{round(100*(ce/ce_iso-1), 1)}")
+
 
 # %%
 # Temperature distribution
