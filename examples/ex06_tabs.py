@@ -66,7 +66,7 @@ the_model = thf.SlabFemModel(the_slab_mesh, material_data)
 the_model.set_tinit(20.0)
 
 # Set surface heat transfer coefficients (top, bottom).
-the_model.set_surface_coefficients(7.69, 1.0)
+the_model.set_surface_coefficients(7.69, 5.0)
 
 
 # %%
@@ -141,21 +141,31 @@ job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).eval
 #
 # Plot internal and external surface heat flux values over time.
 fig, ax = plt.subplots()
-ax.plot(time_steps / 3600, ts_data["top"], color="C3", label="top")
-ax.plot(time_steps / 3600, ts_data["bottom"], color="C0", label="bottom")
-ax.plot(time_steps / 3600, ts_data["pipes"], color="C1", label="pipes")
+fig.subplots_adjust(right=0.85)
+
+twin1 = ax.twinx()
 
 tmin, tmax = ax.get_xlim()
-ax.plot([tmin, tmax], np.zeros(2), "black", lw=0.5)
 
-text_kwargs = {"transform": ax.transAxes, "ha": "center", "va": "center"}
-ax.text(0.5, 0.97, "heat goes here", **text_kwargs)
-ax.text(0.5, 0.03, "heat goes there", **text_kwargs)
-
-ax.legend()
 ax.set(xlim=(tmin, tmax),
        xlabel="time in h",
        ylabel=r"surface heat flux in W/m$^2$")
+
+twin1.set_ylabel(r"surface heat flux in W/m$^2$")
+
+ax.plot([tmin, tmax], np.zeros(2), "black", lw=0.5)
+
+p1 = ax.plot(time_steps / 3600, ts_data["top"], color="C3", label="top")
+p2 = ax.plot(time_steps / 3600, ts_data["bottom"], color="C0", label="bottom")
+p3 = twin1.plot(time_steps / 3600, ts_data["pipes"], color="C1", label="pipes")
+
+text_kwargs = {"transform": ax.transAxes, "ha": "center", "va": "center"}
+ax.text(0.5, 0.97, "q > 0: heat heat leaves construction", **text_kwargs)
+ax.text(0.5, 0.03, "q < 0: heat is injected into construction", **text_kwargs)
+
+ax.legend(handles=p1+p2+p3, labelcolor="linecolor")
+
+plt.show()
 
 
 # %%

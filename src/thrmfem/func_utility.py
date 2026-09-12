@@ -396,8 +396,9 @@ def harmonic_amplitude(values, time_hours, period_hours=24.0):
     r"""Calculate the harmonic amplitude from time-series data according to
 
     .. math::
-        \omega = \frac{2\,\pi}{T}
-        \Phi = 1
+        \omega &= \frac{2\,\pi}{T}
+
+        \Phi &= ...
 
     Parameters
     ----------
