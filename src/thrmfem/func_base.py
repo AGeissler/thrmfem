@@ -47,25 +47,25 @@ def symmetric_bell_grid(
     Parameters
     ----------
     start : float
-        First grid point
+        First grid point 'u0', i.e. x,y(,z) coordinates of the line origin.
     stop : float
-        Last grid point
+        Last grid point 'u1', i.e. x,y(,z) coordinates of the line end-point.
     initial_interval : float
-        Minimum spacing at ends
+        Minimum grid point spacing at both ends of the line.
     max_interval : float
-        Maximum spacing in the middle
-    growth_type : str, optional
-        'exponential' (default), 'linear', 'polynomial', 'custom'.
-    fraction_to_max : float, optional
-        Fraction of half-range used for growth phase, default = 0.3.
-    poly_power : float, optional
-        Polynomial exponent, default = 2.0.
+        Maximum grid point spacing in the center part of the line.
+    growth_type : str, default: 'exponential'
+        One of 'exponential', 'linear', 'polynomial', 'custom'.
+    fraction_to_max : float, default: 0.3
+        Fraction of half-range used for growth phase.
+    poly_power : float, default: 2.0
+        Polynomial exponent.
     growth_func : callable, optional
-        Custom growth function(distance_fraction) -> step_size, default = None.
+        Custom growth function(distance_fraction) -> step_size.
 
     Returns
     -------
-    Numpy array of points.
+    numpy.array of grid points on the line [u0, u1].
 
     """
     total_range = stop - start
@@ -348,8 +348,8 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
 
 def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk=False):
     r"""
-    Build mesh using FElupe.mesh.Grid() function which allows for using pre-defined
-    x,y-coordinates for cell vertices.
+    Build mesh using :class:`felupe.mesh.Grid` function which allows for using
+    pre-defined x,y-coordinates for cell vertices.
 
     Parameters
     ----------
@@ -364,7 +364,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
 
     Returns
     -------
-    Felupe model (materialised mesh w/ boundary conditions).
+    dict 'FElupe model' (materialised mesh w/ boundary conditions).
 
     """
     cn_type = fem_models[cn_sys]["type"]
@@ -747,9 +747,9 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
     """
     Area-weight flux by edge length and normalize by the model's projected (nominal)
     width, rather than plain-averaging over the developed air-contact surface. For
-    ribbed/stepped constructions the developed surface (incl. rib flanks) is longer
-    than the projected width, so a naive average under-reports the heat flow density
-    relative to the reference (footprint) area.
+    ribbed/stepped construction systems the developed surface (incl. rib flanks) is
+    longer than the projected width, so a naive average under-reports the heat flow
+    density relative to the reference (footprint) area.
 
     Parameters
     ----------
@@ -758,7 +758,8 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
     edge_lengths :
         Edge ...
     ref_length : float
-        Reference length for footprint area.
+        Reference length for footprint area, i.e. model height for type 'wall' and
+        model width for type 'ceil'.
 
     Returns
     -------
@@ -788,7 +789,7 @@ def felupe_solver(model, transient=True, num_days=6,
     tstep : integer, default 720
         Time step for transient simulation.
     verbosity : integer, default 0
-        Toggle for verbosity of run-time messages.
+        Toggle for verbosity of run-time messages from :class:`felupe.job.evaluate`.
     paraview : str, default: None
         File name (part) for output of paraview file(s).
 

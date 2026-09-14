@@ -46,6 +46,9 @@ def merge_blocks(mat_matrix, _dx, _dy, xmin=0., ymin=0., merge=True):
     Merge contiguous cells with the same material into maximal, grid-aligned
     rectangles, or return individual cells.
 
+    .. note::
+        Code fails for non-simple composite construction systems!
+
     Parameters
     ----------
     mat_matrix : numpy.ndarray
@@ -291,7 +294,7 @@ def plot_boundary_lines(mesh, internal_mask, external_mask, no_file=True,
                color='red', s=8, label='Internal boundary')
     ax.scatter(points[external_mask, 0], points[external_mask, 1],
                color='blue', s=8, label='External boundary')
-    ax.set_aspect('equal')
+    ax.set_aspect('equal')  # ToDo: aspect ratio should reflect model side-ratio!
     ax.set_xlabel('X [m]')
     ax.set_ylabel('Y [m]')
     ax.grid(True, alpha=0.3)
@@ -393,7 +396,7 @@ def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
 
 
 def harmonic_amplitude(values, time_hours, period_hours=24.0):
-    r"""Calculate the harmonic amplitude from time-series data according to
+    r"""Calculate the harmonic amplitude :math:`\phi` from time-series data according to
 
     .. math::
         \omega &= \frac{2\,\pi}{T}
@@ -428,7 +431,7 @@ def harmonic_amplitude(values, time_hours, period_hours=24.0):
     return np.hypot(coefficients[1], coefficients[2])
 
 
-def postprocess(construction_name, resdf, dt, period_hours=24.0, harmonic=False):
+def postprocess(construction_name, resdf, dt, period_hours=24.0, harmonic=True):
     r"""Simple postprocessor for the evaluation of 'internal thermal capacity' according
     to the approach described in [krec_berechnung_2007]_.
 
@@ -442,6 +445,9 @@ def postprocess(construction_name, resdf, dt, period_hours=24.0, harmonic=False)
         Timestep in seconds.
     period_hours : float, default: 24.0
         Desired period length of exitation and for evaluation.
+    harmonic : bool, default: True
+        Toggle for mode of heat flux amplitude calculation (simple maximum value or
+        harmonic).
 
     Returns
     -------
@@ -453,8 +459,8 @@ def postprocess(construction_name, resdf, dt, period_hours=24.0, harmonic=False)
     from the method :py:func:`thrmfem.func_base.felupe_solver` are normalized to the
     model's projected (nominal) reference area and thus have the unit (W/m2). This is
     also the case for ribbed/stepped construction systems (see felupe_solver()'s
-    area-weighted flux integration); therefore, crangf() must not be normalized again
-    by an arbitrary model dimension.
+    area-weighted flux integration); therefore, :py:func:`thrmfem.func_utility.crangf`
+    must not be normalized again by an arbitrary model dimension.
 
     .. [krec_berechnung_2007] K. Krec, “Berechnung der spezifischen Wärmekapazität der
                               Ersatzkonstruktion”, Büro für Bauphysik, Schönberg am
@@ -503,7 +509,8 @@ def crangf(phi, a_t, period_hours=24.0, l=1.0):
     Parameters
     ----------
     phi: float
-        Surface average harmonic heat flux amplitude from 2d transient calculation.
+        Surface average maximum or harmonic heat flux amplitude from 2d transient
+        calculation.
     a_t: float
         Exitation temperature amplitude used in 2d transient calculation.
     period_hours : float, default: 24.0
