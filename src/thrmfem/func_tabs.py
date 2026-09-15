@@ -24,7 +24,10 @@ PRECISION=8  # Number of digits for all rounding of float values
 
 @dataclass
 class PipeLayer:
-    r""" A dataclass for the data of a pipe layer (in a slab).
+    r"""
+    A dataclass for the data of a pipe layer (in a slab). It is assumed that the slab
+    surface is in x,y directions and the slab thickness in z. It is further assumed that
+    the pipes extend along the y direction and the pipe grid is along the x direction.
 
     Parameters
     ----------
@@ -55,8 +58,12 @@ class PipeLayer:
 
 @dataclass
 class SlabData:
-    r""" A dataclass for the basic data of a slab. If a pipe layer is used
+    r"""
+    A dataclass for the basic data of a three-dimensional slab. If a pipe layer is given
     at instantiation, the slab is assumed to be thermally activated.
+
+    Methods of this class set up a cross-section of the three-dimensional slab using
+    x,z coordinates.
 
     Parameters
     ----------
@@ -74,11 +81,12 @@ class SlabData:
     # reinforcement_layer: Optional[ReinforcementLayer] = None
 
     def corner_points(self):
-        r"""Return slab corner points as 2d array(), use x and z values.
+        r"""
+        Return slab corner points as 2d numpy.array, use x and z values.::
 
-          3 - 4
-          |   |
-          1 - 2
+            3 - 4
+            |   |
+            1 - 2
         """
         x0 = self.origin[0]
         x1 = self.origin[0] + self.l_xyz[0]
@@ -91,15 +99,16 @@ class SlabData:
 
     # Base mesh data.
     def pipe_near_field_size(self):
-        r""" Side length of near fields, i.e. side length of plate sections.
+        r"""
+        Side length of near fields, i.e. side length of 'plate' sections.
         """
         if self.pipe_layer:
             return round(2*(2*self.pipe_layer.re), PRECISION)  # size of 'near field' mesh
         return None
 
     def pipe_center_points(self):
-        r"""Calculate pipe center points ((currently including a mapping
-        to x-y!)).
+        r"""
+        Calculate pipe center points ((currently including a mapping to x-y!)).
 
         Returns
         -------
@@ -120,19 +129,22 @@ class SlabData:
 
 
 class SlabMeshContainer:
-    r""" A class to set up a mesh container for a optionally hydronic slab
-    model.
+    r"""
+    A class to set up a mesh container for a optionally hydronic slab model.
 
     Parameters
     ----------
-    slab: SlabData
+    slab : :class:`thrmfem.SlabData`
         Basic geometry data for the slab, including an optional hydronic pipe
         layer.
+    n_points : int
+        Number of points used for pipe near-field edges.
 
     """
     def __init__(self, slab, n_points):
         self.slab = slab
         self.n_points = n_points
+
         self.pipes_ri = None
         self.container = self.mesh_container()
 
@@ -143,28 +155,27 @@ class SlabMeshContainer:
 
     def _circle_points(self, radius, facets, center=(0,0), hemispheres=2):
         r"""
-        A mesh point coordinate generator for faceted circular FEM objects in two
+        A mesh point coordinate generator for faceted 'circular' FEM objects in two
         dimensions.
 
-        :param radius: Radius of circle.
-        :type radius: float
-        :param facets: Number of facets to use for circle or circle section.
-        :type facets: float
-        :param center: Cartesian coordinates of circle center.
-        :type center: tuple
-        :type hemispheres: integer
-        :param hemispheres: Number of hemispheres for which to generate coordinates.
-        :return: The coordinates of facet points.
-        :rtype: ndarray
+        Parameters
+        ----------
+        radius : float
+            Radius of circle.
+        facets : float
+            Number of facets to use for circle or circle section.
+        center : tuple of float
+            Cartesian coordinates of circle center.
+        hemispheres : integer, default: 2
+            Number of hemispheres for which to generate coordinates.
+
+        Returns
+        -------
+        numpy.array of circle points.
 
         Notes
         -----
         This function ...
-
-        Returns
-        -------
-        circle points: numpy 2d-array
-
         """
         n_add = 0
         if hemispheres < 2:
@@ -265,14 +276,6 @@ class SlabMeshContainer:
                 centers[p_], n_mesh_points)
 
             # Create half hole mesh by mirroring top quarter along x-axis.
-            #
-            # y ^  (here, y is used for 'area spread')
-            #   |
-            #   ------
-            #   |    |
-            #   ⊃---------->
-            #   |    |     x
-            #   ------
             half_hole = fem.mesh.concatenate(
                 [quarter_hole,
                  quarter_hole.mirror(normal=[0, 1, 0],
@@ -302,22 +305,26 @@ class SlabMeshContainer:
 
         Parameters
         ----------
-        near_field: mesh
+        near_field : :class:`felupe.mesh.Mesh`
             Single near field mesh
         n_points_y: integer (optional)
             Number of mesh points to use for far fields.
 
         Returns
         -------
-        list: [mesh, mesh]
+        list : [mesh, mesh]
             Mesh above near_field, mesh below near_field.
 
+        Notes
+        -----
+        Vertice sequence::
+
+            3---4
+            |   |
+            1---2
+
+            (x0, y0), (x1, y0), (x0, y1), (x1, y1)
         """
-        #    3---4
-        #    |   |
-        #    1---2
-        #
-        # (x0, y0), (x1, y0), (x0, y1), (x1, y1)
         nf_x0, nf_y0 = np.round(
             near_field.points[near_field.get_point_ids_corners()][0],
             decimals=PRECISION)
@@ -347,7 +354,7 @@ class SlabMeshContainer:
 
         Returns
         -------
-        mesh:
+        mesh : :class:`felupe.mesh.Mesh`
             Filler mesh
         """
         _x0, _x1 = None, None
@@ -424,7 +431,7 @@ class SlabMeshContainer:
 
         Returns
         -------
-        mesh:
+        mesh : :class:`felupe.mesh.Mesh`
             Complete filler mesh
         """
         far_fields = []
@@ -440,7 +447,19 @@ class SlabMeshContainer:
             merge_duplicate_points(decimals=PRECISION)
 
     def mesh_container(self):
-        r"""Put slab model together.
+        r"""
+        Put slab model together.
+
+        Set up one mesh per material. If a material spans across multiple areas, the
+        separate rectangles are collected in a :class:`felupe.MeshContainer>` and are
+        merged into one mesh per material.
+
+        Add the material meshes to a mesh container to generate the overall construction
+        mesh.
+
+        Returns
+        -------
+        :class:`felupe.mesh.MeshContainer` of material meshs.
         """
         pipe_near_fields, n_points_circle = self._create_pipe_near_fields(
             n_mesh_points=self.n_points
@@ -463,10 +482,6 @@ class SlabMeshContainer:
 
             pipes.append(p_ri.fill_between(p_re, n=self.slab.pipe_layer.n_pipe_wall))
 
-        # Set up one mesh per material. If a material consists of multiple areas, the
-        # separate rectangles are collected in a :class:`mesh container
-        # <felupe.MeshContainer>` and are merged into one mesh per material. These
-        # meshes per material are then added to a mesh container for the construction.
         pipe_container = fem.MeshContainer(
             pipes,
             merge=True,
@@ -492,7 +507,7 @@ class SlabMeshContainer:
 
 @dataclass
 class ThermalState:
-    """Encapsulates thermal field and material data for the slab."""
+    """Encapsulate thermal field and material data for the slab."""
     field: Optional = None
     temperature: Optional = None
     materials: list = None
@@ -504,7 +519,7 @@ class ThermalState:
 
 @dataclass
 class BoundaryConditions:
-    """Encapsulates slab boundary conditions (top/bottom surfaces)."""
+    """Encapsulate slab boundary conditions (top/bottom surfaces)."""
     top_region: Optional = None
     bottom_region: Optional = None
     top_heat_transfer: Optional = None
@@ -515,7 +530,7 @@ class BoundaryConditions:
 
 @dataclass
 class PipeModel:
-    """Encapsulates pipe-specific FEM model data."""
+    """Encapsulate pipe-specific FEM model data."""
     pipe_region: list = None
     pipe_flux: list = None
 
@@ -527,23 +542,21 @@ class PipeModel:
 
 
 class SlabBoundaryConditions:
-    """Helper class to set up and manage slab boundary conditions."""
+    """Helper class to set up and manage slab boundary conditions.
 
+    Parameters
+    ----------
+    mesh : :class:`felupe.mesh.Mesh`
+        The mesh object for the slab
+    mesh_container : :class:`thrmfem.SlabMeshContainer`
+        Container with mesh and geometry info
+    boundaries : :class:`thrmfem.BoundaryConditions`
+        Data object to store boundary condition objects
+    pipes : :class:`thrmfem.PipeModel`
+        Data object to store pipe-specific objects
+    """
     def __init__(self, mesh, mesh_container, boundaries, pipes):
-        """
-        Initialize boundary conditions setup helper.
-
-        Parameters
-        ----------
-        mesh : felupe mesh
-            The mesh object for the slab
-        mesh_container : SlabMeshContainer
-            Container with mesh and geometry info
-        boundaries : BoundaryConditions
-            Data object to store boundary condition objects
-        pipes : PipeModel
-            Data object to store pipe-specific objects
-        """
+        """Initialize boundary conditions setup helper."""
         self.mesh = mesh
         self.mesh_container = mesh_container
         self.boundaries = boundaries
@@ -551,7 +564,7 @@ class SlabBoundaryConditions:
 
     def setup(self, flux_value=None):
         """
-        Setup all slab boundary conditions including optional pipe heat flux.
+        Set up all slab boundary conditions including optional pipe heat flux.
 
         Parameters
         ----------
@@ -563,7 +576,9 @@ class SlabBoundaryConditions:
             self._setup_pipe_heat_flux(flux_value)
 
     def _setup_slab_surfaces(self):
-        """Define surface heat transfer coefficients for top and bottom surfaces."""
+        """
+        Define surface heat transfer coefficients for top and bottom surfaces.
+        """
         # Bottom surface
         self.boundaries.bottom_region = fem.RegionQuadBoundary(
             self.mesh, mask=self.mesh.y == self.mesh.y.min())
@@ -590,18 +605,18 @@ class SlabBoundaryConditions:
 
     def _setup_pipe_heat_flux(self, flux_value):
         """
-        Define the heat flux injected to the pipes.
+        Set the heat flux injected by the pipes using :class:`felupe.thermal.SolidBodyHeatFlux`.
 
         Parameters
         ----------
         flux_value : float
-            The heat flux to be injected in W/m2.
+            The specific heat flux :math:`q_p` to be injected in (W/m2).
 
         Notes
         -----
-        The flux is defined for all pipes according to the pipe-flux equation.
-        The overall embedded pipe length is p_len in (m), total injected
-        heat is q_p in (W).
+        The flux value given here should be defined for the overall embedded pipe length
+        :math:`p_{len}` in (m) according to a pertinent pipe-flux equation. The total
+        injected heat is :math:`Q_p` in (W).
         """
         for idx, p in enumerate(self.mesh_container.pipes_ri):
             # Create mask for pipe inner radius points
@@ -617,24 +632,24 @@ class SlabBoundaryConditions:
 
 
 class SlabFemModel:
-    r"""Set up FEM model of a slab. This can optionally have a hydronic pipe
-    layer for heating/cooling.
+    r"""
+    Set up (2d) FEM model of a slab. This can optionally have a hydronic pipe layer for
+    heating/cooling.
+
+    Parameters
+    ----------
+    slab_mesh_container : :class:`thrmfem.SlabMeshContainer`
+        Container with mesh geometry and (optional) pipe information.
+    material_dict : dict
+        Dictionary with material properties (density, specific_heat, thermal_conductivity)
+    tinit : float, optional
+        The temperature value for top level field initialisation in (°C).
+    flux_value : float, optional
+        The desired pipe heat flux value per pipe inside face area in (W/m2). Negative
+        values indicate heat injection into the slab.
     """
     def __init__(self, slab_mesh_container, material_dict, tinit=20., flux_value=0.0):
-        """
-        Initialize the slab FEM model with grouped attributes.
-
-        Parameters
-        ----------
-        slab_mesh_container : SlabMeshContainer
-            Container with mesh geometry and pipe information
-        material_dict : dict
-            Dictionary with material properties (density, specific_heat, thermal_conductivity)
-        tinit : float, optional
-            The temperature value for top level field initialisation in (°C).
-        flux_value : float, optional
-            The desired pipe heat flux value per pipe inside face area in (W/m2). Negative
-            values indicate heat injection into the slab.
+        """Initialize the slab FEM model with grouped attributes.
         """
         self.mesh_container = slab_mesh_container
         self.material_data = material_dict
