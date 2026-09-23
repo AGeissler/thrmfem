@@ -23,7 +23,7 @@ building simulation model.
 import numpy as np
 
 import thrmfem as thf
-import ISO_13786 as iso
+import pyiso13786 as iso
 
 # %%
 # Set construction
@@ -82,11 +82,11 @@ plotter.show()
 # Replacement material thermal capacity
 # -------------------------------------
 #
-# Calculate internal surface thermal capacity according to ISO 13786 specifications for
-# a 24 h period. Use this to calculate the replacement value of :math:`c_p` for an
-# equivalent single-layer material (see [krec_berechnung_2007]_). Set replacement layer
-# material property :math:`\rho` to an average of materials comprising the main body of
-# the composite construction.
+# Calculate internal surface thermal capacity according to the ISO 13786 method using
+# the [krec_berechnung_2007]_ approach for a 24 h period. Use this to calculate the
+# replacement value of :math:`c_p` for an equivalent single-layer material (again see
+# [krec_berechnung_2007]_). Set replacement layer material property :math:`\rho` to an
+# average of materials comprising the main body of the composite construction.
 the_result = thf.postprocess(CON_NAME, res_df, dt)
 
 rho = 0.5*(700 + 2200)  # kg/m^3
@@ -100,7 +100,7 @@ print(f"c_i = {the_result[CON_NAME]['c_int Wh/m2']} Wh/(m2 K)\n",
 # Compare result
 # --------------
 #
-# Using the 'ISO 13786' package, calculate internal thermal capacity for the
+# Using the ``pyiso13786`` package, calculate internal thermal capacity for the
 # single-layer material derived.
 new_mat = iso.Material("layer-mat", lam, 10, rho, cp)
 new_lay = iso.Layer("layer", d, new_mat)

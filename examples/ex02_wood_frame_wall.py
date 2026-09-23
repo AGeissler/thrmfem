@@ -58,7 +58,8 @@ plotter.show()
 # Internal surface thermal capacity
 # ---------------------------------
 #
-# Calculate internal surface thermal capacity according to ISO 13786 specifications.
+# Calculate internal surface thermal capacity according to the ISO 13786 method using
+# the [krec_berechnung_2007]_ approach.
 #
 # Reference value: wood-frame wall, HTflux: 6.465 Wh/(m2 K).
 

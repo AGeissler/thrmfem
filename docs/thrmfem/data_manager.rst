@@ -3,7 +3,7 @@
 Data Manager
 ~~~~~~~~~~~~
 
-Data managment utility functions for :class:`ISO_13786.database.Database` data to be
+Data managment utility functions for :class:`pyiso13786.database.Database` data to be
 used in `thrmFEM`.
 
 .. currentmodule:: thrmfem

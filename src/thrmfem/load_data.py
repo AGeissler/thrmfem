@@ -28,7 +28,7 @@ except ImportError:
     import importlib_resources
     PACKAGE_DATA_DIR = Path(str(importlib_resources.files('thrmfem').joinpath('data')))
 
-from ISO_13786 import Database
+from pyiso13786 import Database
 
 
 USER_DATA_DIR = Path.home() / ".thrmfem" / "data"

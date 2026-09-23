@@ -10,7 +10,8 @@ Simple test wall construction
    * use :func:`~thrmfem.func_base.felupe_solver` to run model in mode 'steady-state'
      and in mode 'transient'
 
-   * access :py:func:`thrmfem.load_data.the_db` for ISO 13786 comparison values
+   * access :py:func:`thrmfem.load_data.the_db` for comparison values calculated
+     according to 'ISO 13786' using ``pyiso13786``
 
    * use :func:`~thrmfem.func_utility.postprocess` to analyse transient result values
      for 24 h internal surface thermal capacity
@@ -18,12 +19,12 @@ Simple test wall construction
 
 This example describes a simple construction system. It is first used to compare
 steady-state heat flux against one-dimensional U-value based calculation. The example
-also shows how to extract data from the embedded 'ISO 13786' database which is used as
-reference.
+also shows how to extract data from the embedded 'ISO 13786' (``pyiso13786`` package)
+example value database which is used as reference.
 
 The simple construction system is then used to compare FEM-based 24 h surface thermal
 capacity with and without taking surface heat transfer into account. Again, the reference
-is taken from the 'ISO 13786' database.
+is taken from the 'ISO 13786' (``pyiso13786`` package) example value database.
 
 Surface heat transfer is modelled with a bulk approach for convection and
 radiation.
@@ -103,7 +104,8 @@ the_result_no_h = thf.postprocess(CON_NAME, res_df_no_h, dt)
 # Transient validation
 # --------------------
 #
-# Gather result values from ISO 13786 and 'thrmFEM' and summarise in simple table.
+# Gather result values from the ISO 13786 (``pyiso13786`` package) example values and
+# 'thrmFEM' and summarise in a simple table.
 #
 ci_iso_no_h = thf.the_db.constructions['FElupe_test'].internal_area_heat_capacity(Rs=False)
 ce_iso_no_h = thf.the_db.constructions['FElupe_test'].external_area_heat_capacity(Rs=False)
