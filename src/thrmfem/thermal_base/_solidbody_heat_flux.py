@@ -47,6 +47,7 @@ class SolidBodyHeatFlux:
         :force_static:
 
         >>> import felupe as fem
+        >>> import thrmfem as thf
         >>>
         >>> mesh = fem.Rectangle(n=11)
         >>> region = fem.RegionQuad(mesh)
@@ -61,18 +62,18 @@ class SolidBodyHeatFlux:
         ...     left=fem.Boundary(temperature, fx=0),
         ... )
         >>>
-        >>> solid = fem.thermal.SolidBodyThermal(
+        >>> solid = thf.thermal_base.SolidBodyThermal(
         ...     field=field,
         ...     mass_density=1.0,  # kg/m^3
         ...     specific_heat_capacity=1.0,  # J / (kg K)
         ...     time_step=0.01,  # s
         ...     thermal_conductivity=1.0,  # W / (m K)
         ... )
-        >>> heat_flux = fem.thermal.SolidBodyHeatFlux(
+        >>> heat_flux = thf.thermal_base.SolidBodyHeatFlux(
         ...     field=field_flux,
         ...     heat_flux=1.0,  # W / m^2
         ... )
-        >>> time = fem.thermal.TimeStep([solid])
+        >>> time = thf.thermal_base.TimeStep([solid])
         >>> table = fem.math.linsteps([0, 1], num=10)
         >>> ramp = {
         ...     time: 0.1 * table,
@@ -94,6 +95,7 @@ class SolidBodyHeatFlux:
         :force_static:
 
         >>> import felupe as fem
+        >>> import thrmfem as thf
         >>>
         >>> mesh = fem.Rectangle(n=11)
         >>> region = fem.RegionQuad(mesh)
@@ -107,18 +109,18 @@ class SolidBodyHeatFlux:
         ...     top=fem.Boundary(temperature, fy=1),
         ... )
         >>>
-        >>> solid = fem.thermal.SolidBodyThermal(
+        >>> solid = thf.thermal_base.SolidBodyThermal(
         ...     field=field,
         ...     mass_density=1.0,  # kg / m^3
         ...     specific_heat_capacity=1.0,  # J / (kg K)
         ...     time_step=0.01,  # s
         ...     thermal_conductivity=1.0,  # W / (m K)
         ... )
-        >>> heat_flux = fem.thermal.SolidBodyHeatFlux(
+        >>> heat_flux = thf.thermal_base.SolidBodyHeatFlux(
         ...     field=field,
         ...     heat_flux=1.0,  # W / m^3
         ... )
-        >>> time = fem.thermal.TimeStep([solid])
+        >>> time = thf.thermal_base.TimeStep([solid])
         >>> table = fem.math.linsteps([0, 1], num=10)
         >>> ramp = {
         ...     time: 0.1 * table,
@@ -135,8 +137,8 @@ class SolidBodyHeatFlux:
 
     See Also
     --------
-    felupe.thermal.TimeStep : A time step item.
-    felupe.thermal.SolidBodyThermal : A thermal solid body for heat conduction.
+    thrmfem.thermal_base.TimeStep : A time step item.
+    thrmfem.thermal_base.SolidBodyThermal : A thermal solid body for heat conduction.
 
     """
 

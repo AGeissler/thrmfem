@@ -82,6 +82,7 @@ class SolidBodyThermal(SolidBody):
     ..  pyvista-plot::
 
         >>> import felupe as fem
+        >>> import thrmfem as thf
         >>> import numpy as np
         >>>
         >>> mesh = fem.Rectangle(n=11)
@@ -94,14 +95,14 @@ class SolidBodyThermal(SolidBody):
         ...     right=fem.Boundary(temperature, fx=1),
         ... )
         >>>
-        >>> solid = fem.thermal.SolidBodyThermal(
+        >>> solid = thf.thermal_base.SolidBodyThermal(
         ...     field=field,
         ...     mass_density=1.0,  # kg/m^3
         ...     specific_heat_capacity=1.0,  # J / (kg K)
         ...     time_step=0.01,  # s
         ...     thermal_conductivity=1.0,  # W / (m K)
         ... )
-        >>> time = fem.thermal.TimeStep([solid])
+        >>> time = thf.thermal_base.TimeStep([solid])
         >>> table = fem.math.linsteps([0, 1], num=10)
         >>> ramp = {boundaries["right"]: 10 * table, time: 0.1 * table}
         >>> step = fem.Step(items=[time, solid], ramp=ramp, boundaries=boundaries)
@@ -129,11 +130,11 @@ class SolidBodyThermal(SolidBody):
 
     See Also
     --------
-    felupe.thermal.TimeStep : A time step item.
-    felupe.thermal.SolidBodySurfaceHeatTransfer : A general surface heat transfer boundary condition.
-    felupe.thermal.SolidBodySurfaceConvection : A thermal convection boundary condition.
-    felupe.thermal.SolidBodySurfaceRadiation : A thermal radiation boundary condition.
-    felupe.thermal.SolidBodyHeatFlux : A thermal heat flux boundary condition.
+    thrmfem.thermal_base.TimeStep : A time step item.
+    thrmfem.thermal_base.SolidBodySurfaceHeatTransfer : A general surface heat transfer boundary condition.
+    thrmfem.thermal_base.SolidBodySurfaceConvection : A thermal convection boundary condition.
+    thrmfem.thermal_base.SolidBodySurfaceRadiation : A thermal radiation boundary condition.
+    thrmfem.thermal_base.SolidBodyHeatFlux : A thermal heat flux boundary condition.
 
     """
 

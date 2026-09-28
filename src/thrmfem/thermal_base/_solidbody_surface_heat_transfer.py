@@ -47,6 +47,7 @@ class SolidBodySurfaceHeatTransfer:
     ..  pyvista-plot::
 
         >>> import felupe as fem
+        >>> import thrmfem as thf
         >>> import numpy as np
         >>>
         >>> mesh = fem.Rectangle(n=11)
@@ -62,19 +63,19 @@ class SolidBodySurfaceHeatTransfer:
         ...     left=fem.Boundary(temperature, fx=0),
         ... )
         >>>
-        >>> solid = fem.thermal.SolidBodyThermal(
+        >>> solid = thf.thermal_base.SolidBodyThermal(
         ...     field=field,
         ...     mass_density=1400.0,  # kg/m^3
         ...     specific_heat_capacity=1000.0,  # J/(kg*K)
         ...     time_step=720.0,  # s
         ...     thermal_conductivity=1.0,  # W/(m*K)
         ... )
-        >>> heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
+        >>> heat_transfer = thf.thermal_base.SolidBodySurfaceHeatTransfer(
         ...     field=field_heat_transfer,
         ...     coefficient=7.69,  # W/(m^2 K)
         ...     temperature=10.0,  # °C
         ... )
-        >>> time = fem.thermal.TimeStep([solid])
+        >>> time = thf.thermal_base.TimeStep([solid])
         >>> table = fem.math.linsteps([0, 1], num=15)
         >>> air_temperature = fem.math.linsteps([0, 40], num=15)  # air temperature
         >>> coefficient = fem.math.linsteps([7.0, 8.0], num=15)  # heat transfer coeff.
@@ -95,8 +96,8 @@ class SolidBodySurfaceHeatTransfer:
 
     See Also
     --------
-    felupe.thermal.TimeStep : A time step item.
-    felupe.thermal.SolidBodyThermal : A thermal solid body for heat conduction.
+    thrmfem.thermal_base.TimeStep : A time step item.
+    thrmfem.thermal_base.SolidBodyThermal : A thermal solid body for heat conduction.
 
     """
 

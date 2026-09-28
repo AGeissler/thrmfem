@@ -51,27 +51,28 @@ class TimeStep:
     ..  pyvista-plot::
 
         >>> import felupe as fem
+        >>> import thrmfem as thf
         >>>
         >>> mesh = fem.Rectangle(n=11).triangulate()
         >>> region = fem.RegionTriangle(mesh)
         >>> temperature = fem.Field(region, dim=1)
         >>> field = fem.FieldContainer([temperature])
         >>>
-        >>> solid = fem.thermal.SolidBodyThermal(
+        >>> solid = thf.thermal_base.SolidBodyThermal(
         ...     field,
         ...     mass_density=1.0,
         ...     specific_heat_capacity=1.0,
         ...     thermal_conductivity=1.0,
         ... )
         >>>
-        >>> time = fem.thermal.TimeStep(items=[solid])
+        >>> time = thf.thermal_base.TimeStep(items=[solid])
         >>> table = fem.math.linsteps([0, 1], num=100)
         >>>
         >>> step = fem.Step(items=[time, solid], ramp={time: table})
 
     See Also
     --------
-    felupe.thermal.SolidBodyThermal : A thermal solid body.
+    thrmfem.thermal_base.SolidBodyThermal : A thermal solid body.
 
     """
 

@@ -1,7 +1,7 @@
 .. _thrmfem-api-thermal-base:
 
-Thermal
-~~~~~~~
+Thermal base
+~~~~~~~~~~~~
 
 .. note::
 

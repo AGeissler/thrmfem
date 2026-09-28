@@ -149,9 +149,9 @@ tmin, tmax = ax.get_xlim()
 
 ax.set(xlim=(tmin, tmax),
        xlabel="time in h",
-       ylabel=r"surface heat flux in W/m$^2$")
+       ylabel=r"slab surface heat flux in W/m$^2$")
 
-twin1.set_ylabel(r"surface heat flux in W/m$^2$")
+twin1.set_ylabel(r"pipe surface heat flux in W/m$^2$")
 
 ax.plot([tmin, tmax], np.zeros(2), "black", lw=0.5)
 

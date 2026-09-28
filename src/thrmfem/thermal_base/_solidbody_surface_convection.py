@@ -118,6 +118,7 @@ class SolidBodySurfaceConvection:
         :force_static:
 
         >>> import felupe as fem
+        >>> import thrmfem as thf
         >>> import numpy as np
         >>>
         >>> mesh = fem.Rectangle(b=(1.0, 0.25), n=(11, 11))  # rectangle w/ 10x10 cells
@@ -133,7 +134,7 @@ class SolidBodySurfaceConvection:
         ...     bottom=fem.Boundary(temperature, fy=0, value=30.0),
         ... )
         >>>
-        >>> solid = fem.thermal.SolidBodyThermal(
+        >>> solid = thf.thermal_base.SolidBodyThermal(
         ...     field=field,
         ...     mass_density=1400.0,  # kg / m^3
         ...     specific_heat_capacity=1000.0,  # J / (kg K)
@@ -142,7 +143,7 @@ class SolidBodySurfaceConvection:
         ... )
 
     We will start with the example using a constant value, this is basically
-    identical in functionality to :class:`~felupe.SolidBodySurfaceHeatTransfer`
+    identical in functionality to :class:`~thrmfem.thermal_base.SolidBodySurfaceHeatTransfer`
     when the value entered for `coefficient` corresponds to the convective
     part, only.
 
@@ -150,12 +151,12 @@ class SolidBodySurfaceConvection:
         :context:
         :force_static:
 
-        >>> convection_constant = fem.thermal.SolidBodySurfaceConvection(
+        >>> convection_constant = thf.thermal_base.SolidBodySurfaceConvection(
         ...     field=field_convection,
         ...     convection_coefficient=5.0,
         ...     temperature=20.0,  # °C
         ... )
-        >>> time = fem.thermal.TimeStep([solid])
+        >>> time = thf.thermal_base.TimeStep([solid])
         >>> table = fem.math.linsteps([0, 1], num=10)
         >>> air_temperature = fem.math.linsteps([15, 25], num=10)
         >>> ramp = {
@@ -178,12 +179,12 @@ class SolidBodySurfaceConvection:
         :context:
         :force_static:
 
-        >>> convection_function = fem.thermal.SolidBodySurfaceConvection(
+        >>> convection_function = thf.thermal_base.SolidBodySurfaceConvection(
         ...     field=field_convection,
         ...     convection_coefficient=hc_fun,
         ...     temperature=20.0,  # °C
         ... )
-        >>> time = fem.thermal.TimeStep([solid])
+        >>> time = thf.thermal_base.TimeStep([solid])
         >>> table = fem.math.linsteps([0, 1], num=10)
         >>> air_temperature = fem.math.linsteps([15, 25], num=10)
         >>> ramp = {
@@ -214,8 +215,8 @@ class SolidBodySurfaceConvection:
 
     See Also
     --------
-    felupe.thermal.TimeStep : A time step item.
-    felupe.thermal.SolidBodyThermal : A thermal solid body for heat conduction.
+    thrmfem.thermal_base.TimeStep : A time step item.
+    thrmfem.thermal_base.SolidBodyThermal : A thermal solid body for heat conduction.
 
     """
 

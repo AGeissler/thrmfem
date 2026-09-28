@@ -57,13 +57,14 @@ class SolidBodySurfaceRadiation:
     ..  note:
 
         A thermal analysis must use temperatures in °C, if
-        :class:`~felupe.thermal.SolidBodySurfaceRadiation` is included.
+        :class:`~thrmfem.thermal_base.SolidBodySurfaceRadiation` is included.
 
     Examples
     --------
     ..  pyvista-plot::
 
         >>> import felupe as fem
+        >>> import thrmfem as thf
         >>> import numpy as np
         >>>
         >>> mesh = fem.Rectangle(n=11)
@@ -79,19 +80,19 @@ class SolidBodySurfaceRadiation:
         ...     left=fem.Boundary(temperature, fx=0, value=20.0),
         ... )
         >>>
-        >>> solid = fem.thermal.SolidBodyThermal(
+        >>> solid = thf.thermal_base.SolidBodyThermal(
         ...     field=field,
         ...     mass_density=1400.0,  # kg / m^3
         ...     specific_heat_capacity=1000.0,  # J / (kg K)
         ...     time_step=720.0,  # s
         ...     thermal_conductivity=1.0,  # W / (m K)
         ... )
-        >>> radiation = fem.thermal.SolidBodySurfaceRadiation(
+        >>> radiation = thf.thermal_base.SolidBodySurfaceRadiation(
         ...     field=field_radiation,
         ...     emissivity=0.8,
         ...     temperature=20.0,  # °C
         ... )
-        >>> time = fem.thermal.TimeStep([solid])
+        >>> time = thf.thermal_base.TimeStep([solid])
         >>> table = fem.math.linsteps([0, 1], num=15)
         >>> air_temperature = fem.math.linsteps([20, 40], num=15)  # air temperature
         >>> emissivity = fem.math.linsteps([0.6, 0.8], num=15)  # a value between 0 ... 1
@@ -111,8 +112,8 @@ class SolidBodySurfaceRadiation:
 
     See Also
     --------
-    felupe.thermal.TimeStep : A time step item.
-    felupe.thermal.SolidBodyThermal : A thermal solid body for heat conduction.
+    thrmfem.thermal_base.TimeStep : A time step item.
+    thrmfem.thermal_base.SolidBodyThermal : A thermal solid body for heat conduction.
 
     """
 
@@ -175,7 +176,8 @@ class SolidBodySurfaceRadiation:
         temperature = self.field.extract(grad=False)[0]
         self.results.radiation_coefficient = 4 * self.results.emissivity\
             * self._sigma\
-            * ((temperature + self.results.temperature)/2 + 273.15) ** 3
+            * (temperature + 273.15) ** 3
+            # * ((temperature + self.results.temperature)/2 + 273.15) ** 3
 
         fun = [
             -self.results.radiation_coefficient
