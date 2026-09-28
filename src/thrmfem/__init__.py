@@ -1,5 +1,15 @@
+from . import (
+    thermal_base
+)
 from .__about__ import __version__
-
+from .thermal_base import (
+    SolidBodyHeatFlux
+    SolidBodySurfaceHeatTransfer
+    SolidBodySurfaceConvection
+    SolidBodySurfaceRadiation
+    SolidBodyThermal
+    TimeStep
+)
 __all__ = [
     "the_db",
     "fem_models",
@@ -25,10 +35,22 @@ __all__ = [
     "create_user_data_dir",
     "get_all_data_dirs",
     "find_data_file",
+    "FreeConvection",
+    "SolidBodyHeatFlux",
+    "SolidBodySurfaceHeatTransfer",
+    "SolidBodySurfaceConvection",
+    "SolidBodySurfaceRadiation",
+    "SolidBodyThermal",
+    "TimeStep",
 ]
 
 
 def __getattr__(name):
+    if name in {"FreeConvection"}:
+        from _free_convection import FreeConvection
+        return {
+            "FreeConvection": FreeConvection
+        }[name]
     if name in {"the_db", "fem_models"}:
         from .load_data import the_db, fem_models
         return {

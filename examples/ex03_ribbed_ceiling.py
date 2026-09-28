@@ -26,7 +26,6 @@ radiation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-import felupe as fem
 import thrmfem as thf
 
 # %%

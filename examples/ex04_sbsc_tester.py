@@ -31,7 +31,7 @@ import numpy as np
 
 import felupe as fem
 
-hc_fun = np.vectorize(fem.FreeConvection(5, 5, 'top').hc_fun)
+hc_fun = np.vectorize(FreeConvection(5, 5, 'top').hc_fun)
 
 # %%
 # Set up slab mesh
@@ -55,7 +55,7 @@ field_convection = fem.FieldContainer([temperature_convection])
 # The slab is set up as :class:`SolidBodyThermal <felupe.thermal.SolidBodyThermal>`
 # and materialized with values for lightweight concrete. The simulation time-step
 # is set to 12 min.
-solid = fem.thermal.SolidBodyThermal(
+solid = SolidBodyThermal(
     field=field,
     mass_density=1400.0,  # kg / m^3
     specific_heat_capacity=1000.0,  # J / (kg K)
@@ -75,7 +75,7 @@ boundaries = fem.BoundaryDict(
 # %%
 # The top face of the slab is set up with a detailed convection model (see
 # :class:`~felupe.constitution.heat_transfer.FreeConvection`).
-convection_function = fem.thermal.SolidBodySurfaceConvection(
+convection_function = SolidBodySurfaceConvection(
     field=field_convection,
     convection_coefficient=hc_fun,  # W/(m^2 K)
     temperature=20.0,  # °C
@@ -114,7 +114,7 @@ def callback(stepnumber, substepnumber, substep, tstep_data):
 # Final set-up and run
 # --------------------
 n_steps = 20
-time = fem.thermal.TimeStep([solid, convection_function])
+time = TimeStep([solid, convection_function])
 table = fem.math.linsteps([0, 1], num=n_steps)
 air_temperature = fem.math.linsteps([15, 25], num=n_steps)
 

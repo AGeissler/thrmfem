@@ -477,7 +477,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
         def surface_heat_transfer(_loc, _h):
             _temp = fp.Field(_loc, dim=1)
             _fld = fp.FieldContainer([_temp])
-            return fp.thermal.SolidBodySurfaceHeatTransfer(
+            return SolidBodySurfaceHeatTransfer(
                        field=_fld,
                        coefficient=_h,  # W/(m^2 K)
                        temperature=20.0,  # °C
@@ -500,7 +500,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
                 fem_models[cn_sys]['materials'][material_index[imat]]
             ]
         materials.append(
-            fp.thermal.SolidBodyThermal(
+            SolidBodyThermal(
                 fld,
                 cur_mat.density,
                 cur_mat.specific_heat,
@@ -803,7 +803,7 @@ def felupe_solver(model, transient=True, num_days=6,
         Time step used in simulation in (s).
 
     """
-    time = fp.thermal.TimeStep(model['materials'])
+    time = TimeStep(model['materials'])
 
     hours = num_days*24
     time_steps = fp.math.linsteps([0, hours*3600], num=int(hours*3600/tstep))

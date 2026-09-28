@@ -585,7 +585,7 @@ class SlabBoundaryConditions:
         bottom_temperature = fem.Field(self.boundaries.bottom_region, dim=1)
         bottom_field = fem.FieldContainer([bottom_temperature])
 
-        self.boundaries.bottom_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
+        self.boundaries.bottom_heat_transfer = SolidBodySurfaceHeatTransfer(
             field=bottom_field,
             coefficient=self.boundaries.hs_bottom,
             temperature=20.0,  # °C
@@ -597,7 +597,7 @@ class SlabBoundaryConditions:
         top_temperature = fem.Field(self.boundaries.top_region, dim=1)
         top_field = fem.FieldContainer([top_temperature])
 
-        self.boundaries.top_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
+        self.boundaries.top_heat_transfer = SolidBodySurfaceHeatTransfer(
             field=top_field,
             coefficient=self.boundaries.hs_top,
             temperature=20.0,  # °C
@@ -625,7 +625,7 @@ class SlabBoundaryConditions:
             ).all(axis=2).any(axis=1)
             self.pipes.pipe_region.append(fem.RegionQuadBoundary(self.mesh, mask=mask))
             pipe_field = fem.FieldContainer([fem.Field(self.pipes.pipe_region[idx], dim=1)])
-            self.pipes.pipe_flux.append(fem.thermal.SolidBodyHeatFlux(
+            self.pipes.pipe_flux.append(SolidBodyHeatFlux(
                 field=pipe_field,
                 heat_flux=flux_value
             ))
@@ -729,7 +729,7 @@ class SlabFemModel:
                                       self.material_data['specific_heat'],
                                       self.material_data['thermal_conductivity']):
             self.thermal.materials.append(
-                fem.thermal.SolidBodyThermal(
+                SolidBodyThermal(
                     field=mfield,
                     mass_density=rho,
                     specific_heat_capacity=cp,
