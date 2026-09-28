@@ -4,13 +4,13 @@ TABS system - simple setup
 
 .. topic:: Analysis of a thermally activated slab setup.
 
-   * use :class:`~felupe.thermal.SolidBodyThermal`,
-     :class:`~felupe.thermal.SolidBodyHeatFlux`,
-     :class:`~felupe.thermal.SolidBodySurfaceRadiation` and
-     :class:`~felupe.thermal.SolidBodySurfaceConvection`
+   * use :class:`~thrmfem.SolidBodyThermal`,
+     :class:`~thrmfem.SolidBodyHeatFlux`,
+     :class:`~thrmfem.SolidBodySurfaceRadiation` and
+     :class:`~thrmfem.SolidBodySurfaceConvection`
 
    * calculate detailed convection transfer coefficient using
-     :class:`~felupe.constitution.heat_transfer.FreeConvection`
+     :class:`~thrmfem.FreeConvection`
 
    * evaluate the surface heat flux at top and bottom boundaries
      with a job :class:`~felupe.Plugin`
@@ -21,7 +21,7 @@ TABS system - simple setup
 
 This example describes a thermally activated concrete slab using a simplified
 model and geometry. The model is two-dimensional. The system is set up with two
-:class:`solids <felupe.thermal.SolidBodyThermal>`. The temperature boundary
+:class:`solids <thrmfem.SolidBodyThermal>`. The temperature boundary
 conditions include the floor temperature, the ceiling temperature and the room
 air temperatures, each with a :math:`\pm \Delta\theta` K sinusoidal variation
 around its average value with a period of 24 h.
@@ -149,11 +149,10 @@ side2_heat_transfer = thf.SolidBodySurfaceHeatTransfer(
 
 # %%
 # For the top and bottom surfaces, the detailed calculation approaches defined
-# in :class:`~felupe.thermal.SolidBodySurfaceConvection` and
-# :class:`~felupe.thermal.SolidBodySurfaceRadiation` are used for convection
+# in :class:`~thrmfem.SolidBodySurfaceConvection` and
+# :class:`~thrmfem.SolidBodySurfaceRadiation` are used for convection
 # and radiation, respectively. For convection, the convection coefficient
-# function defined in :class:`~felupe.constitution.heat_transfer.FreeConvection`
-# is used.
+# function defined in :class:`~thrmfem.FreeConvection` is used.
 hc_top = np.vectorize(thf.FreeConvection(5, 5, 'top').hc_fun)
 hc_bottom = np.vectorize(thf.FreeConvection(5, 5, 'bottom').hc_fun)
 
@@ -181,7 +180,7 @@ bottom_radiation = thf.SolidBodySurfaceRadiation(
 )
 
 # %%
-# Heat flux on pipe walls is defined.
+# Define heat flux on pipe walls (negative value injects heat into the slab).
 center_points = np.asarray([[0.21, 0.11], [0.41, 0.11], [0.61, 0.11], [0.81, 0.11]])
 
 pipe_region = []
@@ -208,7 +207,7 @@ for idx, p in enumerate(center_points):
 # boundaries, the top and bottom convection coefficients as well as the top and
 # bottom radiation coefficients after each completed time step.
 # The mean surface heat flux is calculated by the
-# :meth:`~felupe.thermal.SolidBodyThermal.heat_flux_boundary` method of the
+# :meth:`~thrmfem.SolidBodyThermal.heat_flux_boundary` method of the
 # thermal solid body, which returns the integrated surface heat flux for a given
 # boundary region and time step.
 #
