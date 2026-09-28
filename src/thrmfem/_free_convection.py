@@ -96,7 +96,7 @@ class FreeConvection:
         self.T0 = 273.15  # 0 °C in Kelvin, for °C <=> K conversion
         self.plate_width = plate_width
         self.plate_length = plate_length
-        self.plate_side = plate_side
+        self.plate_side = plate_side  # validate! Must be either 'top' or 'bottom'!!
         self.rh = rh
         self.p_abs = p_abs
 
@@ -177,7 +177,7 @@ class FreeConvection:
                   InputHumidAir.relative_humidity(self.rh/rhf),
               )
 
-        ra = self._rayleigh(ts_c=ts, ti_c=tamb, length_=self.length)
+        ra = self._rayleigh(ts_c=ts, ti_c=tamb, length_=self.length, rh=self.rh)
         if self.plate_side == 'top':
             if ts > tamb:
                 nu = self._nusselt_horizontal(ra, air.prandtl, hflux='z+')

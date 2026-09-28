@@ -53,6 +53,7 @@ dependencies = [
   "felupe",
   "numpy",
   "scipy",
+  "pyfluids",
   "pathlib",
   "matplotlib",
 ]
