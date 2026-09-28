@@ -56,16 +56,14 @@ class FreeConvection:
     viscosity of the air :math:`\nu_v` according to :eq:`rayleigh`.
 
     .. math::
-       :label: rayleigh
-
-       Ra\,=\,\frac{g\,\beta\,|\theta_s - \theta_i|\,L^3}{\alpha\nu_v}
-
-     where
-
-    .. math::
        :label: film-temperature
 
-       \beta\,=\,\frac{2}{T_s + T_i}\,\text{ in K}^{-1}.
+       \beta\,=\,\frac{2}{T_s + T_i}\,\text{ in K}^{-1}
+
+    .. math::
+       :label: rayleigh
+
+       Ra\,=\,\frac{g\,\beta\,|\theta_s - \theta_i|\,L^3}{\alpha\,\nu_v}
 
     The characteristic length :math:`L` for horizontal plates is defined as
     given in :eq:`l-horiz-plate` (eqn 9.29 from [incropera]_).

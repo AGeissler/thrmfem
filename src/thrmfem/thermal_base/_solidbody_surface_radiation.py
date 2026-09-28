@@ -41,12 +41,12 @@ class SolidBodySurfaceRadiation:
     This class represents a boundary condition for a thermal solid body, which
     is used to model long wave radiative heat transfer between the boundary of a
     solid material and a surrounding hemispherical body with an emissivity of
-    :math: `\epsilon_{sur}` = 1.0 and temperature :math:`\theta_{sur}` in °C.
+    :math:`\epsilon_{sur}` = 1.0 and temperature :math:`\theta_{sur}` in °C.
 
-    The hemispherical long wave surface emissivity :math: `\epsilon`is used to
+    The hemispherical long wave surface emissivity :math:`\epsilon` is used to
     define the corresponding solid surface property.
 
-    The the heat flux at the boundary is calculated according to Eq.
+    The heat flux at the boundary is calculated according to Eq.
     :eq:`long-wave-radiation-flux` where 'T' denotes temperatures in K.
     
     .. math::

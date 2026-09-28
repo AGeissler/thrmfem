@@ -79,7 +79,7 @@ class SolidBodySurfaceConvection:
 
     Examples
     --------
-    The examples here show how to use the :class:`~felupe.SolidBodySurfaceConvection`
+    The examples here show how to use the :class:`~thrmfem.thermal_base.SolidBodySurfaceConvection`
     both with a constant value for :math:`h_c` and a function
     :math:`h_c=f(\theta_s, \theta_\infty)` according to
 
@@ -107,9 +107,9 @@ class SolidBodySurfaceConvection:
         >>> hc_fun = np.vectorize(_hc_fun)
 
     using constant air properties for brevity. 
-    In :class:`~felupe.constitution.heat_transfer.free_convection` a more
-    detailed calculation of convection coefficients for horizontal plates is
-    given which use air properties based on current temperatures.
+    In :class:`~thrmfem.FreeConvection` a more detailed calculation of convection
+    coefficients for horizontal plates is given which use air properties based on
+    current temperatures.
 
     Set up the model (a horizontal slab with dimensions 1 x 1 m^2, 0.25 m thick).
 
