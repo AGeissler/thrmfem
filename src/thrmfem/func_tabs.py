@@ -19,6 +19,12 @@ import numpy as np
 
 import felupe as fem
 
+# Local imports
+try:
+    from .thermal_base import *
+except ImportError:  # pragma: no cover - fallback for script-style execution
+    from thermal_base import *
+
 PRECISION=8  # Number of digits for all rounding of float values
 
 

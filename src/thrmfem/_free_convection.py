@@ -41,7 +41,7 @@ class FreeConvection:
     Notes
     -----
     This class provides a convection heat transfer coefficient for horizontal
-    plates based on detailed empirical approaches from [1]_.
+    plates based on detailed empirical approaches from [incropera]_.
     
     The convection coefficient is calculated according to :eq:`hc`.
 
@@ -68,7 +68,7 @@ class FreeConvection:
        \beta\,=\,\frac{2}{T_s + T_i}\,\text{ in K}^{-1}.
 
     The characteristic length :math:`L` for horizontal plates is defined as
-    given in :eq:`l-horiz-plate` (eqn 9.29 from [1]_).
+    given in :eq:`l-horiz-plate` (eqn 9.29 from [incropera]_).
 
     .. math::
        :label: l-horiz-plate
@@ -80,15 +80,15 @@ class FreeConvection:
 
     References
     ----------
-    ..  [1] F. P. Incropera, D. P. DeWitt, and et. al., Fundamentals of Heat
+    ..  [incropera] F. P. Incropera, D. P. DeWitt, and et. al., Fundamentals of Heat
             and Mass Transfer, 6th Edition. John Wiley & Sons, 2007;
             ISBN 0-471-45728-0.
 
     See Also
     --------
-    felupe.thermal.SolidBodyThermal : A thermal solid body for heat conduction.
-    felupe.thermal.SolidBodySurfaceConvection : Detailed surface convection
-      heat transfer.
+    thrmfem.thermal_base.SolidBodyThermal : A thermal solid body for heat conduction.
+    thrmfem.thermal_base.SolidBodySurfaceConvection : Detailed surface convection heat
+    transfer.
 
 
     """

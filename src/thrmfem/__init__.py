@@ -2,14 +2,7 @@ from . import (
     thermal_base
 )
 from .__about__ import __version__
-from .thermal_base import (
-    SolidBodyHeatFlux
-    SolidBodySurfaceHeatTransfer
-    SolidBodySurfaceConvection
-    SolidBodySurfaceRadiation
-    SolidBodyThermal
-    TimeStep
-)
+
 __all__ = [
     "the_db",
     "fem_models",
@@ -46,6 +39,25 @@ __all__ = [
 
 
 def __getattr__(name):
+    if name in {"SolidbodyHeatFlux", "SolidBodySurfaceHeatTransfer",
+                "SolidBodySurfaceConvection", "SolidBodySurfaceRadiation",
+                "SolidBodyThermal", "TimeStep"}:
+        from .thermal_base import (
+            SolidBodyHeatFlux,
+            SolidBodySurfaceHeatTransfer,
+            SolidBodySurfaceConvection,
+            SolidBodySurfaceRadiation,
+            SolidBodyThermal,
+            TimeStep,
+        )
+        return {
+            "SolidBodyHeatFlux": SolidBodyHeatFlux,
+            "SolidBodySurfaceHeatTransfer": SolidBodySurfaceHeatTransfer,
+            "SolidBodySurfaceConvection": SolidBodySurfaceConvection,
+            "SolidBodySurfaceRadiation": SolidBodySurfaceRadiation,
+            "SolidBodyThermal": SolidBodyThermal,
+            "TimeStep": TimeStep,
+        }[name]
     if name in {"FreeConvection"}:
         from _free_convection import FreeConvection
         return {

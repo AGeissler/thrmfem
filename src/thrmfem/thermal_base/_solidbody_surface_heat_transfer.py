@@ -18,7 +18,8 @@ along with FElupe.  If not, see <http://www.gnu.org/licenses/>.
 import numpy as np
 from scipy.sparse import csr_matrix
 
-from felupe import IntegralForm, Assemble, Results, UpdateItem
+from felupe import IntegralForm
+from felupe.mechanics import Assemble, Results, UpdateItem
 
 
 class SolidBodySurfaceHeatTransfer:

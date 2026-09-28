@@ -18,7 +18,8 @@ along with FElupe.  If not, see <http://www.gnu.org/licenses/>.
 import numpy as np
 from scipy.sparse import csr_array, csr_matrix, diags
 
-from felupe import IntegralForm, Laplace, dot, SolidBody
+from felupe import IntegralForm, Laplace, SolidBody
+from felupe.math import dot
 
 
 class SolidBodyThermal(SolidBody):

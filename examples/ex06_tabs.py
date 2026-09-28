@@ -97,7 +97,7 @@ time_steps = fem.math.linsteps([0, N_DAYS * 24 * 3600], num=N_TIMESTEPS)[1:]
 object_list = [*the_model.thermal.materials, the_model.boundaries.top_heat_transfer,
                the_model.boundaries.bottom_heat_transfer] + the_model.pipes.pipe_flux
 
-time = TimeStep(object_list)
+time = thf.TimeStep(object_list)
 
 # %%
 # Temperatures and pipe flux
