@@ -39,7 +39,7 @@ __all__ = [
 
 
 def __getattr__(name):
-    if name in {"SolidbodyHeatFlux", "SolidBodySurfaceHeatTransfer",
+    if name in {"SolidBodyHeatFlux", "SolidBodySurfaceHeatTransfer",
                 "SolidBodySurfaceConvection", "SolidBodySurfaceRadiation",
                 "SolidBodyThermal", "TimeStep"}:
         from .thermal_base import (

@@ -84,8 +84,8 @@ time_steps = fem.math.linsteps([0, N_DAYS * 24 * 3600], num=N_TIMESTEPS)[1:]
 
 
 # %%
-# FElupe TimeStep
-# ...............
+# TimeStep
+# ........
 #
 # The time step item is created with the thermal solid bodies. It must be located as the
 # first item in the step to properly update the time step in the materials. The internal
@@ -127,7 +127,7 @@ ts_data = {"top": [], "bottom": [], "pipes": []}
 
 job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).evaluate(
     x0=the_model.thermal.field,
-    filename="ex06_result.xdmf",  # create a result file for Paraview
+    filename="ex07_result.xdmf",  # create a result file for Paraview
     point_data={"Temperature": lambda field, substep: the_model.thermal.temperature.values},
     point_data_default=False,
     cell_data_default=False,
