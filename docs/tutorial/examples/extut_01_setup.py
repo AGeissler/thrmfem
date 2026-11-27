@@ -170,7 +170,7 @@ are required as preliminary installation steps.
 # ====
 #
 # mamba install sphinx-gallery sphinx-inline-tabs sphinx-copybutton sphinx-design
-# mamba install myst-parser trame-vtk pydata-sphinx-theme
+# mamba install myst-parser trame-vtk pydata-sphinx-theme pypandoc
 #
 # pip install sphinx-code-include
 # pip install pyfluids pyiso13786
