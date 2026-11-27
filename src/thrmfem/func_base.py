@@ -18,6 +18,11 @@ import numpy as np
 import pandas as pd
 import felupe as fp
 
+try:
+    from felupe import Plugin
+except ImportError:
+    from felupe.plugins import Plugin
+
 # Local imports
 try:
     from .thermal_base import *
@@ -27,6 +32,59 @@ except ImportError:  # pragma: no cover - fallback for script-style execution
     from .thermal_base import *
     from .load_data import fem_models, the_db
     from .func_utility import write_felupe_model_to_vtk
+
+
+class ThermalDataCollectorPlugin(Plugin):
+    """A plugin to collect thermal flux data during job evaluation.
+    
+    This plugin collects heat flux data after each completed substep (time step)
+    for materials and boundary surfaces. It replaces the deprecated callback
+    mechanism in felupe >= 12.0.
+    """
+    
+    def __init__(self, model):
+        """Initialize the data collector plugin.
+        
+        Parameters
+        ----------
+        model : dict
+            Felupe model dict containing materials, boundary selections, etc.
+        """
+        self.model = model
+        self.materials = model['materials']
+        self.boundary_flux_selection = model['boundary_flux_selection']
+        
+        # Initialize flux storage with same structure as the old callback
+        self._flux_data = {i: [] for i in range(len(self.materials))}
+        self._flux_data[len(self.materials)] = []  # external boundary
+        self._flux_data[len(self.materials) + 1] = []  # internal boundary
+    
+    def after_substep(self, context, state):
+        """Called after each completed substep (time step).
+        
+        Parameters
+        ----------
+        context : felupe.Context
+            The context object containing current state information
+        state : felupe.SubstepState
+            The state of the current substep
+        """
+        for i, mat in enumerate(self.materials):
+            self._flux_data[i].append(mat.evaluate.stress(self.model['field_list'][i])[0][0].T)
+
+        for boundary_index, selections in enumerate(self.boundary_flux_selection):
+            boundary_fluxes = [
+                boundary_flux(material=material, selection=selection)
+                for material, selection in zip(self.materials, selections)
+            ]
+            self._flux_data[len(self.materials) + boundary_index].append(
+                np.concatenate(boundary_fluxes) if boundary_fluxes else np.array([])
+            )
+    
+    @property
+    def results(self):
+        """Return the collected flux data."""
+        return self._flux_data
 
 
 def symmetric_bell_grid(
@@ -602,49 +660,6 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
     return t0_  # constant, for U-value
 
 
-def callback(stepnumber, substepnumber, substep, model, flux_data):
-    r"""
-    Extract time-step stress data (flux), shape(n_cells, 4) per substep for the whole
-    mesh and separately for the internal and external boundary surfaces.
-
-    Boundary flux array indices are stored in ``model['boundary_flux_selection']``.
-
-    Parameters
-    ----------
-    stepnumber : int
-        Current simulation step number.
-    substepnumber : int
-        Current substep number.
-    substep : int
-        Current substep.
-    model : dict
-        Felupe model returned from ``build_felupe_model()``.
-    flux_data : dict
-        Dictionary of desired callback variables.
-
-    Notes
-    -----
-    FElupe step simulation allows for a callback function which can be used for
-    time-step based manipulation or evaluation of variables. The examples
-    [Non-homogeneous shear](https://felupe.readthedocs.io/en/stable/examples/ex08_shear.html)
-    and
-    [Animated torsional-shear loading](https://felupe.readthedocs.io/en/stable/examples/ex17_torsion-gif.html)
-    use this functionality and show some possibilities.
-
-    """
-    for i, mat in enumerate(model['materials']):
-        flux_data[i].append(mat.evaluate.stress(model['field_list'][i])[0][0].T)
-
-    for boundary_index, selections in enumerate(model['boundary_flux_selection']):
-        boundary_fluxes = [
-            boundary_flux(material=material, selection=selection)
-            for material, selection in zip(model['materials'], selections)
-        ]
-        flux_data[len(model['materials']) + boundary_index].append(
-            np.concatenate(boundary_fluxes) if boundary_fluxes else np.array([])
-        )
-
-
 def _boundary_flux_selection(bmesh, boundary_mask):
     r"""
     Precompute, once, the flux-array indices selected by a boundary point mask per
@@ -831,10 +846,8 @@ def felupe_solver(model, transient=True, num_days=6,
         items = [time] + model['materials']
         step = fp.Step(items=items, ramp=ramp, boundaries=boundaries)
 
-    # Create callback-results variable.
-    flux_data = {i: [] for i, m in enumerate(model['materials'])}
-    flux_data[len(model['materials'])] = []
-    flux_data[len(model['materials'])+1] = []
+    # Create data collector plugin
+    data_collector = ThermalDataCollectorPlugin(model)
 
     if paraview:
         fnam = paraview + "res.xdmf"
@@ -843,9 +856,7 @@ def felupe_solver(model, transient=True, num_days=6,
 
     job = fp.Job(
         steps=[step],
-        callback=callback,
-        model=model,
-        flux_data=flux_data).evaluate(
+        plugins=[data_collector]).evaluate(
             x0=model['field'],
             filename=fnam,  # result file for Paraview
             point_data={"Temperature": lambda field, substep: model['temperature'].values},
@@ -855,6 +866,7 @@ def felupe_solver(model, transient=True, num_days=6,
         )
 
     # Postprocess.
+    flux_data = data_collector.results
     q_int = _area_weighted_flux(flux_data[len(model['materials'])],
                                 model['boundary_edge_lengths'][0],
                                 model['projected_length'])  # W/m2
