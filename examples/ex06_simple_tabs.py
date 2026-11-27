@@ -200,10 +200,11 @@ for idx, p in enumerate(center_points):
 # Set up solver
 # -------------
 #
-# Callback
-# ........
+# Data Collection Plugin
+# ..............................
 #
-# A callback-function records the mean surface heat flux at the top and bottom
+# In felupe 12.1.2+, the callback mechanism was replaced with a Plugin system.
+# A custom plugin class records the mean surface heat flux at the top and bottom
 # boundaries, the top and bottom convection coefficients as well as the top and
 # bottom radiation coefficients after each completed time step.
 # The mean surface heat flux is calculated by the
@@ -211,29 +212,97 @@ for idx, p in enumerate(center_points):
 # thermal solid body, which returns the integrated surface heat flux for a given
 # boundary region and time step.
 #
-# All values are stored in the ``tstep_data`` dictionary, which is passed to
-# the callback function as an argument.
-def callback(stepnumber, substepnumber, substep, tstep_data):
-    """Save mean surface heat flux at internal and external boundaries."""
+# The plugin stores collected data in a dictionary accessible via the
+# :meth:`results` property after job evaluation.
+try:
+    from felupe.mechanics import Plugin
+except ImportError:
+    from felupe.plugins import Plugin
 
-    heat_flux = materials[0].heat_flux_boundary
-    tstep_data["top"].append(heat_flux(region=top_region))
-    tstep_data["bottom"].append(heat_flux(region=bottom_region))
 
-    tstep_data["hc_top.W.m-2.K-1"].append(
-        top_convection.results.convection_coefficient.mean())
-    tstep_data["hr_top.W.m-2.K-1"].append(
-        top_radiation.results.radiation_coefficient.mean())
+class ThermalDataCollectorPlugin(Plugin):
+    """A custom plugin to collect thermal data during job evaluation.
+    
+    This plugin collects heat flux and convection/radiation coefficients
+    after each completed substep (time step).
+    """
 
-    tstep_data["hc_bottom.W.m-2.K-1"].append(
-        bottom_convection.results.convection_coefficient.mean())
-    tstep_data["hr_bottom.W.m-2.K-1"].append(
-        bottom_radiation.results.radiation_coefficient.mean())
+    def __init__(self, materials, top_region, bottom_region, pipe_region,
+                 top_convection, bottom_convection, top_radiation, bottom_radiation):
+        """Initialize the data collector plugin.
+        
+        Parameters
+        ----------
+        materials : list
+            List of thermal materials (SolidBodyThermal objects)
+        top_region : Region
+            Top boundary region for heat flux calculation
+        bottom_region : Region
+            Bottom boundary region for heat flux calculation
+        pipe_region : list of Region
+            List of pipe regions for heat flux calculation
+        top_convection : SolidBodySurfaceConvection
+            Top convection model
+        bottom_convection : SolidBodySurfaceConvection
+            Bottom convection model
+        top_radiation : SolidBodySurfaceRadiation
+            Top radiation model
+        bottom_radiation : SolidBodySurfaceRadiation
+            Bottom radiation model
+        """
+        self.materials = materials
+        self.top_region = top_region
+        self.bottom_region = bottom_region
+        self.pipe_region = pipe_region
+        self.top_convection = top_convection
+        self.bottom_convection = bottom_convection
+        self.top_radiation = top_radiation
+        self.bottom_radiation = bottom_radiation
 
-    pflux = 0
-    for p_ in pipe_region:
-        pflux += heat_flux(region=p_)
-    tstep_data["pipes"].append(pflux)
+        # Initialize data storage
+        self._data = {
+            "top": [],
+            "bottom": [],
+            "hc_top.W.m-2.K-1": [],
+            "hr_top.W.m-2.K-1": [],
+            "hc_bottom.W.m-2.K-1": [],
+            "hr_bottom.W.m-2.K-1": [],
+            "pipes": []
+        }
+
+    def after_substep(self, context, state):
+        """Called after each completed substep (time step).
+        
+        Parameters
+        ----------
+        context : felupe.Context
+            The context object containing current state information
+        state : felupe.SubstepState
+            The state of the current substep
+        """
+        heat_flux = self.materials[0].heat_flux_boundary
+        self._data["top"].append(heat_flux(region=self.top_region))
+        self._data["bottom"].append(heat_flux(region=self.bottom_region))
+
+        self._data["hc_top.W.m-2.K-1"].append(
+            self.top_convection.results.convection_coefficient.mean())
+        self._data["hr_top.W.m-2.K-1"].append(
+            self.top_radiation.results.radiation_coefficient.mean())
+
+        self._data["hc_bottom.W.m-2.K-1"].append(
+            self.bottom_convection.results.convection_coefficient.mean())
+        self._data["hr_bottom.W.m-2.K-1"].append(
+            self.bottom_radiation.results.radiation_coefficient.mean())
+
+        pflux = 0
+        for p_ in self.pipe_region:
+            pflux += heat_flux(region=p_)
+        self._data["pipes"].append(pflux)
+
+    @property
+    def results(self):
+        """Return the collected thermal data."""
+        return self._data
 
 # %%
 # Time stepping
@@ -257,10 +326,10 @@ pipe_heat_flux = np.concatenate(
 # as the first item in the step to properly update the time step in the materials.
 # The side, top and bottom heat transfer item values as well as the pipe flux
 # values are defined in the ramp, which specifies how their values change over
-# time. Finally, a job is created with the step and the callback function, and
-# evaluated with the top-level temperature field. A result file is created for
-# visualization in Paraview, and the temperature field is saved as point-data
-# in the result file.
+# time. Finally, a job is created with the step and a custom plugin to collect
+# thermal data, and evaluated with the top-level temperature field. A result file
+# is created for visualization in Paraview, and the temperature field is saved as
+# point-data in the result file.
 model_list = [*materials, side1_heat_transfer, side2_heat_transfer,
               top_convection, bottom_convection, top_radiation, bottom_radiation]
 
@@ -283,18 +352,28 @@ step = fem.Step(
     ramp=ramp,
 )
 
-tstep_data = {"top": [], "bottom": [],
-              "hc_top.W.m-2.K-1": [], "hr_top.W.m-2.K-1": [],
-              "hc_bottom.W.m-2.K-1": [], "hr_bottom.W.m-2.K-1": [],
-              "pipes": []}
+# Create data collector plugin
+data_collector = ThermalDataCollectorPlugin(
+    materials=materials,
+    top_region=top_region,
+    bottom_region=bottom_region,
+    pipe_region=pipe_region,
+    top_convection=top_convection,
+    bottom_convection=bottom_convection,
+    top_radiation=top_radiation,
+    bottom_radiation=bottom_radiation,
+)
 
-job = fem.Job(steps=[step], callback=callback, tstep_data=tstep_data).evaluate(
+job = fem.Job(steps=[step], plugins=[data_collector]).evaluate(
     x0=field,
     filename="ex06_result.xdmf",  # create a result file for Paraview
     point_data={"Temperature": lambda field, substep: temperature.values},
     point_data_default=False,
     cell_data_default=False,
 )
+
+# Access collected thermal data
+tstep_data = data_collector.results
 
 # %%
 # View surface heat flux
