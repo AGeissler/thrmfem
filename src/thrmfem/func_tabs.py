@@ -19,6 +19,15 @@ import numpy as np
 
 import felupe as fem
 
+# Try to import Plugin from current felupe
+try:
+    from felupe.mechanics import Plugin
+except ImportError:
+    try:
+        from felupe.plugins import Plugin
+    except ImportError:
+        Plugin = None  # Plugin not available in this version
+
 # Local imports
 try:
     from .thermal_base import *
@@ -776,6 +785,10 @@ class SlabFemModel:
         the ``flux_data`` dictionary, which is passed to the callback function as
         an argument.
 
+        .. deprecated:: 0.3.0
+            The callback mechanism is deprecated. Use
+            :class:`SlabFemModelDataCollectorPlugin` instead for felupe 12.1.2+.
+
         """
         heat_flux = self.thermal.materials[0].heat_flux_boundary
         flux_data["top"].append(heat_flux(region=self.boundaries.top_region))
@@ -789,3 +802,62 @@ class SlabFemModel:
             flux_data["pipes"].append(pflux / len(self.pipes.pipe_region))
         else:
             flux_data["pipes"].append(0.)
+
+
+if Plugin is not None:
+    class SlabFemModelDataCollectorPlugin(Plugin):
+        r"""A plugin to collect thermal data from SlabFemModel during job evaluation.
+
+        This plugin replaces the deprecated callback mechanism and collects mean
+        surface heat flux at internal and external boundaries after each completed
+        time step. Compatible with felupe 12.1.2+.
+
+        Parameters
+        ----------
+        slab_model : SlabFemModel
+            The slab FEM model instance to collect data from.
+
+        """
+
+        def __init__(self, slab_model):
+            """Initialize the data collector plugin.
+
+            Parameters
+            ----------
+            slab_model : SlabFemModel
+                The slab FEM model instance
+            """
+            self.slab_model = slab_model
+            self._data = {
+                "top": [],
+                "bottom": [],
+                "pipes": [],
+            }
+
+        def after_substep(self, context, state):
+            """Called after each completed substep (time step).
+
+            Parameters
+            ----------
+            context : felupe.Context
+                The context object containing current state information
+            state : felupe.SubstepState
+                The state of the current substep
+            """
+            heat_flux = self.slab_model.thermal.materials[0].heat_flux_boundary
+            self._data["top"].append(heat_flux(region=self.slab_model.boundaries.top_region))
+            self._data["bottom"].append(heat_flux(region=self.slab_model.boundaries.bottom_region))
+
+            # Only process pipes if they exist (hydronic system)
+            if self.slab_model.pipes.pipe_region:
+                pflux = 0.
+                for p_ in self.slab_model.pipes.pipe_region:
+                    pflux += heat_flux(region=p_)
+                self._data["pipes"].append(pflux / len(self.slab_model.pipes.pipe_region))
+            else:
+                self._data["pipes"].append(0.)
+
+        @property
+        def results(self):
+            """Return the collected thermal data."""
+            return self._data

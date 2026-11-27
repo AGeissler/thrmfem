@@ -83,32 +83,82 @@ convection_function = thf.SolidBodySurfaceConvection(
 )
 
 # %%
-# Define callback for time-step data logging
-# ------------------------------------------
+# Define data collection plugin for time-step logging
+# ---------------------------------------------------
 #
-# A callback-function records the mean surface heat flux at the top boundary and
-# the top convection coefficient and surface temperature after each completed time
-# step. The mean surface heat flux is calculated by the
+# A plugin collects time-step data recording the mean surface heat flux at the
+# top boundary and the top convection coefficient and surface temperature after
+# each completed time step. The mean surface heat flux is calculated by the
 # :meth:`~felupe.thermal.SolidBodyThermal.heat_flux_boundary` method of the
 # thermal solid body, which returns the integrated surface heat flux for a given
 # boundary region and time step.
 #
-# All values are stored in the ``tstep_data`` dictionary, which is passed to
-# the callback function as an argument.
-def callback(stepnumber, substepnumber, substep, tstep_data):
-    """Save time step data at top (convective) boundary.
-    """
-    tamb = list(ramp.values())[1][substepnumber]
-    ts = list(convection_function.field.extract(grad=False)[0])[0][0:1][0].mean()
-    heat_flux = solid.heat_flux_boundary
-    qc = heat_flux(region=region_convection)
-    tstep_data["tstep.s"].append(list(ramp.values())[0][substepnumber])
-    tstep_data["qc_top.W.m-2"].append(qc)
-    tstep_data["tamb.degC"].append(tamb)
-    tstep_data["ts_top.degC"].append(ts)
-    tstep_data["hc_top.W.m-2.K-1"].append(
-        convection_function.results.convection_coefficient.mean())
-    tstep_data["hc_fun_top.W.m-2.K-1"].append(hc_fun(ts, tamb).mean())
+# The plugin stores collected data in dictionaries accessible via the
+# :meth:`results` property after job evaluation.
+try:
+    from felupe.mechanics import Plugin
+except ImportError:
+    from felupe.plugins import Plugin
+
+
+class TimeStepDataCollectorPlugin(Plugin):
+    """A plugin to collect time-step data during job evaluation."""
+
+    def __init__(self, solid, region_convection, convection_function, ramp):
+        """Initialize the data collector plugin.
+        
+        Parameters
+        ----------
+        solid : SolidBodyThermal
+            The thermal solid body
+        region_convection : Region
+            The convection boundary region
+        convection_function : SolidBodySurfaceConvection
+            The convection model
+        ramp : dict
+            The ramp dictionary for accessing time values
+        """
+        self.solid = solid
+        self.region_convection = region_convection
+        self.convection_function = convection_function
+        self.ramp = ramp
+        
+        self._data = {
+            "tstep.s": [],
+            "tamb.degC": [],
+            "ts_top.degC": [],
+            "hc_top.W.m-2.K-1": [],
+            "qc_top.W.m-2": [],
+            "hc_fun_top.W.m-2.K-1": [],
+        }
+
+    def after_substep(self, context, state):
+        """Called after each completed substep (time step).
+        
+        Parameters
+        ----------
+        context : felupe.Context
+            The context object containing current state information
+        state : felupe.SubstepState
+            The state of the current substep
+        """
+        tamb = list(self.ramp.values())[1][state.substepnumber]
+        ts = list(self.convection_function.field.extract(grad=False)[0])[0][0:1][0].mean()
+        heat_flux = self.solid.heat_flux_boundary
+        qc = heat_flux(region=self.region_convection)
+        
+        self._data["tstep.s"].append(list(self.ramp.values())[0][state.substepnumber])
+        self._data["qc_top.W.m-2"].append(qc)
+        self._data["tamb.degC"].append(tamb)
+        self._data["ts_top.degC"].append(ts)
+        self._data["hc_top.W.m-2.K-1"].append(
+            self.convection_function.results.convection_coefficient.mean())
+        self._data["hc_fun_top.W.m-2.K-1"].append(hc_fun(ts, tamb).mean())
+
+    @property
+    def results(self):
+        """Return the collected time step data."""
+        return self._data
 
 
 # %%
@@ -128,13 +178,15 @@ step = fem.Step(
     items=[time, solid, convection_function], ramp=ramp, boundaries=boundaries
 )
 
-tstep_data = {"tstep.s": [], "tamb.degC": [], "ts_top.degC": [],
-              "hc_top.W.m-2.K-1": [], "qc_top.W.m-2": [],
-              "hc_fun_top.W.m-2.K-1": []}
+data_collector = TimeStepDataCollectorPlugin(
+    solid, region_convection, convection_function, ramp
+)
 
-job = fem.Job(steps=[step], callback=callback, tstep_data=tstep_data).evaluate(
+job = fem.Job(steps=[step], plugins=[data_collector]).evaluate(
     verbose=False
 )
+
+tstep_data = data_collector.results
 
 # %%
 # View results

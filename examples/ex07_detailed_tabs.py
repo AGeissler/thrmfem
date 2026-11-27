@@ -125,14 +125,34 @@ step = fem.Step(
 
 ts_data = {"top": [], "bottom": [], "pipes": []}
 
-job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).evaluate(
-    x0=the_model.thermal.field,
-    filename="ex07_result.xdmf",  # create a result file for Paraview
-    point_data={"Temperature": lambda field, substep: the_model.thermal.temperature.values},
-    point_data_default=False,
-    cell_data_default=False,
-    verbose=0,
-)
+# Use Plugin if available (felupe 12.1.2+), otherwise fall back to callback
+try:
+    from thrmfem.func_tabs import SlabFemModelDataCollectorPlugin
+    
+    if SlabFemModelDataCollectorPlugin is not None:
+        # Use Plugin system (preferred)
+        data_collector = SlabFemModelDataCollectorPlugin(the_model)
+        job = fem.Job(steps=[step], plugins=[data_collector]).evaluate(
+            x0=the_model.thermal.field,
+            filename="ex07_result.xdmf",  # create a result file for Paraview
+            point_data={"Temperature": lambda field, substep: the_model.thermal.temperature.values},
+            point_data_default=False,
+            cell_data_default=False,
+            verbose=0,
+        )
+        ts_data = data_collector.results
+    else:
+        raise ImportError("Plugin not available")
+except (ImportError, AttributeError):
+    # Fall back to old callback mechanism for older felupe versions
+    job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).evaluate(
+        x0=the_model.thermal.field,
+        filename="ex07_result.xdmf",  # create a result file for Paraview
+        point_data={"Temperature": lambda field, substep: the_model.thermal.temperature.values},
+        point_data_default=False,
+        cell_data_default=False,
+        verbose=0,
+    )
 
 
 # %%
