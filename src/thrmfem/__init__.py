@@ -59,7 +59,7 @@ def __getattr__(name):
             "TimeStep": TimeStep,
         }[name]
     if name in {"FreeConvection"}:
-        from _free_convection import FreeConvection
+        from ._free_convection import FreeConvection
         return {
             "FreeConvection": FreeConvection
         }[name]

@@ -24,9 +24,9 @@ try:
     from .load_data import fem_models, the_db
     from .func_utility import write_felupe_model_to_vtk
 except ImportError:  # pragma: no cover - fallback for script-style execution
-    from thermal_base import *
-    from load_data import fem_models, the_db
-    from func_utility import write_felupe_model_to_vtk
+    from .thermal_base import *
+    from .load_data import fem_models, the_db
+    from .func_utility import write_felupe_model_to_vtk
 
 
 def symmetric_bell_grid(
