@@ -122,13 +122,13 @@ are required as preliminary installation steps.
 #
 # .. code-block:: console
 #
-#    mamba create -n felupe-env -c conda-forge felupe spyder
+#    mamba create -n thrmfem-env -c conda-forge felupe
 #
 # Using Conda (slower):
 #
 # .. code-block:: console
 #
-#    conda create -n fenlupe-env -c conda-forge felupe spyder
+#    conda create -n thrmfem-env -c conda-forge felupe
 #
 #
 # Or, to use a specific Python version for the environment (as of Jan '26 this
@@ -136,7 +136,7 @@ are required as preliminary installation steps.
 #
 # .. code-block:: console
 #
-#    mamba create -n felupe-3.12 python=3.12
+#    mamba create -n thrmfem-3.12 python=3.12
 #
 # and then (after activation of the new environment (see :ref:`sec-activate-mamba-py-env`)
 # install the desired packages using
@@ -164,7 +164,16 @@ are required as preliminary installation steps.
 #
 # .. code-block:: console
 #
-#    mamba install felupe [spyder | spyder-kernels=3.1] meshio pandas numpy matplotlib pyvista
+#    mamba install felupe [spyder | spyder-kernels=3.1] meshio pandas matplotlib pyvista
+#
+# Docs
+# ====
+#
+# mamba install sphinx-gallery sphinx-inline-tabs sphinx-copybutton sphinx-design
+# mamba install myst-parser trame-vtk pydata-sphinx-theme
+#
+# pip install sphinx-code-include
+# pip install pyfluids pyiso13786
 #
 # with 'spyder' only necessary if it is to be part of the env and not available
 # centrally, see a above.
@@ -178,13 +187,13 @@ are required as preliminary installation steps.
 #
 # .. code-block:: console
 #
-#    mamba activate felupe-3.12
+#    mamba activate thrmfem-3.12
 #
 # or
 #
 # .. code-block:: console
 #
-#    conda activate felupe-3.12
+#    conda activate thrmfem-3.12
 #
 # if conda is desired – both work`. The prompt will look like so
 #
@@ -200,10 +209,10 @@ are required as preliminary installation steps.
 #
 # .. code-block:: console
 #
-#    (felupe-3.12) <base prompt> <current path> % spyder &
+#    (thrmfem-3.12) <base prompt> <current path> % spyder &
 #
 # Use the ampersand to avoid blocking the console. For Spyder to 'see' the
-# FElupe packages, 'fenlupe-env' must be the active environment (check status
+# FElupe packages, 'thrmfem-env' must be the active environment (check status
 # line at the bottom or via 'Tools').
 
 
@@ -240,7 +249,7 @@ are required as preliminary installation steps.
 #
 #    .. code-block:: console
 #
-#       (felupe-3.12) $ conda/mamba install <package-name> [<package-name> <...>]
+#       (thrmfem-3.12) $ conda/mamba install <package-name> [<package-name> <...>]
 #
 #    instead!
 #
@@ -252,7 +261,7 @@ are required as preliminary installation steps.
 # .. code-block:: console
 #
 #    pip install pyfluids
-#    pip install ../ISO_13786/
+#    pip install ../pyiso13786/
 #
 
 
@@ -266,9 +275,8 @@ are required as preliminary installation steps.
 # .. code-block:: console
 #
 #    <base prompt> <current path> % eval "$(mamba shell hook --shell zsh)"
-#    <base prompt> <current path> % mamba activate base
-#    (base) <base prompt> <current path> % mamba activate felupe-env
-#    (felupe-env) <base prompt> <current path> %
+#    <base prompt> <current path> % mamba activate thrmfem-3.12
+#    (thrmfem-3.12) <base prompt> <current path> %
 
 
 # %%
