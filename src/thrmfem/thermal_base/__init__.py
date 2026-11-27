@@ -27,9 +27,12 @@ SolidBodySurfaceRadiation
 Notes
 -----
 The core thermal classes (SolidBodyThermal, SolidBodyHeatFlux,
-SolidBodySurfaceHeatTransfer, TimeStep) are imported from felupe's thermal
-module to avoid code duplication. Only extensions and new functionality
-specific to thrmfem are defined in this module.
+SolidBodySurfaceHeatTransfer) are imported from felupe's thermal module to
+avoid code duplication. TimeStep is imported from felupe.mechanics (felupe
+12.1.2+) or felupe.thermal (earlier versions).
+
+Only extensions and new functionality specific to thrmfem are defined in this
+module.
 
 For free convection calculations based on empirical correlations, see
 :class:`thrmfem.FreeConvection`.
@@ -40,8 +43,14 @@ from felupe.thermal import (
     SolidBodyHeatFlux,
     SolidBodySurfaceHeatTransfer,
     SolidBodyThermal,
-    TimeStep,
 )
+
+# Import TimeStep from the correct location
+# (felupe 12.1.2+ moved it to mechanics, earlier versions had it in thermal)
+try:
+    from felupe.mechanics import TimeStep
+except ImportError:
+    from felupe.thermal import TimeStep
 
 # Import thrmfem-specific extensions
 from ._solidbody_surface_convection import SolidBodySurfaceConvection
