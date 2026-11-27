@@ -96,7 +96,7 @@ convection_function = thf.SolidBodySurfaceConvection(
 # The plugin stores collected data in dictionaries accessible via the
 # :meth:`results` property after job evaluation.
 
-from felupe.mechanics import Plugin
+from felupe.plugins import Plugin
 
 
 class TimeStepDataCollectorPlugin(Plugin):

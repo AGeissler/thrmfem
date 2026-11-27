@@ -20,7 +20,7 @@ import numpy as np
 import felupe as fem
 
 # Import Plugin from current felupe (requires felupe 12.0+)
-from felupe.mechanics import Plugin
+from felupe.plugins import Plugin
 
 # Local imports
 try:
