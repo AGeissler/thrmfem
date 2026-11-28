@@ -8,14 +8,14 @@ Detailed Surface Convection
 
 .. topic:: Slab with detailed surface convection on top.
 
-   * use :class:`~felupe.thermal.SolidBodyThermal` and
-     :class:`~felupe.thermal.SolidBodySurfaceConvection`
+   * use :class:`~thrmfem.thermal_base.SolidBodyThermal` and
+     :class:`~thrmfem.thermal_base.SolidBodySurfaceConvection`
 
    * calculate detailed convection transfer coefficient using
      :class:`~thrmfem.FreeConvection`
 
    * evaluate the convective surface heat flux at the top boundary
-     with a job :class:`~felupe.plugins.Plugin`
+     with a job-specific :class:`~thrmfem.func_base.ThermalDataCollectorPlugin`
 
    * view top surface heat flux, convective transfer coefficient and the
      temperature field
@@ -23,7 +23,7 @@ Detailed Surface Convection
 
 This example describes a concrete slab using a simplified model and geometry.
 The model is two-dimensional. The system is set up with a
-:class:`solid <felupe.thermal.SolidBodyThermal>`. The temperature boundary
+:class:`solid <thrmfem.thermal_base.SolidBodyThermal>`. The temperature boundary
 condition is the room air temperature which is ramped from 15 °C to 25 °C during
 the simulation.
 
@@ -79,7 +79,7 @@ boundaries = fem.BoundaryDict(
 
 # %%
 # The top face of the slab is set up with a detailed convection model (see
-# :class:`~felupe.constitution.heat_transfer.FreeConvection`).
+# :class:`~thrmfem.FreeConvection`).
 convection_function = thf.SolidBodySurfaceConvection(
     field=field_convection,
     convection_coefficient=hc_fun,  # W/(m^2 K)

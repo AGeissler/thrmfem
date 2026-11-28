@@ -9,15 +9,15 @@ TABS system - simple setup
 .. topic:: Analysis of a thermally activated slab setup.
 
    * use :class:`~thrmfem.thermal_base.SolidBodyThermal`,
-     :class:`~thrmfem.SolidBodyHeatFlux`,
-     :class:`~thrmfem.SolidBodySurfaceRadiation` and
-     :class:`~thrmfem.SolidBodySurfaceConvection`
+     :class:`~thrmfem.thermal_base.SolidBodyHeatFlux`,
+     :class:`~thrmfem.thermal_base.SolidBodySurfaceRadiation` and
+     :class:`~thrmfem.thermal_base.SolidBodySurfaceConvection`
 
    * calculate detailed convection transfer coefficient using
      :class:`~thrmfem.FreeConvection`
 
    * evaluate the surface heat flux at top and bottom boundaries
-     with a job :class:`~felupe.plugins.Plugin`
+     with a job-specific :class:`~thrmfem.func_base.ThermalDataCollectorPlugin`
 
    * view top/bottom surface heat flux, convective and radiative transfer
      coefficients and the temperature field
@@ -25,7 +25,7 @@ TABS system - simple setup
 
 This example describes a thermally activated concrete slab using a simplified
 model and geometry. The model is two-dimensional. The system is set up with two
-:class:`solids <thrmfem.SolidBodyThermal>`. The temperature boundary
+:class:`solids <thrmfem.thermal_base.SolidBodyThermal>`. The temperature boundary
 conditions include the floor temperature, the ceiling temperature and the room
 air temperatures, each with a :math:`\pm \Delta\theta` K sinusoidal variation
 around its average value with a period of 24 h.
