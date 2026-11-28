@@ -16,11 +16,11 @@ precedence = "override"
 SPDX-FileCopyrightText = "None"
 SPDX-License-Identifier = "Unlicense"
 
- [[annotations]]
- path = ".readthedocs.yaml"
- precedence = "override"
- SPDX-FileCopyrightText = "None"
- SPDX-License-Identifier = "Unlicense"
+[[annotations]]
+path = ".readthedocs.yaml"
+precedence = "override"
+SPDX-FileCopyrightText = "None"
+SPDX-License-Identifier = "Unlicense"
 
 [[annotations]]
 path = "docs/_static/*.css"
@@ -29,7 +29,11 @@ SPDX-FileCopyrightText = "None"
 SPDX-License-Identifier = "Unlicense"
 
 [[annotations]]
-path = ["docs/*.rst", "examples/*.rst"]
+path = [
+    "docs/*.rst",
+    "docs/tutorial/examples/GALLERY_HEADER.rst",
+    "examples/*.rst",
+]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Achim Geissler <achim.geissler@acatalepsy.ch>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
@@ -45,3 +49,27 @@ path = "src/thrmfem/__about__.py"
 precedence = "override"
 SPDX-FileCopyrightText = "None"
 SPDX-License-Identifier = "Unlicense"
+
+[[annotations]]
+path = ["README.md", "docs/_static/re_model.png", "docs/_static/re_model.svg"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Achim Geissler <achim.geissler@acatalepsy.ch>"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = ["CITATION.cff", "MANIFEST.in", "docs/.gitignore", "docs/Makefile"]
+precedence = "override"
+SPDX-FileCopyrightText = "None"
+SPDX-License-Identifier = "Unlicense"
+
+[[annotations]]
+path = "pyproject.toml"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Achim Geissler <achim.geissler@acatalepsy.ch>"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "src/thrmfem/data/*.csv"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Achim Geissler <achim.geissler@acatalepsy.ch>"
+SPDX-License-Identifier = "GPL-3.0-or-later"

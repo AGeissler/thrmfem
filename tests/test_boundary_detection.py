@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Achim Geissler <achim.geissler@acatalepsy.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 import numpy as np
 
 from thrmfem.func_base import boundary_mask_for_mesh

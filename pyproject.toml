@@ -18,7 +18,7 @@ authors = [
 ]
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
-license-files = ["LICENSE"]
+license-files = ["LICENSES/GPL-3.0-or-later.txt"]
 keywords = [
   "computational-thermodynamics",
   "thermal-bridges",

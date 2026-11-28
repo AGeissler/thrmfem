@@ -1,4 +1,9 @@
 # -*- coding: utf-8 -*-
+# SPDX-FileCopyrightText: 2026 Achim Geissler <achim.geissler@acatalepsy.ch>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+
 # This file is part of thrmFEM.
 #
 # thrmFEM is free software: you can redistribute it and/or modify
