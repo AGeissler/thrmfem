@@ -8,10 +8,10 @@ Detailed Surface Convection
      :class:`~felupe.thermal.SolidBodySurfaceConvection`
 
    * calculate detailed convection transfer coefficient using
-     :class:`~felupe.constitution.heat_transfer.FreeConvection`
+     :class:`~thrmfem.FreeConvection`
 
    * evaluate the convective surface heat flux at the top boundary
-     with a job :class:`~felupe.Plugin`
+     with a job :class:`~felupe.plugins.Plugin`
 
    * view top surface heat flux, convective transfer coefficient and the
      temperature field
@@ -30,8 +30,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import felupe as fem
+import thrmfem as thf
 
-hc_fun = np.vectorize(fem.FreeConvection(5, 5, 'top').hc_fun)
+hc_fun = np.vectorize(thf.FreeConvection(5, 5, 'top').hc_fun)
 
 # %%
 # Set up slab mesh
@@ -55,7 +56,7 @@ field_convection = fem.FieldContainer([temperature_convection])
 # The slab is set up as :class:`SolidBodyThermal <felupe.thermal.SolidBodyThermal>`
 # and materialized with values for lightweight concrete. The simulation time-step
 # is set to 12 min.
-solid = fem.thermal.SolidBodyThermal(
+solid = thf.SolidBodyThermal(
     field=field,
     mass_density=1400.0,  # kg / m^3
     specific_heat_capacity=1000.0,  # J / (kg K)
@@ -75,46 +76,26 @@ boundaries = fem.BoundaryDict(
 # %%
 # The top face of the slab is set up with a detailed convection model (see
 # :class:`~felupe.constitution.heat_transfer.FreeConvection`).
-convection_function = fem.thermal.SolidBodySurfaceConvection(
+convection_function = thf.SolidBodySurfaceConvection(
     field=field_convection,
     convection_coefficient=hc_fun,  # W/(m^2 K)
     temperature=20.0,  # °C
 )
 
 # %%
-# Define callback for time-step data logging
-# ------------------------------------------
+# Define data collection plugin for time-step logging
+# ---------------------------------------------------
 #
-# A callback-function records the mean surface heat flux at the top boundary and
-# the top convection coefficient and surface temperature after each completed time
-# step. The mean surface heat flux is calculated by the
-# :meth:`~felupe.thermal.SolidBodyThermal.heat_flux_boundary` method of the
-# thermal solid body, which returns the integrated surface heat flux for a given
-# boundary region and time step.
-#
-# All values are stored in the ``tstep_data`` dictionary, which is passed to
-# the callback function as an argument.
-def callback(stepnumber, substepnumber, substep, tstep_data):
-    """Save time step data at top (convective) boundary.
-    """
-    tamb = list(ramp.values())[1][substepnumber]
-    ts = list(convection_function.field.extract(grad=False)[0])[0][0:1][0].mean()
-    heat_flux = solid.heat_flux_boundary
-    qc = heat_flux(region=region_convection)
-    tstep_data["tstep.s"].append(list(ramp.values())[0][substepnumber])
-    tstep_data["qc_top.W.m-2"].append(qc)
-    tstep_data["tamb.degC"].append(tamb)
-    tstep_data["ts_top.degC"].append(ts)
-    tstep_data["hc_top.W.m-2.K-1"].append(
-        convection_function.results.convection_coefficient.mean())
-    tstep_data["hc_fun_top.W.m-2.K-1"].append(hc_fun(ts, tamb).mean())
+# The package's :class:`~thrmfem.ThermalDataCollectorPlugin` records named
+# measurements after each completed time step. The callables below use the
+# current FElupe substep to access the ramp and the solved surface values.
 
 
 # %%
 # Final set-up and run
 # --------------------
 n_steps = 20
-time = fem.thermal.TimeStep([solid, convection_function])
+time = thf.TimeStep([solid, convection_function])
 table = fem.math.linsteps([0, 1], num=n_steps)
 air_temperature = fem.math.linsteps([15, 25], num=n_steps)
 
@@ -127,13 +108,27 @@ step = fem.Step(
     items=[time, solid, convection_function], ramp=ramp, boundaries=boundaries
 )
 
-tstep_data = {"tstep.s": [], "tamb.degC": [], "ts_top.degC": [],
-              "hc_top.W.m-2.K-1": [], "qc_top.W.m-2": [],
-              "hc_fun_top.W.m-2.K-1": []}
+def surface_temperature():
+    return convection_function.field.extract(grad=False)[0][0][0].mean()
 
-job = fem.Job(steps=[step], callback=callback, tstep_data=tstep_data).evaluate(
+
+data_collector = thf.ThermalDataCollectorPlugin(measurements={
+    "tstep.s": lambda context, state: ramp[time][state.substepnumber],
+    "tamb.degC": lambda context, state: ramp[convection_function][state.substepnumber],
+    "ts_top.degC": lambda context, state: surface_temperature(),
+    "hc_top.W.m-2.K-1": lambda context, state:
+        convection_function.results.convection_coefficient.mean(),
+    "qc_top.W.m-2": lambda context, state:
+        solid.heat_flux_boundary(region=region_convection),
+    "hc_fun_top.W.m-2.K-1": lambda context, state:
+        hc_fun(surface_temperature(), ramp[convection_function][state.substepnumber]).mean(),
+})
+
+job = fem.Job(steps=[step], plugins=[data_collector]).evaluate(
     verbose=False
 )
+
+tstep_data = data_collector.results
 
 # %%
 # View results

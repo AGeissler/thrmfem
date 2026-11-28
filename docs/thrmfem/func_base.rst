@@ -3,32 +3,27 @@
 Base Functions
 ~~~~~~~~~~~~~~
 
-Getting started with thrmFEM is easy.
+Base functions for 'thrmFEM'. Getting started is easy, see examples for help.
 
 .. currentmodule:: thrmfem
 
-.. autofunction:: thrmfem.func_base.symmetric_bell_grid
+Collecting simulation results
+-----------------------------
 
-.. autofunction:: thrmfem.func_base.smooth_growth
+Use :class:`~thrmfem.func_base.ThermalDataCollectorPlugin` with a FElupe job to
+record named measurements after each completed substep. Each measurement is a
+callable receiving the FElupe context and substep state; its return value is
+appended to the corresponding list in ``collector.results``. This supports
+surface fluxes, coefficients, ramp values and other model-specific quantities
+without writing another plugin. See the detailed convection and simple TABS
+examples for complete configurations.
 
-.. autofunction:: thrmfem.func_base._match_points
+For models returned by :func:`~thrmfem.func_base.build_felupe_model`, passing
+the model to the collector also records the indexed material and boundary flux
+arrays used by :func:`~thrmfem.func_base.felupe_solver`. Named measurements
+may be supplied alongside the model. Histories accumulate until a new
+collector is created.
 
-.. autofunction:: thrmfem.func_base.boundary_mask_for_mesh
-
-.. autofunction:: thrmfem.func_base.build_felupe_model
-
-.. autofunction:: thrmfem.func_base.h_tot
-
-.. autofunction:: thrmfem.func_base.t_air
-
-.. autofunction:: thrmfem.func_base.callback
-
-.. autofunction:: thrmfem.func_base._boundary_flux_selection
-
-.. autofunction:: thrmfem.func_base.boundary_flux
-
-.. autofunction:: thrmfem.func_base._area_weighted_flux
-
-.. autofunction:: thrmfem.func_base.felupe_solver
-
-.. autofunction:: thrmfem.func_base.plot
+.. automodule:: thrmfem.func_base
+   :members:
+   :private-members:

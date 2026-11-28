@@ -3,7 +3,7 @@
 Data Loader
 ~~~~~~~~~~~
 
-Set data directory and load data for :class:`ISO_13786` to be used in `thrmFEM`.
+Set data directory and load data for :py:mod:`pyiso13786` to be used in `thrmFEM`.
 Define construction systems for use with module `func_base`.
 
 .. currentmodule:: thrmfem
@@ -13,7 +13,7 @@ Define construction systems for use with module `func_base`.
 
 .. autodata:: thrmfem.load_data.the_db
 
-.. code-include :: :meth:`Database.__init__`
+.. code-include:: :meth:`thrmfem.load_data.the_db.__init__`
     :language: python
     :link-at-bottom:
     :link-to-documentation:

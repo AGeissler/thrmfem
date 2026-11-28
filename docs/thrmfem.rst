@@ -15,3 +15,4 @@ available in the global namespace of thrmFEM where possible.
    thrmfem/func_utility
    thrmfem/func_base
    thrmfem/func_tabs
+   thrmfem/thermal_base

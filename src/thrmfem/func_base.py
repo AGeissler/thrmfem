@@ -1,32 +1,127 @@
 # -*- coding: utf-8 -*-
-"""
-This file is part of thrmFEM.
-
-thrmFEM is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-thrmFEM is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
-"""
+# This file is part of thrmFEM.
+#
+# thrmFEM is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# thrmFEM is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 import math
+from collections.abc import Callable, Mapping
+
 import numpy as np
 import pandas as pd
 import felupe as fp
 
+try:
+    from felupe import Plugin
+except ImportError:
+    from felupe.plugins import Plugin
+
 # Local imports
 try:
+    from .thermal_base import *
     from .load_data import fem_models, the_db
     from .func_utility import write_felupe_model_to_vtk
 except ImportError:  # pragma: no cover - fallback for script-style execution
-    from load_data import fem_models, the_db
-    from func_utility import write_felupe_model_to_vtk
+    from .thermal_base import *
+    from .load_data import fem_models, the_db
+    from .func_utility import write_felupe_model_to_vtk
+
+
+class ThermalDataCollectorPlugin(Plugin):
+    """Collect configured measurements after each completed FElupe substep.
+
+    Parameters
+    ----------
+    model : dict, optional
+        Model returned by :func:`build_felupe_model`. When provided, collect
+        material flux arrays and per-edge boundary flux arrays as used by
+        :func:`felupe_solver`.
+    measurements : mapping of str to callable, optional
+        Named measurements. Each callable receives ``(context, state)`` from
+        FElupe's ``after_substep`` hook and returns the value to store. Capture
+        materials, boundary regions or ramps in the callable as needed. Use
+        ``state.substepnumber`` to index a ramp for the current step.
+
+    Attributes
+    ----------
+    results : dict
+        A list of values per measurement, in substep order. With ``model``,
+        integer keys ``0..N-1`` contain material flux arrays, and keys
+        ``N`` and ``N+1`` contain the two boundary flux arrays in model
+        selection order. Named measurements use their supplied string keys.
+        The dictionary accumulates across steps and repeated job evaluations;
+        create a new collector to start a new history. Values returned by
+        measurements are stored as-is; return a copy of mutable data when
+        a snapshot is required.
+
+    Examples
+    --------
+    With a FElupe step, convection item, solid and boundary region already
+    defined, record a coefficient and a boundary heat flux::
+
+        import felupe as fem
+        from thrmfem import ThermalDataCollectorPlugin
+
+        collector = ThermalDataCollectorPlugin(measurements={
+            "hc": lambda context, state:
+                convection.results.convection_coefficient.mean(),
+            "q": lambda context, state:
+                solid.heat_flux_boundary(region=boundary_region),
+        })
+        job = fem.Job(steps=[step], plugins=[collector]).evaluate()
+        heat_flux = collector.results["q"]
+
+    Exceptions raised by a measurement propagate to the job evaluation.
+    """
+
+    def __init__(self, model=None, *, measurements: Mapping[str, Callable] | None = None):
+        self.model = model
+        self.measurements = dict(measurements) if measurements is not None else {}
+        if any(not isinstance(name, str) or not callable(measurement)
+               for name, measurement in self.measurements.items()):
+            raise ValueError("measurements must map string names to callables")
+        self._flux_data = {name: [] for name in self.measurements}
+        if model is not None:
+            self.materials = model['materials']
+            self.boundary_flux_selection = model['boundary_flux_selection']
+            self._flux_data.update({
+                i: [] for i in range(len(self.materials) + max(2, len(self.boundary_flux_selection)))
+            })
+
+    def after_substep(self, context, state):
+        """Record one value per configured measurement for a completed substep."""
+        values = {}
+        if self.model is not None:
+            for i, mat in enumerate(self.materials):
+                values[i] = mat.evaluate.stress(self.model['field_list'][i])[0][0].T
+
+            for boundary_index, selections in enumerate(self.boundary_flux_selection):
+                boundary_fluxes = [
+                    boundary_flux(material=material, selection=selection)
+                    for material, selection in zip(self.materials, selections)
+                ]
+                values[len(self.materials) + boundary_index] = (
+                    np.concatenate(boundary_fluxes) if boundary_fluxes else np.array([])
+                )
+
+        values.update({name: measurement(context, state)
+                       for name, measurement in self.measurements.items()})
+        for name, value in values.items():
+            self._flux_data[name].append(value)
+
+    @property
+    def results(self):
+        """Return the accumulated measurement histories."""
+        return self._flux_data
 
 
 def symmetric_bell_grid(
@@ -49,25 +144,25 @@ def symmetric_bell_grid(
     Parameters
     ----------
     start : float
-        First grid point
+        First grid point 'u0', i.e. x,y(,z) coordinates of the line origin.
     stop : float
-        Last grid point
+        Last grid point 'u1', i.e. x,y(,z) coordinates of the line end-point.
     initial_interval : float
-        Minimum spacing at ends
+        Minimum grid point spacing at both ends of the line.
     max_interval : float
-        Maximum spacing in the middle
-    growth_type : str, optional
-        'exponential' (default), 'linear', 'polynomial', 'custom'.
-    fraction_to_max : float, optional
-        Fraction of half-range used for growth phase, default = 0.3.
-    poly_power : float, optional
-        Polynomial exponent, default = 2.0.
+        Maximum grid point spacing in the center part of the line.
+    growth_type : str, default: 'exponential'
+        One of 'exponential', 'linear', 'polynomial', 'custom'.
+    fraction_to_max : float, default: 0.3
+        Fraction of half-range used for growth phase.
+    poly_power : float, default: 2.0
+        Polynomial exponent.
     growth_func : callable, optional
-        Custom growth function(distance_fraction) -> step_size, default = None.
+        Custom growth function(distance_fraction) -> step_size.
 
     Returns
     -------
-    Numpy array of points.
+    numpy.array of grid points on the line [u0, u1].
 
     """
     total_range = stop - start
@@ -350,8 +445,8 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
 
 def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk=False):
     r"""
-    Build mesh using FElupe.mesh.Grid() function which allows for using pre-defined
-    x,y-coordinates for cell vertices.
+    Build mesh using :class:`felupe.mesh.Grid` function which allows for using
+    pre-defined x,y-coordinates for cell vertices.
 
     Parameters
     ----------
@@ -366,7 +461,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
 
     Returns
     -------
-    Felupe model (materialised mesh w/ boundary conditions).
+    dict 'FElupe model' (materialised mesh w/ boundary conditions).
 
     """
     cn_type = fem_models[cn_sys]["type"]
@@ -479,7 +574,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
         def surface_heat_transfer(_loc, _h):
             _temp = fp.Field(_loc, dim=1)
             _fld = fp.FieldContainer([_temp])
-            return fp.thermal.SolidBodySurfaceHeatTransfer(
+            return SolidBodySurfaceHeatTransfer(
                        field=_fld,
                        coefficient=_h,  # W/(m^2 K)
                        temperature=20.0,  # °C
@@ -502,7 +597,7 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
                 fem_models[cn_sys]['materials'][material_index[imat]]
             ]
         materials.append(
-            fp.thermal.SolidBodyThermal(
+            SolidBodyThermal(
                 fld,
                 cur_mat.density,
                 cur_mat.specific_heat,
@@ -600,49 +695,6 @@ def t_air(t_s, t0_=20, amplitude=1, period_length=86400.0):
         t_ = t0_ + amplitude * np.sin(2*np.pi * t_s / period_length)
         return np.around(t_, 5)
     return t0_  # constant, for U-value
-
-
-def callback(stepnumber, substepnumber, substep, model, flux_data):
-    r"""
-    Extract time-step stress data (flux), shape(n_cells, 4) per substep for the whole
-    mesh and separately for the internal and external boundary surfaces.
-
-    Boundary flux array indices are stored in ``model['boundary_flux_selection']``.
-
-    Parameters
-    ----------
-    stepnumber : int
-        Current simulation step number.
-    substepnumber : int
-        Current substep number.
-    substep : int
-        Current substep.
-    model : dict
-        Felupe model returned from ``build_felupe_model()``.
-    flux_data : dict
-        Dictionary of desired callback variables.
-
-    Notes
-    -----
-    FElupe step simulation allows for a callback function which can be used for
-    time-step based manipulation or evaluation of variables. The examples
-    [Non-homogeneous shear](https://felupe.readthedocs.io/en/stable/examples/ex08_shear.html)
-    and
-    [Animated torsional-shear loading](https://felupe.readthedocs.io/en/stable/examples/ex17_torsion-gif.html)
-    use this functionality and show some possibilities.
-
-    """
-    for i, mat in enumerate(model['materials']):
-        flux_data[i].append(mat.evaluate.stress(model['field_list'][i])[0][0].T)
-
-    for boundary_index, selections in enumerate(model['boundary_flux_selection']):
-        boundary_fluxes = [
-            boundary_flux(material=material, selection=selection)
-            for material, selection in zip(model['materials'], selections)
-        ]
-        flux_data[len(model['materials']) + boundary_index].append(
-            np.concatenate(boundary_fluxes) if boundary_fluxes else np.array([])
-        )
 
 
 def _boundary_flux_selection(bmesh, boundary_mask):
@@ -749,9 +801,9 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
     """
     Area-weight flux by edge length and normalize by the model's projected (nominal)
     width, rather than plain-averaging over the developed air-contact surface. For
-    ribbed/stepped constructions the developed surface (incl. rib flanks) is longer
-    than the projected width, so a naive average under-reports the heat flow density
-    relative to the reference (footprint) area.
+    ribbed/stepped construction systems the developed surface (incl. rib flanks) is
+    longer than the projected width, so a naive average under-reports the heat flow
+    density relative to the reference (footprint) area.
 
     Parameters
     ----------
@@ -760,7 +812,8 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
     edge_lengths :
         Edge ...
     ref_length : float
-        Reference length for footprint area.
+        Reference length for footprint area, i.e. model height for type 'wall' and
+        model width for type 'ceil'.
 
     Returns
     -------
@@ -771,14 +824,17 @@ def _area_weighted_flux(raw_flux, edge_lengths, ref_length):
         return np.mean(flux_array, axis=1)
     return (flux_array @ edge_lengths) / ref_length
 
-def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
+def felupe_solver(model, transient=True, num_days=6,
+                  tstep=720, verbosity=0, paraview=None):
     r"""
-    Bespoke transient FElupe solver for thermal domain.
+    Bespoke transient or steady-state FElupe solver for thermal domain.
 
     Parameters
     ----------
     model : thrmFEM FElupe-based model
         whatever
+    transient : bool, default: True
+        Toggle for transient or steady-state calculation mode.
     num_days : integer, default: 12
         Number of days to simulate. The added surface resistance in the
         ``with_h=True`` case increases the system's time constant; 4 days is
@@ -787,7 +843,9 @@ def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
     tstep : integer, default 720
         Time step for transient simulation.
     verbosity : integer, default 0
-        Toggle for verbosity of run-time messages.
+        Toggle for verbosity of run-time messages from :class:`felupe.job.evaluate`.
+    paraview : str, default: None
+        File name (part) for output of paraview file(s).
 
     Returns
     -------
@@ -799,7 +857,7 @@ def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
         Time step used in simulation in (s).
 
     """
-    time = fp.thermal.TimeStep(model['materials'])
+    time = TimeStep(model['materials'])
 
     hours = num_days*24
     time_steps = fp.math.linsteps([0, hours*3600], num=int(hours*3600/tstep))
@@ -825,18 +883,19 @@ def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
         items = [time] + model['materials']
         step = fp.Step(items=items, ramp=ramp, boundaries=boundaries)
 
-    # Create callback-results variable.
-    flux_data = {i: [] for i, m in enumerate(model['materials'])}
-    flux_data[len(model['materials'])] = []
-    flux_data[len(model['materials'])+1] = []
+    # Create data collector plugin
+    data_collector = ThermalDataCollectorPlugin(model)
+
+    if paraview:
+        fnam = paraview + "res.xdmf"
+    else:
+        fnam = None
 
     job = fp.Job(
         steps=[step],
-        callback=callback,
-        model=model,
-        flux_data=flux_data).evaluate(
+        plugins=[data_collector]).evaluate(
             x0=model['field'],
-            filename="result.xdmf",  # result file for Paraview
+            filename=fnam,  # result file for Paraview
             point_data={"Temperature": lambda field, substep: model['temperature'].values},
             point_data_default=False,
             cell_data_default=False,
@@ -844,6 +903,7 @@ def felupe_solver(model, transient=True, num_days=6, tstep=720, verbosity=0):
         )
 
     # Postprocess.
+    flux_data = data_collector.results
     q_int = _area_weighted_flux(flux_data[len(model['materials'])],
                                 model['boundary_edge_lengths'][0],
                                 model['projected_length'])  # W/m2

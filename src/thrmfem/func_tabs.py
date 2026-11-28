@@ -1,33 +1,42 @@
 # -*- coding: utf-8 -*-
-"""
-This file is part of thrmFEM.
-
-thrmFEM is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-thrmFEM is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
-"""
+# This file is part of thrmFEM.
+#
+# thrmFEM is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# thrmFEM is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 from dataclasses import dataclass
 from typing import Optional
 import numpy as np
-import matplotlib.pyplot as plt
 
 import felupe as fem
+
+# Import Plugin from current felupe (requires felupe 12.0+)
+from felupe.plugins import Plugin
+
+# Local imports
+try:
+    from .thermal_base import *
+except ImportError:  # pragma: no cover - fallback for script-style execution
+    from thermal_base import *
 
 PRECISION=8  # Number of digits for all rounding of float values
 
 
 @dataclass
 class PipeLayer:
-    r""" A dataclass for the data of a pipe layer (in a slab).
+    r"""
+    A dataclass for the data of a pipe layer (in a slab). It is assumed that the slab
+    surface is in x,y directions and the slab thickness in z. It is further assumed that
+    the pipes extend along the y direction and the pipe grid is along the x direction.
 
     Parameters
     ----------
@@ -58,8 +67,12 @@ class PipeLayer:
 
 @dataclass
 class SlabData:
-    r""" A dataclass for the basic data of a slab. If a pipe layer is used
+    r"""
+    A dataclass for the basic data of a three-dimensional slab. If a pipe layer is given
     at instantiation, the slab is assumed to be thermally activated.
+
+    Methods of this class set up a cross-section of the three-dimensional slab using
+    x,z coordinates.
 
     Parameters
     ----------
@@ -77,11 +90,12 @@ class SlabData:
     # reinforcement_layer: Optional[ReinforcementLayer] = None
 
     def corner_points(self):
-        r"""Return slab corner points as 2d array(), use x and z values.
+        r"""
+        Return slab corner points as 2d numpy.array, use x and z values.::
 
-          3 - 4
-          |   |
-          1 - 2
+            3 - 4
+            |   |
+            1 - 2
         """
         x0 = self.origin[0]
         x1 = self.origin[0] + self.l_xyz[0]
@@ -94,28 +108,29 @@ class SlabData:
 
     # Base mesh data.
     def pipe_near_field_size(self):
-        r""" Side length of near fields, i.e. side length of plate sections.
+        r"""
+        Side length of near fields, i.e. side length of 'plate' sections.
         """
-        if pipe_layer:
-            return round(2*(2*pipe_layer.re), PRECISION)  # size of 'near field' mesh
+        if self.pipe_layer:
+            return round(2*(2*self.pipe_layer.re), PRECISION)  # size of 'near field' mesh
         return None
 
     def pipe_center_points(self):
-        r"""Calculate pipe center points ((currently including a mapping
-        to x-y!)).
+        r"""
+        Calculate pipe center points ((currently including a mapping to x-y!)).
 
         Returns
         -------
         list of tuples
             Center point coordinates (x,z->y) for all pipes in slab.
         """
-        if pipe_layer:
+        if self.pipe_layer:
             center_points = []
-            for p_ in range(pipe_layer.n_pipes):
+            for p_ in range(self.pipe_layer.n_pipes):
                 center_points.append(
-                    (round(self.origin[0] + pipe_layer.first_pipe_x +\
-                           p_*pipe_layer.pipe_distance, PRECISION),
-                           round(self.l_xyz[2]*pipe_layer.pipe_relative_z, PRECISION)
+                    (round(self.origin[0] + self.pipe_layer.first_pipe_x +\
+                           p_*self.pipe_layer.pipe_distance, PRECISION),
+                           round(self.l_xyz[2]*self.pipe_layer.pipe_relative_z, PRECISION)
                     )
                 )
             return center_points
@@ -123,18 +138,22 @@ class SlabData:
 
 
 class SlabMeshContainer:
-    r""" A class to set up a mesh container for a optionally hydronic slab
-    model.
+    r"""
+    A class to set up a mesh container for a optionally hydronic slab model.
 
     Parameters
     ----------
-    slab: SlabData
+    slab : :class:`thrmfem.SlabData`
         Basic geometry data for the slab, including an optional hydronic pipe
         layer.
+    n_points : int
+        Number of points used for pipe near-field edges.
 
     """
-    def __init__(self, slab):
+    def __init__(self, slab, n_points):
         self.slab = slab
+        self.n_points = n_points
+
         self.pipes_ri = None
         self.container = self.mesh_container()
 
@@ -145,28 +164,27 @@ class SlabMeshContainer:
 
     def _circle_points(self, radius, facets, center=(0,0), hemispheres=2):
         r"""
-        A mesh point coordinate generator for faceted circular FEM objects in two
+        A mesh point coordinate generator for faceted 'circular' FEM objects in two
         dimensions.
 
-        :param radius: Radius of circle.
-        :type radius: float
-        :param facets: Number of facets to use for circle or circle section.
-        :type facets: float
-        :param center: Cartesian coordinates of circle center.
-        :type center: tuple
-        :type hemispheres: integer
-        :param hemispheres: Number of hemispheres for which to generate coordinates.
-        :return: The coordinates of facet points.
-        :rtype: ndarray
+        Parameters
+        ----------
+        radius : float
+            Radius of circle.
+        facets : float
+            Number of facets to use for circle or circle section.
+        center : tuple of float
+            Cartesian coordinates of circle center.
+        hemispheres : integer, default: 2
+            Number of hemispheres for which to generate coordinates.
+
+        Returns
+        -------
+        numpy.array of circle points.
 
         Notes
         -----
         This function ...
-
-        Returns
-        -------
-        circle points: numpy 2d-array
-
         """
         n_add = 0
         if hemispheres < 2:
@@ -194,18 +212,20 @@ class SlabMeshContainer:
         n_mesh_points: integer
             Number of mesh points to use for plate edges.
 
-        Notes
-        -----
-
-         y ^  (here, y is used for 'area spread')
-           |
-           ------
-           |    |
-           ⊃---------> x
-
         Returns
         -------
         quarter hole in plate mesh
+
+
+        Notes
+        -----
+        A quarter circle is created at the bottom left corner of a block::
+
+            y ^  (here, y is used for 'area spread')
+              |
+              ------
+              |    |
+              ⊃---------> x
 
         """
         x_ = [center[0], center[0] + self.slab.pipe_near_field_size()]
@@ -265,14 +285,6 @@ class SlabMeshContainer:
                 centers[p_], n_mesh_points)
 
             # Create half hole mesh by mirroring top quarter along x-axis.
-            #
-            # y ^  (here, y is used for 'area spread')
-            #   |
-            #   ------
-            #   |    |
-            #   ⊃---------->
-            #   |    |     x
-            #   ------
             half_hole = fem.mesh.concatenate(
                 [quarter_hole,
                  quarter_hole.mirror(normal=[0, 1, 0],
@@ -302,22 +314,26 @@ class SlabMeshContainer:
 
         Parameters
         ----------
-        near_field: mesh
+        near_field : :class:`felupe.mesh.Mesh`
             Single near field mesh
         n_points_y: integer (optional)
             Number of mesh points to use for far fields.
 
         Returns
         -------
-        list: [mesh, mesh]
+        list : [mesh, mesh]
             Mesh above near_field, mesh below near_field.
 
+        Notes
+        -----
+        Vertice sequence::
+
+            3---4
+            |   |
+            1---2
+
+            (x0, y0), (x1, y0), (x0, y1), (x1, y1)
         """
-        #    3---4
-        #    |   |
-        #    1---2
-        #
-        # (x0, y0), (x1, y0), (x0, y1), (x1, y1)
         nf_x0, nf_y0 = np.round(
             near_field.points[near_field.get_point_ids_corners()][0],
             decimals=PRECISION)
@@ -347,7 +363,7 @@ class SlabMeshContainer:
 
         Returns
         -------
-        mesh:
+        mesh : :class:`felupe.mesh.Mesh`
             Filler mesh
         """
         _x0, _x1 = None, None
@@ -409,21 +425,22 @@ class SlabMeshContainer:
 
     def _create_all_fillers(self, near_fields):
         r"""
-        Create filler meshs for the slab.
-         z ^
-           |
-           ---- --- -- --- -- --- -- --- ----
-           |                                | upper mesh field
+        Create filler meshs for the slab.::
 
-           |     o      o      o      o     | left fill, n_pipes - 1 fillers, right fill
+            z \^
+              |
+              ---- --- -- --- -- --- -- --- ----
+              |                                | upper mesh field
 
-           |                                | lower mesh field
-           ---- --- -- --- -- --- -- --- -------------> x
-             0       1      2      3      3   pipe_idx
+              |     o      o      o      o     | left fill, n_pipes - 1 fillers, right fill
+
+              |                                | lower mesh field
+              ---- --- -- --- -- --- -- --- -------------> x
+                0       1      2      3      3   pipe_idx
 
         Returns
         -------
-        mesh:
+        mesh : :class:`felupe.mesh.Mesh`
             Complete filler mesh
         """
         far_fields = []
@@ -439,10 +456,22 @@ class SlabMeshContainer:
             merge_duplicate_points(decimals=PRECISION)
 
     def mesh_container(self):
-        r"""Put slab model together.
+        r"""
+        Put slab model together.
+
+        Set up one mesh per material. If a material spans across multiple areas, the
+        separate rectangles are collected in a :class:`felupe.MeshContainer>` and are
+        merged into one mesh per material.
+
+        Add the material meshes to a mesh container to generate the overall construction
+        mesh.
+
+        Returns
+        -------
+        :class:`felupe.mesh.MeshContainer` of material meshs.
         """
         pipe_near_fields, n_points_circle = self._create_pipe_near_fields(
-            n_mesh_points=n_points
+            n_mesh_points=self.n_points
         )
 
         fillers = self._create_all_fillers(pipe_near_fields)
@@ -452,17 +481,16 @@ class SlabMeshContainer:
         pipes = []
 
         base_line = fem.mesh.Line(n=n_points_circle)
-        for cntr in the_slab.pipe_center_points():
-            self.pipes_ri.append(self._circle_points(pipe_layer.ri, n_points_circle, cntr))
-            p_ri = base_line.copy(points=self._circle_points(pipe_layer.ri, n_points_circle, cntr))
-            p_re = base_line.copy(points=self._circle_points(pipe_layer.re, n_points_circle, cntr))
+        for cntr in self.slab.pipe_center_points():
+            self.pipes_ri.append(
+                self._circle_points(self.slab.pipe_layer.ri, n_points_circle, cntr))
+            p_ri = base_line.copy(
+                points=self._circle_points(self.slab.pipe_layer.ri, n_points_circle, cntr))
+            p_re = base_line.copy(
+                points=self._circle_points(self.slab.pipe_layer.re, n_points_circle, cntr))
 
-            pipes.append(p_ri.fill_between(p_re, n=pipe_layer.n_pipe_wall))
+            pipes.append(p_ri.fill_between(p_re, n=self.slab.pipe_layer.n_pipe_wall))
 
-        # Set up one mesh per material. If a material consists of multiple areas, the
-        # separate rectangles are collected in a :class:`mesh container
-        # <felupe.MeshContainer>` and are merged into one mesh per material. These
-        # meshes per material are then added to a mesh container for the construction.
         pipe_container = fem.MeshContainer(
             pipes,
             merge=True,
@@ -488,7 +516,7 @@ class SlabMeshContainer:
 
 @dataclass
 class ThermalState:
-    """Encapsulates thermal field and material data for the slab."""
+    """Encapsulate thermal field and material data for the slab."""
     field: Optional = None
     temperature: Optional = None
     materials: list = None
@@ -500,16 +528,18 @@ class ThermalState:
 
 @dataclass
 class BoundaryConditions:
-    """Encapsulates slab boundary conditions (top/bottom surfaces)."""
+    """Encapsulate slab boundary conditions (top/bottom surfaces)."""
     top_region: Optional = None
     bottom_region: Optional = None
     top_heat_transfer: Optional = None
     bottom_heat_transfer: Optional = None
+    hs_top: float = 7.69  # W/(m^2 K)
+    hs_bottom: float = 5.0  # W/(m^2 K)
 
 
 @dataclass
 class PipeModel:
-    """Encapsulates pipe-specific FEM model data."""
+    """Encapsulate pipe-specific FEM model data."""
     pipe_region: list = None
     pipe_flux: list = None
 
@@ -521,23 +551,21 @@ class PipeModel:
 
 
 class SlabBoundaryConditions:
-    """Helper class to set up and manage slab boundary conditions."""
+    """Helper class to set up and manage slab boundary conditions.
 
+    Parameters
+    ----------
+    mesh : :class:`felupe.mesh.Mesh`
+        The mesh object for the slab
+    mesh_container : :class:`thrmfem.SlabMeshContainer`
+        Container with mesh and geometry info
+    boundaries : :class:`thrmfem.BoundaryConditions`
+        Data object to store boundary condition objects
+    pipes : :class:`thrmfem.PipeModel`
+        Data object to store pipe-specific objects
+    """
     def __init__(self, mesh, mesh_container, boundaries, pipes):
-        """
-        Initialize boundary conditions setup helper.
-
-        Parameters
-        ----------
-        mesh : felupe mesh
-            The mesh object for the slab
-        mesh_container : SlabMeshContainer
-            Container with mesh and geometry info
-        boundaries : BoundaryConditions
-            Data object to store boundary condition objects
-        pipes : PipeModel
-            Data object to store pipe-specific objects
-        """
+        """Initialize boundary conditions setup helper."""
         self.mesh = mesh
         self.mesh_container = mesh_container
         self.boundaries = boundaries
@@ -545,7 +573,7 @@ class SlabBoundaryConditions:
 
     def setup(self, flux_value=None):
         """
-        Setup all slab boundary conditions including optional pipe heat flux.
+        Set up all slab boundary conditions including optional pipe heat flux.
 
         Parameters
         ----------
@@ -557,16 +585,18 @@ class SlabBoundaryConditions:
             self._setup_pipe_heat_flux(flux_value)
 
     def _setup_slab_surfaces(self):
-        """Define surface heat transfer coefficients for top and bottom surfaces."""
+        """
+        Define surface heat transfer coefficients for top and bottom surfaces.
+        """
         # Bottom surface
         self.boundaries.bottom_region = fem.RegionQuadBoundary(
             self.mesh, mask=self.mesh.y == self.mesh.y.min())
         bottom_temperature = fem.Field(self.boundaries.bottom_region, dim=1)
         bottom_field = fem.FieldContainer([bottom_temperature])
 
-        self.boundaries.bottom_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
+        self.boundaries.bottom_heat_transfer = SolidBodySurfaceHeatTransfer(
             field=bottom_field,
-            coefficient=5.0,  # W/(m^2 K)
+            coefficient=self.boundaries.hs_bottom,
             temperature=20.0,  # °C
         )
 
@@ -576,26 +606,26 @@ class SlabBoundaryConditions:
         top_temperature = fem.Field(self.boundaries.top_region, dim=1)
         top_field = fem.FieldContainer([top_temperature])
 
-        self.boundaries.top_heat_transfer = fem.thermal.SolidBodySurfaceHeatTransfer(
+        self.boundaries.top_heat_transfer = SolidBodySurfaceHeatTransfer(
             field=top_field,
-            coefficient=7.69,  # W/(m^2 K)
+            coefficient=self.boundaries.hs_top,
             temperature=20.0,  # °C
         )
 
     def _setup_pipe_heat_flux(self, flux_value):
         """
-        Define the heat flux injected to the pipes.
+        Set the heat flux injected by the pipes using :class:`felupe.thermal.SolidBodyHeatFlux`.
 
         Parameters
         ----------
         flux_value : float
-            The heat flux to be injected in W/m2.
+            The specific heat flux :math:`q_p` to be injected in (W/m2).
 
         Notes
         -----
-        The flux is defined for all pipes according to the pipe-flux equation.
-        The overall embedded pipe length is p_len in (m), total injected
-        heat is q_p in (W).
+        The flux value given here should be defined for the overall embedded pipe length
+        :math:`p_{len}` in (m) according to a pertinent pipe-flux equation. The total
+        injected heat is :math:`Q_p` in (W).
         """
         for idx, p in enumerate(self.mesh_container.pipes_ri):
             # Create mask for pipe inner radius points
@@ -604,26 +634,31 @@ class SlabBoundaryConditions:
             ).all(axis=2).any(axis=1)
             self.pipes.pipe_region.append(fem.RegionQuadBoundary(self.mesh, mask=mask))
             pipe_field = fem.FieldContainer([fem.Field(self.pipes.pipe_region[idx], dim=1)])
-            self.pipes.pipe_flux.append(fem.thermal.SolidBodyHeatFlux(
+            self.pipes.pipe_flux.append(SolidBodyHeatFlux(
                 field=pipe_field,
                 heat_flux=flux_value
             ))
 
 
 class SlabFemModel:
-    r"""Set up FEM model of a slab. This can optionally have a hydronic pipe
-    layer for heating/cooling.
-    """
-    def __init__(self, slab_mesh_container, material_dict):
-        """
-        Initialize the slab FEM model with grouped attributes.
+    r"""
+    Set up (2d) FEM model of a slab. This can optionally have a hydronic pipe layer for
+    heating/cooling.
 
-        Parameters
-        ----------
-        slab_mesh_container : SlabMeshContainer
-            Container with mesh geometry and pipe information
-        material_dict : dict
-            Dictionary with material properties (density, specific_heat, thermal_conductivity)
+    Parameters
+    ----------
+    slab_mesh_container : :class:`thrmfem.SlabMeshContainer`
+        Container with mesh geometry and (optional) pipe information.
+    material_dict : dict
+        Dictionary with material properties (density, specific_heat, thermal_conductivity)
+    tinit : float, optional
+        The temperature value for top level field initialisation in (°C).
+    flux_value : float, optional
+        The desired pipe heat flux value per pipe inside face area in (W/m2). Negative
+        values indicate heat injection into the slab.
+    """
+    def __init__(self, slab_mesh_container, material_dict, tinit=20., flux_value=0.0):
+        """Initialize the slab FEM model with grouped attributes.
         """
         self.mesh_container = slab_mesh_container
         self.material_data = material_dict
@@ -634,7 +669,44 @@ class SlabFemModel:
         self.boundaries = BoundaryConditions()
         self.pipes = PipeModel()
 
+        self._tinit = tinit
+        self._flux_value = flux_value
+
         self.slab_fem_model()
+
+    @property
+    def tinit(self):
+        r"""Top level field initialisation temperature in (°C). Setting this
+        value after model creation updates the temperature field in place.
+        """
+        return self._tinit
+
+    def set_tinit(self, value):
+        """Set top level field initialisation temperature in (°C)."""
+        self._tinit = value
+        if self.thermal.temperature is not None:
+            self.thermal.temperature.values[:] = value
+
+    def set_surface_coefficients(self, hs_top=None, hs_bottom=None):
+        r"""Set the top and/or bottom surface heat transfer coefficient, updating
+        the existing boundary items in place."""
+        if hs_top is not None:
+            self.boundaries.hs_top = hs_top
+            self.boundaries.top_heat_transfer._update_coefficient(hs_top)
+        if hs_bottom is not None:
+            self.boundaries.hs_bottom = hs_bottom
+            self.boundaries.bottom_heat_transfer._update_coefficient(hs_bottom)
+
+    @property
+    def flux_value(self):
+        r"""Pipe heat flux value in (W/m2)."""
+        return self._flux_value
+
+    def set_flux_value(self, value):
+        r"""Set the pipe heat flux value, updating existing pipe flux items in place."""
+        self._flux_value = value
+        for item in self.pipes.pipe_flux:
+            item.update(value)
 
     def _build_slab_fem_model(self, t_init: float):
         r"""
@@ -666,7 +738,7 @@ class SlabFemModel:
                                       self.material_data['specific_heat'],
                                       self.material_data['thermal_conductivity']):
             self.thermal.materials.append(
-                fem.thermal.SolidBodyThermal(
+                SolidBodyThermal(
                     field=mfield,
                     mass_density=rho,
                     specific_heat_capacity=cp,
@@ -685,137 +757,70 @@ class SlabFemModel:
             The desired pipe heat flux value.
 
         """
-        bc_helper = SlabBoundaryConditions(self.mesh, self.mesh_container, self.boundaries, self.pipes)
+        bc_helper = SlabBoundaryConditions(self.mesh, self.mesh_container,
+                                           self.boundaries, self.pipes)
         bc_helper.setup(flux_value=flux_value)
 
     def slab_fem_model(self):
         r"""Put it all together."""
-        self._build_slab_fem_model(20.)
-        self._set_slab_boundary_conditions(flux_value=-294.6)
+        self._build_slab_fem_model(self._tinit)
+        self._set_slab_boundary_conditions(flux_value=self._flux_value)
 
 
-    def callback(self, stepnumber, substepnumber, substep, flux_data):
-        r"""Save mean surface heat flux at internal and external boundaries for
-        postprocessing. A callback-function records specified data after each
-        completed time step.
 
-        The mean surface heat flux is calculated by the
-        :meth:`~felupe.thermal.SolidBodyThermal.heat_flux_boundary` method of the
-        thermal solid body, which returns the integrated surface heat flux for a
-        given boundary region and time step. The mean surface heat flux is stored in
-        the ``flux_data`` dictionary, which is passed to the callback function as
-        an argument.
 
+class SlabFemModelDataCollectorPlugin(Plugin):
+    r"""A plugin to collect thermal data from SlabFemModel during job evaluation.
+
+    This plugin collects mean surface heat flux at internal and external boundaries 
+    after each completed time step. Requires felupe 12.0+.
+
+    Parameters
+    ----------
+    slab_model : SlabFemModel
+        The slab FEM model instance to collect data from.
+
+    """
+
+    def __init__(self, slab_model):
+        """Initialize the data collector plugin.
+
+        Parameters
+        ----------
+        slab_model : SlabFemModel
+            The slab FEM model instance
         """
-        heat_flux = self.thermal.materials[0].heat_flux_boundary
-        flux_data["top"].append(heat_flux(region=self.boundaries.top_region))
-        flux_data["bottom"].append(heat_flux(region=self.boundaries.bottom_region))
+        self.slab_model = slab_model
+        self._data = {
+            "top": [],
+            "bottom": [],
+            "pipes": [],
+        }
+
+    def after_substep(self, context, state):
+        """Called after each completed substep (time step).
+
+        Parameters
+        ----------
+        context : felupe.Context
+            The context object containing current state information
+        state : felupe.SubstepState
+            The state of the current substep
+        """
+        heat_flux = self.slab_model.thermal.materials[0].heat_flux_boundary
+        self._data["top"].append(heat_flux(region=self.slab_model.boundaries.top_region))
+        self._data["bottom"].append(heat_flux(region=self.slab_model.boundaries.bottom_region))
 
         # Only process pipes if they exist (hydronic system)
-        if self.pipes.pipe_region:
+        if self.slab_model.pipes.pipe_region:
             pflux = 0.
-            for p_ in self.pipes.pipe_region:
+            for p_ in self.slab_model.pipes.pipe_region:
                 pflux += heat_flux(region=p_)
-            flux_data["pipes"].append(pflux / len(self.pipes.pipe_region))
+            self._data["pipes"].append(pflux / len(self.slab_model.pipes.pipe_region))
         else:
-            flux_data["pipes"].append(0.)
+            self._data["pipes"].append(0.)
 
-
-# Define pipe layer and slab.
-pipe_layer = PipeLayer(
-    ri=0.01,
-    re=0.013,
-    n_pipes=4,
-    first_pipe_x=0.2,
-    pipe_relative_z=0.5,
-    pipe_distance=0.2,
-    n_pipe_wall=4
-)
-
-the_slab = SlabData(
-    [1.0, 1.0, 0.22],  # l_xyz
-    [0., 0., 0.],  # x0, y0, z0
-    pipe_layer=pipe_layer
-)
-
-n_points = 6  # mesh points per pipe_near_field_size
-
-the_slab_mesh = SlabMeshContainer(the_slab)
-
-material_data = {
-    'density': [700, 2100],  # kg/m^3
-    'specific_heat': [1000, 1000],  # J/(kg K)
-    'thermal_conductivity': [0.3, 2.1]  # W/(m K)
-}
-
-the_model = SlabFemModel(the_slab_mesh, material_data)
-
-N_DAYS = 1
-N_TIMESTEPS = int(N_DAYS * 24 * 3600 / 720)
-
-time_steps = fem.math.linsteps([0, N_DAYS * 24 * 3600], num=N_TIMESTEPS)[1:]
-
-# %%
-# The time step item is created with the thermal solid bodies. It must be
-# located as the first item in the step to properly update the time step in the
-# materials. The internal and external heat transfer item values are defined
-# in the ramp, which specifies how their values change over time. Finally, a
-# job is created with the step and the callback function, and evaluated with
-# the top-level temperature field. A result file is created for visualization
-# in Paraview, and the temperature field is saved as point-data in the result
-# file.
-object_list = [*the_model.thermal.materials, the_model.boundaries.top_heat_transfer,
-               the_model.boundaries.bottom_heat_transfer] + the_model.pipes.pipe_flux
-
-time = fem.thermal.TimeStep(object_list)
-
-t_int = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
-t_ext = fem.math.linsteps([21, 21], num=N_TIMESTEPS)[1:]
-
-ramp = {
-    time: time_steps,
-    the_model.boundaries.top_heat_transfer: t_int,
-    the_model.boundaries.bottom_heat_transfer: t_ext,
-}
-
-step = fem.Step(
-    items=object_list,
-    ramp=ramp,
-)
-
-ts_data = {"top": [], "bottom": [], "pipes": []}
-
-job = fem.Job(steps=[step], callback=the_model.callback, flux_data=ts_data).evaluate(
-    x0=the_model.thermal.field,
-    filename="result.xdmf",  # create a result file for Paraview
-    point_data={"Temperature": lambda field, substep: the_model.thermal.temperature.values},
-    point_data_default=False,
-    cell_data_default=False,
-)
-
-
-# %%
-# Internal and external surface heat flux values are plotted over time.
-fig, ax = plt.subplots()
-ax.plot(time_steps / 3600, ts_data["top"], color="C3", label="top")
-ax.plot(time_steps / 3600, ts_data["bottom"], color="C0", label="bottom")
-ax.plot(time_steps / 3600, ts_data["pipes"], color="C1", label="pipes")
-
-tmin, tmax = ax.get_xlim()
-ax.plot([tmin, tmax], np.zeros(2), "black", lw=0.5)
-
-text_kwargs = {"transform": ax.transAxes, "ha": "center", "va": "center"}
-ax.text(0.5, 0.97, "heat goes here", **text_kwargs)
-ax.text(0.5, 0.03, "heat goes there", **text_kwargs)
-
-ax.legend()
-ax.set(xlim=(tmin, tmax),
-       xlabel="time in h",
-       ylabel=r"surface heat flux in W/m$^2$")
-
-
-# %%
-# A view on the temperature field at the end of the simulation period
-# visualizes the temperature distribution.
-view = the_model.mesh.view(point_data={"Field": the_model.thermal.temperature.values})
-view.plot("Field", scalar_bar_vertical=True).show()
+    @property
+    def results(self):
+        """Return the collected thermal data."""
+        return self._data

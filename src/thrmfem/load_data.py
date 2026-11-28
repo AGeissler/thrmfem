@@ -1,20 +1,18 @@
 # -*- coding: utf-8 -*-
-"""
-This file is part of thrmFEM.
-
-thrmFEM is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-thrmFEM is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
-"""
+# This file is part of thrmFEM.
+#
+# thrmFEM is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# thrmFEM is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 from pathlib import Path
 import numpy as np
 
@@ -30,7 +28,7 @@ except ImportError:
     import importlib_resources
     PACKAGE_DATA_DIR = Path(str(importlib_resources.files('thrmfem').joinpath('data')))
 
-from ISO_13786 import Database
+from pyiso13786 import Database
 
 
 USER_DATA_DIR = Path.home() / ".thrmfem" / "data"
@@ -44,6 +42,7 @@ User data directory follows platform convention. MacOS example: ~/.thrmfem/data.
 # ..  note::
 #     This feature does not yet work, code by Github:Copilot incomplete.
 #     To add custom data, users should create files in: ~/.thrmfem/data/
+#
 DATA_DIRS = [PACKAGE_DATA_DIR]
 if USER_DATA_DIR.exists():
     DATA_DIRS.append(USER_DATA_DIR)
@@ -58,6 +57,18 @@ r"""Singleton database instance for [ISO_13786]_ package data found in `DATA_DIR
 # %%
 # Definition of FEM construction system models as dicts.
 fem_models = {
+    "test_wall" : {
+        "type": "wall",  # boundary cnd's "left" and "right"
+        "xmin": 0.0,
+        "ymin": 0.0,
+        "dx": [0.05, 0.15, 0.018],  # column width, m
+        "dy": [0.20],  # 0.05, 0.10],  # row height, m
+        "material_matrix" : np.array([[0, 1, 2]]),
+                                      # [0, 1, 2],
+                                      # [0, 1, 2]]),
+        "materials": ['Insulation_panel_HTflx', 'Concrete_2400_HTflx',
+                      'plasterboard_HTflx', ]
+    },
     "wood-frame_18x0x250" : {
         "type": "wall",  # boundary cnd's "left" and "right"
         "xmin": 0.0,
@@ -80,18 +91,6 @@ fem_models = {
                                       [0, 1, 0]]),
         "materials": ['plasterboard_HTflx', 'Insulation_panel_HTflx',
                       'Bauholz_Mittel_M1']
-    },
-    "test_wall" : {
-        "type": "wall",  # boundary cnd's "left" and "right"
-        "xmin": 0.0,
-        "ymin": 0.0,
-        "dx": [0.05, 0.15, 0.018],  # column width, m
-        "dy": [0.20],  # 0.05, 0.10],  # row height, m
-        "material_matrix" : np.array([[0, 1, 2]]),
-                                      # [0, 1, 2],
-                                      # [0, 1, 2]]),
-        "materials": ['Insulation_panel_HTflx', 'Concrete_2400_HTflx',
-                      'plasterboard_HTflx', ]
     },
     "composite_ceiling": {
         "type": "ceil",  # boundary cnd's "top" and "bottom"

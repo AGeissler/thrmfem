@@ -1,3 +1,6 @@
+from . import (
+    thermal_base
+)
 from .__about__ import __version__
 
 __all__ = [
@@ -15,6 +18,7 @@ __all__ = [
     "symmetric_bell_grid",
     "build_felupe_model",
     "felupe_solver",
+    "ThermalDataCollectorPlugin",
     "plot",
     "PipeLayer",
     "SlabData",
@@ -25,10 +29,41 @@ __all__ = [
     "create_user_data_dir",
     "get_all_data_dirs",
     "find_data_file",
+    "FreeConvection",
+    "SolidBodyHeatFlux",
+    "SolidBodySurfaceHeatTransfer",
+    "SolidBodySurfaceConvection",
+    "SolidBodySurfaceRadiation",
+    "SolidBodyThermal",
+    "TimeStep",
 ]
 
 
 def __getattr__(name):
+    if name in {"SolidBodyHeatFlux", "SolidBodySurfaceHeatTransfer",
+                "SolidBodySurfaceConvection", "SolidBodySurfaceRadiation",
+                "SolidBodyThermal", "TimeStep"}:
+        from .thermal_base import (
+            SolidBodyHeatFlux,
+            SolidBodySurfaceHeatTransfer,
+            SolidBodySurfaceConvection,
+            SolidBodySurfaceRadiation,
+            SolidBodyThermal,
+            TimeStep,
+        )
+        return {
+            "SolidBodyHeatFlux": SolidBodyHeatFlux,
+            "SolidBodySurfaceHeatTransfer": SolidBodySurfaceHeatTransfer,
+            "SolidBodySurfaceConvection": SolidBodySurfaceConvection,
+            "SolidBodySurfaceRadiation": SolidBodySurfaceRadiation,
+            "SolidBodyThermal": SolidBodyThermal,
+            "TimeStep": TimeStep,
+        }[name]
+    if name in {"FreeConvection"}:
+        from ._free_convection import FreeConvection
+        return {
+            "FreeConvection": FreeConvection
+        }[name]
     if name in {"the_db", "fem_models"}:
         from .load_data import the_db, fem_models
         return {
@@ -59,20 +94,30 @@ def __getattr__(name):
             "crangf": crangf,
             "find_replacement_specific_heat": find_replacement_specific_heat
         }[name]
-    if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver", "plot"}:
-        from .func_base import symmetric_bell_grid, build_felupe_model, felupe_solver, plot
+    if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver", "plot",
+                "ThermalDataCollectorPlugin"}:
+        from .func_base import (symmetric_bell_grid, build_felupe_model, felupe_solver,
+                                plot, ThermalDataCollectorPlugin)
         return {
             "symmetric_bell_grid": symmetric_bell_grid,
             "build_felupe_model": build_felupe_model,
             "felupe_solver": felupe_solver,
+            "ThermalDataCollectorPlugin": ThermalDataCollectorPlugin,
             "plot": plot,
         }[name]
-    if name in {"PipeLayer", "SlabData", "SlabMeshContainer", "SlabBoundaryConditions"}:
-        from .func_tabs import PipeLayer, SlabData
+    if name in {"PipeLayer", "SlabData", "SlabMeshContainer", "SlabBoundaryConditions", "SlabFemModel"}:
+        from .func_tabs import (
+            PipeLayer,
+            SlabData,
+            SlabMeshContainer,
+            SlabBoundaryConditions,
+            SlabFemModel
+        )
         return {"PipeLayer": PipeLayer,
                 "SlabData": SlabData,
                 "SlabMeshContainer": SlabMeshContainer,
-                "SlabBoundaryConditions": SlabBoundaryConditions
+                "SlabBoundaryConditions": SlabBoundaryConditions,
+                "SlabFemModel": SlabFemModel
                 }[name]
     if name in {"get_package_data_dir", "get_user_data_dir", "create_user_data_dir",
                 "get_all_data_dirs", "find_data_file"}:

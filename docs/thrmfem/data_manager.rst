@@ -3,17 +3,11 @@
 Data Manager
 ~~~~~~~~~~~~
 
-Data managment utility functions for :class:`ISO_13786` data to be used in `thrmFEM`.
+Data managment utility functions for :class:`pyiso13786.database.Database` data to be
+used in `thrmFEM`.
 
 .. currentmodule:: thrmfem
 
-.. autofunction:: thrmfem.data_manager.get_package_data_dir
-
-.. autofunction:: thrmfem.data_manager.get_user_data_dir
-
-.. autofunction:: thrmfem.data_manager.create_user_data_dir
-
-.. autofunction:: thrmfem.data_manager.get_all_data_dirs
-
-.. autofunction:: thrmfem.data_manager.find_data_file
-
+.. automodule:: thrmfem.data_manager
+   :members:
+   :private-members:

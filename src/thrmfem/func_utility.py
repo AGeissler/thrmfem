@@ -1,20 +1,18 @@
 # -*- coding: utf-8 -*-
-"""
-This file is part of thrmFEM.
-
-thrmFEM is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-thrmFEM is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
-"""
+# This file is part of thrmFEM.
+#
+# thrmFEM is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# thrmFEM is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -47,6 +45,9 @@ def merge_blocks(mat_matrix, _dx, _dy, xmin=0., ymin=0., merge=True):
     r"""
     Merge contiguous cells with the same material into maximal, grid-aligned
     rectangles, or return individual cells.
+
+    .. note::
+        Code fails for non-simple composite construction systems!
 
     Parameters
     ----------
@@ -293,7 +294,7 @@ def plot_boundary_lines(mesh, internal_mask, external_mask, no_file=True,
                color='red', s=8, label='Internal boundary')
     ax.scatter(points[external_mask, 0], points[external_mask, 1],
                color='blue', s=8, label='External boundary')
-    ax.set_aspect('equal')
+    ax.set_aspect('equal')  # ToDo: aspect ratio should reflect model side-ratio!
     ax.set_xlabel('X [m]')
     ax.set_ylabel('Y [m]')
     ax.grid(True, alpha=0.3)
@@ -395,7 +396,12 @@ def bell_grid_tester(bell_fun, growth_fun, p0=0, p1=0.018):
 
 
 def harmonic_amplitude(values, time_hours, period_hours=24.0):
-    """Calculate the harmonic amplitude from time-series data.
+    r"""Calculate the harmonic amplitude :math:`\phi` from time-series data according to
+
+    .. math::
+        \omega &= \frac{2\,\pi}{T}
+
+        \Phi &= ...
 
     Parameters
     ----------
@@ -404,11 +410,11 @@ def harmonic_amplitude(values, time_hours, period_hours=24.0):
     time_hours : numpy array
         Time stamp for values.
     period_hours : float, default: 24.0
-        Desired period length for evaluation.
+        Period length T of exitation and thus for evaluation.
 
     Returns
     -------
-
+    numpy.ndarray of amplitude
     """
     values = np.asarray(values, dtype=float)
     time_hours = np.asarray(time_hours, dtype=float)
@@ -425,7 +431,7 @@ def harmonic_amplitude(values, time_hours, period_hours=24.0):
     return np.hypot(coefficients[1], coefficients[2])
 
 
-def postprocess(construction_name, resdf, dt):
+def postprocess(construction_name, resdf, dt, period_hours=24.0, harmonic=True):
     r"""Simple postprocessor for the evaluation of 'internal thermal capacity' according
     to the approach described in [krec_berechnung_2007]_.
 
@@ -437,32 +443,31 @@ def postprocess(construction_name, resdf, dt):
         Dataframe containing results data for construction.
     df : int
         Timestep in seconds.
+    period_hours : float, default: 24.0
+        Desired period length of exitation and for evaluation.
+    harmonic : bool, default: True
+        Toggle for mode of heat flux amplitude calculation (simple maximum value or
+        harmonic).
 
     Returns
     -------
     dict of result values.
 
+    Notes
+    -----
+    The heat flux values :math:`q_{int,avg}` and :math:`q_{ext,avg}` which are returned
+    from the method :py:func:`thrmfem.func_base.felupe_solver` are normalized to the
+    model's projected (nominal) reference area and thus have the unit (W/m2). This is
+    also the case for ribbed/stepped construction systems (see felupe_solver()'s
+    area-weighted flux integration); therefore, :py:func:`thrmfem.func_utility.crangf`
+    must not be normalized again by an arbitrary model dimension.
 
     .. [krec_berechnung_2007] K. Krec, “Berechnung der spezifischen Wärmekapazität der
                               Ersatzkonstruktion”, Büro für Bauphysik, Schönberg am
                               Kamp, A2, Nov. 2007.
-
     """
-    # Use last day of data.
-    resdf = resdf.iloc[-int(24*3600/dt+1):]
-
-    # q_int_avg/q_ext_avg are already normalized to the model's projected
-    # (nominal) reference area (W/m2), including for ribbed/stepped
-    # constructions (see felupe_solver()'s area-weighted flux integration);
-    # crangf() must not be normalized again by an arbitrary model dimension.
-    _len = 1.0
-
-    # U-value (partition): (2*0.13 + 2*0.018/0.4 + 0.25/0.035)^(-1) =
-    # 1/7.49285714 = 0.13346 W(m2 K)
-    # q(20 K) = 2.6692 W/m2
-    #
-    # resdf.iloc[-1]['q_int_avg (W/m2)']
-    # Out[26]: 2.672
+    # Use last 'period_hours' of data.
+    resdf = resdf.iloc[-int(period_hours*3600/dt+1):]
 
     # Assume dt to be equal for int and ext as exitation is symmetrical for ISO 13786.
     excite_dt = round(max(resdf["T_int (°C)"]) - min(resdf["T_int (°C)"]), 4)
@@ -470,29 +475,18 @@ def postprocess(construction_name, resdf, dt):
 
     time_hours = resdf["Time (h)"].to_numpy()
 
-    m_phi_int = round(
-        harmonic_amplitude(
-            resdf["q_int_avg (W/m2)"],
-            time_hours,
-        ),
-        4,
-    )
+    if harmonic:
+        m_phi_int = round(harmonic_amplitude(resdf["q_int_avg (W/m2)"], time_hours), 4)
+        m_phi_ext = round(harmonic_amplitude(resdf["q_ext_avg (W/m2)"], time_hours), 4)
+    else:
+        m_phi_int = round(max(resdf["q_int_avg (W/m2)"]), 4)
+        m_phi_ext = round(max(resdf["q_ext_avg (W/m2)"]), 4)
 
-    m_phi_ext = round(
-        harmonic_amplitude(
-            resdf["q_ext_avg (W/m2)"],
-            time_hours,
-        ),
-        4,
-    )
-
-    c_wh_int = round(crangf(m_phi_int, amp_t, l=_len), 3)
-    c_wh_ext = round(crangf(m_phi_ext, amp_t, l=_len), 3)
+    c_wh_int = round(crangf(m_phi_int, amp_t), 3)
+    c_wh_ext = round(crangf(m_phi_ext, amp_t), 3)
 
     # w/o wood frame: SIA: 6.27, HTflux: 6.173 (-1.5 %)
     # func_fem_felupe: 6.157 => -0.3 % (vs. HTflux)
-    # w/ wood frame HTflux: 6.465
-    # func_fem_felupe: 7.113 => +10 %
 
     return {construction_name:
                {"excite dt": excite_dt,
@@ -505,23 +499,31 @@ def postprocess(construction_name, resdf, dt):
            }
 
 
-def crangf(phi, a_t, l=1.0):
+def crangf(phi, a_t, period_hours=24.0, l=1.0):
     r"""
-    Function to calculate specific transient thermal capacity C in
-    :math:`Wh/(m^{2} K)` based on heat flux amplitude and exitation
-    temperature amplitude from 2d transient results.
+    Calculate specific transient thermal capacity C/A according to
+
+    .. math::
+        \frac{C}{A} = \Phi\,\frac{T}{\pi\,2\,l\,a_\theta}
 
     Parameters
     ----------
     phi: float
-        <tbc>
+        Surface average maximum or harmonic heat flux amplitude from 2d transient
+        calculation.
     a_t: float
-        <tbc>
+        Exitation temperature amplitude used in 2d transient calculation.
+    period_hours : float, default: 24.0
+        Desired period length of exitation and for evaluation.
     l: float, default: 1.0
-        Length of construction model, used for calculation of area.
+        Length of construction model simulated; used for conversion to area-specific
+        value if :math:`\Phi` given is not already per unit area.
 
+    Returns
+    -------
+    float C/A in :math:`Wh/(m^{2} K)`
     """
-    ret = 24/np.pi/2/l
+    ret = period_hours/np.pi/2/l
     ret *= phi
     if a_t > 0:
         return ret/a_t
