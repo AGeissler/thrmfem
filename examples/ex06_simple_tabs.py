@@ -247,7 +247,7 @@ pipe_heat_flux = np.concatenate(
 model_list = [*materials, side1_heat_transfer, side2_heat_transfer,
               top_convection, bottom_convection, top_radiation, bottom_radiation]
 
-time = fem.thermal.TimeStep(model_list)
+time = thf.TimeStep(model_list)
 ramp = {
     time: time_steps,
     side1_heat_transfer: t_air,

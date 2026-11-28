@@ -19,11 +19,13 @@ would not be possible without the great support and specific development of
 > element method) as a synonym for getting an insight in thermal domain problems.
 
 ## 📦 Installation
-Install Python, open a terminal and run
+Install Python 3.11 or later, open a terminal and run
 
 ```shell
 pip install thrmfem[all]
 ```
+
+thrmFEM requires FElupe newer than 12.0.
 
 The [documentation](https://thrmfem.readthedocs.io/en/stable/) covers more details, like
 required and optional dependencies and how to install the latest development version.
