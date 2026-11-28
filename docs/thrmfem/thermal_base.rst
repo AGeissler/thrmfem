@@ -3,6 +3,8 @@
 Thermal base
 ~~~~~~~~~~~~
 
+.. automodule:: thrmfem.thermal_base
+
 .. note::
 
    The heat flux is **positive** when **heat leaves** a solid body, and **negative**

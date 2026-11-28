@@ -635,13 +635,13 @@ def h_tot(r=0.13):
 
     .. math::
 
-       h &= \frac{1}{R}
+       h = \frac{1}{R}
 
     where
 
     .. math::
 
-       R &= \frac{1}{h_r + h_c}
+       R = \frac{1}{h_r + h_c}
 
 
     .. [ISO_6946] SN EN ISO 6946, “Bauteile - Wärmedurchlasswiderstand und

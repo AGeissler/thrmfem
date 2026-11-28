@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# SPDX-FileCopyrightText: 2026 Achim Geissler <achim.geissler@acatalepsy.ch>
-# SPDX-FileContributor: Andreas Dutzler <a.dutzler@gmail.com>
+# SPDX-FileCopyrightText: 2026 Andreas Dutzler <a.dutzler@gmail.com>
+# SPDX-FileContributor: Achim Geissler <achim.geissler@acatalepsy.ch>
 # Based on the FElupe implementation: https://github.com/adtzlr/felupe
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
