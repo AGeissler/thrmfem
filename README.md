@@ -27,8 +27,7 @@ pip install thrmfem[all]
 
 thrmFEM requires FElupe newer than 12.0.
 
-The [documentation](https://thrmfem.readthedocs.io/en/stable/) covers more details, like
-required and optional dependencies and how to install the latest development version.
+The [documentation](https://thrmfem.readthedocs.io/en/stable/) covers more details, like required and optional dependencies and how to install the latest development version.
 
 ## 🚀 Getting Started
 This minimal code-block demonstrates a ....
@@ -50,16 +49,4 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ((todo)))
 
 ## 🔓 License
-thrmFEM - finite element analysis tools for the thermal domain (C) 2026-2027 Achim
-Geissler, Muttenz (Switzerland).
-
-This program is free software: you can redistribute it and/or modify it under the terms
-of the GNU General Public License as published by the Free Software Foundation, either
-version 3 of the License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
-without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-See the GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License along with this program.
-If not, see <https://www.gnu.org/licenses/>.
+The code and documentation in this repository are provided under the project’s open‑source licenses (see [LICENSES](./LICENSES)). Any use of this software is subject to those licenses.
