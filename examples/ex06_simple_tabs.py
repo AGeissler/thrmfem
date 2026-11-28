@@ -4,7 +4,7 @@ TABS system - simple setup
 
 .. topic:: Analysis of a thermally activated slab setup.
 
-   * use :class:`~thrmfem.SolidBodyThermal`,
+   * use :class:`~thrmfem.thermal_base.SolidBodyThermal`,
      :class:`~thrmfem.SolidBodyHeatFlux`,
      :class:`~thrmfem.SolidBodySurfaceRadiation` and
      :class:`~thrmfem.SolidBodySurfaceConvection`
@@ -284,6 +284,7 @@ job = fem.Job(steps=[step], plugins=[data_collector]).evaluate(
     point_data={"Temperature": lambda field, substep: temperature.values},
     point_data_default=False,
     cell_data_default=False,
+    verbose=0
 )
 
 # Access collected thermal data
