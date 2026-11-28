@@ -18,6 +18,7 @@ __all__ = [
     "symmetric_bell_grid",
     "build_felupe_model",
     "felupe_solver",
+    "ThermalDataCollectorPlugin",
     "plot",
     "PipeLayer",
     "SlabData",
@@ -93,12 +94,15 @@ def __getattr__(name):
             "crangf": crangf,
             "find_replacement_specific_heat": find_replacement_specific_heat
         }[name]
-    if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver", "plot"}:
-        from .func_base import symmetric_bell_grid, build_felupe_model, felupe_solver, plot
+    if name in {"symmetric_bell_grid", "build_felupe_model", "felupe_solver", "plot",
+                "ThermalDataCollectorPlugin"}:
+        from .func_base import (symmetric_bell_grid, build_felupe_model, felupe_solver,
+                                plot, ThermalDataCollectorPlugin)
         return {
             "symmetric_bell_grid": symmetric_bell_grid,
             "build_felupe_model": build_felupe_model,
             "felupe_solver": felupe_solver,
+            "ThermalDataCollectorPlugin": ThermalDataCollectorPlugin,
             "plot": plot,
         }[name]
     if name in {"PipeLayer", "SlabData", "SlabMeshContainer", "SlabBoundaryConditions", "SlabFemModel"}:

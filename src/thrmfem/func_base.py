@@ -14,6 +14,8 @@
 # You should have received a copy of the GNU General Public License
 # along with thrmFEM.  If not, see <http://www.gnu.org/licenses/>.
 import math
+from collections.abc import Callable, Mapping
+
 import numpy as np
 import pandas as pd
 import felupe as fp
@@ -35,55 +37,90 @@ except ImportError:  # pragma: no cover - fallback for script-style execution
 
 
 class ThermalDataCollectorPlugin(Plugin):
-    """A plugin to collect thermal flux data during job evaluation.
-    
-    This plugin collects heat flux data after each completed substep (time step)
-    for materials and boundary surfaces. It replaces the deprecated callback
-    mechanism in felupe >= 12.0.
-    """
-    
-    def __init__(self, model):
-        """Initialize the data collector plugin.
-        
-        Parameters
-        ----------
-        model : dict
-            Felupe model dict containing materials, boundary selections, etc.
-        """
-        self.model = model
-        self.materials = model['materials']
-        self.boundary_flux_selection = model['boundary_flux_selection']
-        
-        # Initialize flux storage with same structure as the old callback
-        self._flux_data = {i: [] for i in range(len(self.materials))}
-        self._flux_data[len(self.materials)] = []  # external boundary
-        self._flux_data[len(self.materials) + 1] = []  # internal boundary
-    
-    def after_substep(self, context, state):
-        """Called after each completed substep (time step).
-        
-        Parameters
-        ----------
-        context : felupe.Context
-            The context object containing current state information
-        state : felupe.SubstepState
-            The state of the current substep
-        """
-        for i, mat in enumerate(self.materials):
-            self._flux_data[i].append(mat.evaluate.stress(self.model['field_list'][i])[0][0].T)
+    """Collect configured measurements after each completed FElupe substep.
 
-        for boundary_index, selections in enumerate(self.boundary_flux_selection):
-            boundary_fluxes = [
-                boundary_flux(material=material, selection=selection)
-                for material, selection in zip(self.materials, selections)
-            ]
-            self._flux_data[len(self.materials) + boundary_index].append(
-                np.concatenate(boundary_fluxes) if boundary_fluxes else np.array([])
-            )
-    
+    Parameters
+    ----------
+    model : dict, optional
+        Model returned by :func:`build_felupe_model`. When provided, collect
+        material flux arrays and per-edge boundary flux arrays as used by
+        :func:`felupe_solver`.
+    measurements : mapping of str to callable, optional
+        Named measurements. Each callable receives ``(context, state)`` from
+        FElupe's ``after_substep`` hook and returns the value to store. Capture
+        materials, boundary regions or ramps in the callable as needed. Use
+        ``state.substepnumber`` to index a ramp for the current step.
+
+    Attributes
+    ----------
+    results : dict
+        A list of values per measurement, in substep order. With ``model``,
+        integer keys ``0..N-1`` contain material flux arrays, and keys
+        ``N`` and ``N+1`` contain the two boundary flux arrays in model
+        selection order. Named measurements use their supplied string keys.
+        The dictionary accumulates across steps and repeated job evaluations;
+        create a new collector to start a new history. Values returned by
+        measurements are stored as-is; return a copy of mutable data when
+        a snapshot is required.
+
+    Examples
+    --------
+    With a FElupe step, convection item, solid and boundary region already
+    defined, record a coefficient and a boundary heat flux::
+
+        import felupe as fem
+        from thrmfem import ThermalDataCollectorPlugin
+
+        collector = ThermalDataCollectorPlugin(measurements={
+            "hc": lambda context, state:
+                convection.results.convection_coefficient.mean(),
+            "q": lambda context, state:
+                solid.heat_flux_boundary(region=boundary_region),
+        })
+        job = fem.Job(steps=[step], plugins=[collector]).evaluate()
+        heat_flux = collector.results["q"]
+
+    Exceptions raised by a measurement propagate to the job evaluation.
+    """
+
+    def __init__(self, model=None, *, measurements: Mapping[str, Callable] | None = None):
+        self.model = model
+        self.measurements = dict(measurements) if measurements is not None else {}
+        if any(not isinstance(name, str) or not callable(measurement)
+               for name, measurement in self.measurements.items()):
+            raise ValueError("measurements must map string names to callables")
+        self._flux_data = {name: [] for name in self.measurements}
+        if model is not None:
+            self.materials = model['materials']
+            self.boundary_flux_selection = model['boundary_flux_selection']
+            self._flux_data.update({
+                i: [] for i in range(len(self.materials) + max(2, len(self.boundary_flux_selection)))
+            })
+
+    def after_substep(self, context, state):
+        """Record one value per configured measurement for a completed substep."""
+        values = {}
+        if self.model is not None:
+            for i, mat in enumerate(self.materials):
+                values[i] = mat.evaluate.stress(self.model['field_list'][i])[0][0].T
+
+            for boundary_index, selections in enumerate(self.boundary_flux_selection):
+                boundary_fluxes = [
+                    boundary_flux(material=material, selection=selection)
+                    for material, selection in zip(self.materials, selections)
+                ]
+                values[len(self.materials) + boundary_index] = (
+                    np.concatenate(boundary_fluxes) if boundary_fluxes else np.array([])
+                )
+
+        values.update({name: measurement(context, state)
+                       for name, measurement in self.measurements.items()})
+        for name, value in values.items():
+            self._flux_data[name].append(value)
+
     @property
     def results(self):
-        """Return the collected flux data."""
+        """Return the accumulated measurement histories."""
         return self._flux_data
 
 
