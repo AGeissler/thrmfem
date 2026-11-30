@@ -8,16 +8,10 @@ from pathlib import Path
 import numpy as np
 
 # %%
-# Use importlib.resources for robust package data access (material, construction, space
-# data).
-try:
-    # Python 3.9+
-    from importlib.resources import files
-    PACKAGE_DATA_DIR = Path(str(files('thrmfem').joinpath('data')))
-except ImportError:
-    # Fallback for Python 3.7-3.8
-    import importlib_resources
-    PACKAGE_DATA_DIR = Path(str(importlib_resources.files('thrmfem').joinpath('data')))
+# Use importlib.resources for robust package data access (material, layer, construction,
+# space data).
+from importlib.resources import files
+PACKAGE_DATA_DIR = Path(str(files('thrmfem').joinpath('data')))
 
 from pyiso13786 import Database
 
