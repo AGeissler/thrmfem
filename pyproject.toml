@@ -56,6 +56,7 @@ dependencies = [
   "pyfluids",
   "pathlib",
   "matplotlib",
+  "pyvista[all]",
 ]
 
 [project.optional-dependencies]
@@ -67,6 +68,8 @@ docs = [
     "sphinx-design",
     "sphinx-gallery",
     "sphinx-inline-tabs",
+    "sphinx-code-include",
+    "myst-parser",
     "pypandoc",
 ]
 plot = ["matplotlib"]
