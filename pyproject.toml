@@ -74,7 +74,7 @@ docs = [
     "pypandoc",
 ]
 plot = ["matplotlib"]
-view = ["pyvista[jupyter]"]
+view = ["pyvista[jupyter]", "h5py", "meshio"]
 all = ["thrmfem[plot,view]"]
 
 [tool.setuptools.dynamic]
