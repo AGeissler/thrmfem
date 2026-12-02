@@ -2,10 +2,11 @@
   <p align="center"><i>Finite element analysis for thermal solid bodies in the building domain.</i></p>
 </p>
 
-thrmFEM is a Python 3.11+ finite element analysis package focusing on the thermal domain.
+thrmFEM is an open, Python-based finite element analysis package using [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html) as FEM-engine and focusing on the thermal domain in the built environment.
 
 ## ✨ Highlights
-- ✅ 100% Python package based on [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html)
+- ✅ pure Python package based on [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html)
+- ✅ transient problem capable
 - ✅ ...
 
 [FElupe](https://felupe.readthedocs.io/en/latest/index.html) is a light-weight FEM
@@ -30,7 +31,7 @@ thrmFEM requires FElupe newer than 12.0.
 The [documentation](https://thrmfem.readthedocs.io/en/stable/) covers more details, like required and optional dependencies and how to install the latest development version.
 
 ## 🚀 Getting Started
-This minimal code-block demonstrates a ....
+This minimal code-block demonstrates a ... ((tbd))
 
 ```python
 import numpy as np
@@ -39,11 +40,6 @@ import numpy as np
 ## 📖 Documentation
 The documentation is located [here](https://thrmfem.readthedocs.io/en/stable/).
 Documentation for the actual FEM-engine is located [here](https://felupe.readthedocs.io/en/stable/)
-
-## 📄 Changelog
-All notable changes to this project will be documented in [this file](CHANGELOG.md).
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and
-this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## 📚 References
 ((todo)))

@@ -3,8 +3,8 @@ thrmFEM documentation
 
 thrmFEM is a Python 3.11+ 'frontend' kind of package for the finite element
 analysis package 'FElupe' focusing on the formulation and numerical solution
-of problems in the thermal domain.
-This package is intended for scientific research, but is also aimed at supporting
+of problems in the thermal domain of the built environment.
+This package is intended for research, but is also aimed at supporting
 thermal FEM simulations in general.
 
 .. grid::
@@ -13,9 +13,8 @@ thermal FEM simulations in general.
       :link: tutorials
       :link-type: ref
 
-      New to thrmFEM? The Tutorials contain an introduction based on
-      Step-by-step guides for specific tasks or problems with a focus on
-      practical usability instead of completeness.
+      New to thrmFEM? The Tutorials describe the required installation
+      and give an overview of how to add materials to the database.
 
    .. grid-item-card:: 📖 API reference
       :link: thrmfem-api
@@ -30,18 +29,16 @@ thermal FEM simulations in general.
       :link: examples
       :link-type: ref
 
-      A gallery of examples.
+      A gallery of examples from the built environment.
 
 .. admonition:: Highlights
    :class: admonition
 
    + 100 % Python package based on `FElupe <https://felupe.readthedocs.io/>`_
 
-   + using `NumPy <https://numpy.org/>`_, `Pandas <https://pandas.pydata.org/>`_ and `SciPy <https://scipy.org/>`_
+   + offers using `pyiso13786 <https://pyiso13786.readthedocs.io/>`_ materials
 
    + easy to learn and productive high-level :ref:`API <thrmfem-api>`
-
-   + interactive views on meshes, fields and solid bodies (using `PyVista <https://pyvista.org/>`_)
 
 
 Installation
@@ -63,14 +60,15 @@ dependencies.
 Required packages which are installed if not already available are
 
 * `felupe <https://github.com/adtzlr/felupe>`_ for FEM engine
-* `numpy <https://github.com/numpy/numpy>`_ for array operations
-* `scipy <https://github.com/scipy/scipy>`_ for sparse matrices
+* `numpy <https://numpy.org>`_ for array operations
+* `pandas <https://pandas.pydata.org>`_ for data manipulation
+* `scipy <https://scipy.org>`_ for sparse matrices
 
 In order to make use of all features, it is suggested to install the optional
 dependencies.
 
-* `matplotlib <https://github.com/matplotlib/matplotlib>`_ for plotting graphs
-* `pyvista <https://github.com/pyvista/pyvista>`_ for interactive visualizations
+* `matplotlib <https://matplotlib.org>`_ for plotting graphs
+* `pyvista <https://pyvista.org>`_ for interactive visualizations
 
 
 .. toctree::
