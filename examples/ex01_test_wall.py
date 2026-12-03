@@ -8,6 +8,9 @@ Simple test wall construction
 
 .. topic:: Set up and run simple construction.
 
+   * use :func:`~thrmfem.func_utility.visualize_model_colored` to show the model
+     geometry and materials.
+
    * use :func:`~thrmfem.func_base.build_felupe_model` to set up FEM model based on
      :py:func:`thrmfem.load_data.fem_models` entry
 
@@ -15,7 +18,7 @@ Simple test wall construction
      and in mode 'transient'
 
    * access :py:func:`thrmfem.load_data.the_db` for comparison values calculated
-     according to 'ISO 13786' using ``pyiso13786``
+     according to 'ISO 13786' using `pyiso13786 <https://pyiso13786.readthedocs.io/>`_
 
    * use :func:`~thrmfem.func_utility.postprocess` to analyse transient result values
      for 24 h internal surface thermal capacity
@@ -28,10 +31,10 @@ example value database which is used as reference.
 
 The simple construction system is then used to compare FEM-based 24 h surface thermal
 capacity with and without taking surface heat transfer into account. Again, the reference
-is taken from the 'ISO 13786' (``pyiso13786`` package) example value database.
+is taken from the 'ISO 13786' (`pyiso13786 <https://pyiso13786.readthedocs.io/>`_ package)
+example value database.
 
-Surface heat transfer is modelled with a bulk approach for convection and
-radiation.
+Surface heat transfer is modelled with a bulk approach for convection and radiation.
 
 """
 import thrmfem as thf
@@ -40,15 +43,16 @@ import thrmfem as thf
 # Set construction
 # ----------------
 #
-# Set construction case from :py:func:`thrmfem.load_data.fem_models`.
+# Set and show construction case from :py:func:`thrmfem.load_data.fem_models`.
 CON_NAME = "test_wall"
 
+thf.visualize_model_colored(CON_NAME, merge=False).show()
 
 # %%
 # Create model
 # ------------
 #
-# Create the model (including the surface heat transfer coefficients, the default).
+# Create the model including the surface heat transfer coefficients (the default).
 flp_model = thf.build_felupe_model(CON_NAME)
 
 
