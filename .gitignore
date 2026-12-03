@@ -70,6 +70,8 @@ instance/
 
 # Sphinx documentation
 docs/_build/
+*.rtf
+*.xcf
 
 # Quarto documentation
 /site_libs/
