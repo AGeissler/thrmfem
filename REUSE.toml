@@ -23,7 +23,10 @@ SPDX-FileCopyrightText = "None"
 SPDX-License-Identifier = "Unlicense"
 
 [[annotations]]
-path = "docs/_static/*.css"
+path = [
+    "docs/_static/*.css",
+    "docs/Makefile",
+]
 precedence = "override"
 SPDX-FileCopyrightText = "None"
 SPDX-License-Identifier = "Unlicense"
@@ -31,8 +34,12 @@ SPDX-License-Identifier = "Unlicense"
 [[annotations]]
 path = [
     "docs/*.rst",
+    "docs/.gitignore",
+    "docs/requirements.txt",
     "docs/tutorial/examples/GALLERY_HEADER.rst",
-    "examples/*.rst",
+    "examples/GALLERY_HEADER.rst",
+    "docs/_static/*.png",
+    "docs/_static/re_model.svg"
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Achim Geissler <achim.geissler@acatalepsy.ch>"
@@ -51,13 +58,16 @@ SPDX-FileCopyrightText = "None"
 SPDX-License-Identifier = "Unlicense"
 
 [[annotations]]
-path = ["README.md", "docs/_static/re_model.png", "docs/_static/re_model.svg"]
+path = "README.md"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Achim Geissler <achim.geissler@acatalepsy.ch>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 [[annotations]]
-path = ["CITATION.cff", "MANIFEST.in", "docs/.gitignore", "docs/Makefile"]
+path = [
+    "CITATION.cff",
+    "MANIFEST.in"
+]
 precedence = "override"
 SPDX-FileCopyrightText = "None"
 SPDX-License-Identifier = "Unlicense"
