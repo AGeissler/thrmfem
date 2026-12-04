@@ -88,10 +88,10 @@ features and are (among others)
 
 License
 -------
-
-The code and documentation in this repository are provided under the project's 
-open-source licenses (see [LICENSES](./LICENSES)). Any use of this software is 
-subject to those licenses.
+.. include:: ../README.md
+   :parser: myst_parser.sphinx_
+   :start-line: 49
+   :end-line: 50
 
 Indices and tables
 ==================

@@ -46,4 +46,5 @@ Documentation for the actual FEM-engine is located [here](https://felupe.readthe
 ((todo)))
 
 ## 🔓 License
-The code and documentation in this repository are provided under the project’s open‑source licenses (see [LICENSES](./LICENSES)). Any use of this software is subject to those licenses.
+
+The code and documentation in this repository are provided under the project's open‑source licenses (see [LICENSES](https://github.com/AGeissler/thrmfem/tree/main/LICENSES)). Any use of this software is subject to those licenses.
