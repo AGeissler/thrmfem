@@ -217,7 +217,9 @@ def symmetric_bell_grid(
     step_sizes_right = step_sizes_left[::-1]
 
     # Combine step sizes.
-    all_step_sizes = step_sizes_left + [filler] + step_sizes_right
+    all_step_sizes = step_sizes_left + ([filler] if filler != 0 else []) + step_sizes_right
+    if any(size <= 0 for size in all_step_sizes):
+        raise ValueError("bell-grid intervals must produce positive element sizes")
 
     # Build points from step sizes.
     points = [start]
@@ -434,7 +436,8 @@ def boundary_mask_for_mesh(mesh, axis='y', side='max', geometry=None) -> list[bo
     return mask
 
 
-def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk=False):
+def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk=False,
+                       *, initial_divisor=40, max_divisor=10, uniform_subdivisions=None):
     r"""
     Build mesh using :class:`felupe.mesh.Grid` function which allows for using
     pre-defined x,y-coordinates for cell vertices.
@@ -449,12 +452,32 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
         Toggle for calculation with or without heat transfer coefficient.
     write_vtk : bool, default: False
         Toggle for vtk output file.
+    initial_divisor : float, default: 40
+        Divide each region's side length by this value to obtain the bell grid's
+        initial interval.
+    max_divisor : float, default: 10
+        Divide each region's side length by this value to obtain the bell grid's
+        maximum interval. Must be positive and no greater than ``initial_divisor``.
+    uniform_subdivisions : int, optional
+        Use this many equally sized elements along each side of every region instead
+        of a bell grid. Must be a positive integer; the resulting mesh must have at
+        least one selected edge on each boundary. Bell-grid options are ignored.
 
     Returns
     -------
     dict 'FElupe model' (materialised mesh w/ boundary conditions).
 
     """
+    if uniform_subdivisions is None:
+        if (not np.isfinite(initial_divisor) or not np.isfinite(max_divisor)
+                or max_divisor <= 0 or initial_divisor < max_divisor):
+            raise ValueError("bell-grid divisors must be finite and satisfy "
+                             "initial_divisor >= max_divisor > 0")
+    elif (isinstance(uniform_subdivisions, (bool, np.bool_))
+          or not isinstance(uniform_subdivisions, (int, np.integer))
+          or uniform_subdivisions < 1):
+        raise ValueError("uniform_subdivisions must be a positive integer")
+
     cn_type = fem_models[cn_sys]["type"]
     # Region start- and end coordinates.
     xse = [fem_models[cn_sys]["xmin"]] +\
@@ -467,7 +490,6 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
         if growth_type[-1].isdigit():
             exp = float(growth_type[-1])  # extract desired exponent from growth_type
 
-    # Use bespoke symmetric_bell_grid() function.
     mesh_list = []
     material_index = []
     for x_ in range(len(xse)-1):
@@ -482,22 +504,22 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
             if np.isnan(mat_idx):
                 continue
 
-            x = symmetric_bell_grid(x0,
-                                    x1,
-                                    (x1-x0)/40,  # Minimum spacing at ends
-                                    (x1-x0)/10,  # Maximum spacing in the middle
-                                    growth_type=growth_type,
-                                    poly_power=exp,
-                                    growth_func=smooth_growth(1)
-                                    )
-            y = symmetric_bell_grid(y0,
-                                    y1,
-                                    (y1-y0)/40,
-                                    (y1-y0)/10,
-                                    growth_type=growth_type,
-                                    poly_power=exp,
-                                    growth_func=smooth_growth(1)
-                                    )
+            if uniform_subdivisions is not None:
+                x = np.linspace(x0, x1, uniform_subdivisions + 1)
+                y = np.linspace(y0, y1, uniform_subdivisions + 1)
+            else:
+                x = symmetric_bell_grid(x0, x1,
+                                        (x1-x0)/initial_divisor,
+                                        (x1-x0)/max_divisor,
+                                        growth_type=growth_type,
+                                        poly_power=exp,
+                                        growth_func=smooth_growth(1))
+                y = symmetric_bell_grid(y0, y1,
+                                        (y1-y0)/initial_divisor,
+                                        (y1-y0)/max_divisor,
+                                        growth_type=growth_type,
+                                        poly_power=exp,
+                                        growth_func=smooth_growth(1))
             mesh_list.append(fp.mesh.Grid(x, y))
             material_index.append(int(mat_idx))
 
@@ -550,6 +572,11 @@ def build_felupe_model(cn_sys, growth_type='polynomial3', with_h=True, write_vtk
         boundary_edge_lengths.append(
             np.concatenate(lengths) if lengths else np.array([])
         )
+
+    if uniform_subdivisions is not None and any(
+            not len(lengths) for lengths in boundary_edge_lengths):
+        raise ValueError("uniform mesh must contain at least one selected edge "
+                         "on each boundary; increase uniform_subdivisions")
 
     # Reference (projected/nominal) width of the construction, used to
     # normalize boundary heat flow to a per-m2-of-footprint quantity, per

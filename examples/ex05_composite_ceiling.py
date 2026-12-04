@@ -43,8 +43,9 @@ thf.visualize_model_colored(CON_NAME, merge=False).show()
 # ------------
 #
 # Create the model. For the described purpose, not including the surface heat transfer
-# coefficients seems prudent.
-flp_model = thf.build_felupe_model(CON_NAME, with_h=False)
+# coefficients seems prudent. A coarse uniform mesh keeps this example quick to run;
+# refine it for applications requiring higher accuracy.
+flp_model = thf.build_felupe_model(CON_NAME, with_h=False, uniform_subdivisions=5)
 
 # %%
 # Run steady-state
@@ -53,7 +54,9 @@ flp_model = thf.build_felupe_model(CON_NAME, with_h=False)
 # Run steady-state FEM calculation. Set replacement layer thickness d to construction
 # value and material property :math:`\lambda` to derived "average thermal conductivity"
 # for the composite construction. 
-flx_dat, res_df, dt = thf.felupe_solver(flp_model, transient=False, num_days=3)
+# A 24-minute time step is sufficient for this illustrative calculation.
+flx_dat, res_df, dt = thf.felupe_solver(flp_model, transient=False, num_days=3,
+                                        tstep=1440)
 
 final = res_df[-1:]
 
@@ -67,7 +70,7 @@ print(f"Average thermal conductivity found: lam = {lam} W/(m K).")
 # -------------
 #
 # Run transient FEM calculation.
-flx_dat, res_df, dt = thf.felupe_solver(flp_model)
+flx_dat, res_df, dt = thf.felupe_solver(flp_model, tstep=1440)
 
 
 # %%
