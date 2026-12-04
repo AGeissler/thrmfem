@@ -1,10 +1,11 @@
 thrmFEM documentation
 =====================
 
-thrmFEM is a Python 3.11+ 'frontend' kind of package for the finite element analysis
-package 'FElupe' focusing on the formulation and numerical solution of problems in
-the thermal domain of the built environment. This package is intended for experimenting
-and research, but is also aimed at supporting thermal FEM simulations in general.
+`thrmFEM` is a 'frontend' kind of package for the finite element analysis package
+'`FElupe <https://felupe.readthedocs.io/>`_' focusing on the formulation and
+numerical solution of problems in the thermal domain of the built environment. This
+package is intended for experimenting and possibly research, but is also aimed at
+supporting thermal FEM simulations in general.
 
 .. grid::
 
@@ -55,21 +56,26 @@ where ``[all]`` is a combination of ``[plot,view]`` and installs all *optional*
 dependencies.
 
 .. note::
-   Use `pip` even if the virtual environment is based on conda/mamba as the
+   Use `pip` even if your virtual environment is based on conda/mamba as the
    package is not (yet) available via conda/mamba install.
 
-Required packages which are installed if not already available are
+Required packages which are installed if not already available in your environment are
 
-* `felupe <https://github.com/adtzlr/felupe>`_ for FEM engine
+* `felupe <https://felupe.readthedocs.io/>`_ for FEM engine
 * `numpy <https://numpy.org>`_ for array operations
-* `pandas <https://pandas.pydata.org>`_ for data manipulation
 * `scipy <https://scipy.org>`_ for sparse matrices
+* `pandas <https://pandas.pydata.org>`_ for data manipulation.
 
-In order to make use of all features, it is suggested to install the optional
-dependencies.
+In order to make use of all features (and run all the examples), it is suggested to
+install all the optional dependencies, some of which are required for specific 
+features and are (among others)
 
+* `pyfluids <https://github.com/portyanikhin/pyfluids>`_ for fluid properties (used
+  for detailed free convection calculation)
+* `pyiso13786 <https://pyiso13786.readthedocs.io/>`_ for ISO 13786 calculations (used
+  for 'benchmarking' replacement property calculation, see examples)
 * `matplotlib <https://matplotlib.org>`_ for plotting graphs
-* `pyvista <https://pyvista.org>`_ for interactive visualizations
+* `pyvista <https://pyvista.org>`_ for interactive visualizations.
 
 
 .. toctree::
@@ -83,19 +89,9 @@ dependencies.
 License
 -------
 
-thrmFEM - FE Analysis in the thermal domain (C) 2026-2026 Achim Geissler,
-Muttenz (Switzerland).
-
-This program is free software: you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free Software
-Foundation, either version 3 of the License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful, but WITHOUT ANY
-WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
-PARTICULAR PURPOSE. See the GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License along with
-this program. If not, see `<https://www.gnu.org/licenses/>`_.
+The code and documentation in this repository are provided under the project's 
+open-source licenses (see [LICENSES](./LICENSES)). Any use of this software is 
+subject to those licenses.
 
 Indices and tables
 ==================
