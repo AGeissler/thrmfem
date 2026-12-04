@@ -10,9 +10,9 @@ Wood-frame wall construction
 
    * use :func:`~thrmfem.func_utility.visualize_model_colored`
 
-   * use :func:`~thrmfem.func_base.build_felupe_model`
+   * use :func:`~thrmfem.func_base.build_felupe_model` using default parameters
 
-   * use :func:`~thrmfem.func_base.felupe_solver`
+   * use :func:`~thrmfem.func_base.felupe_solver` using default parameters
 
    * use :func:`~thrmfem.func_utility.postprocess`
 

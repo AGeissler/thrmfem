@@ -10,9 +10,9 @@ Composite ceiling construction
 
    * use :func:`~thrmfem.func_utility.visualize_model_colored`
 
-   * use :func:`~thrmfem.func_base.build_felupe_model`
+   * use :func:`~thrmfem.func_base.build_felupe_model` with parameters reducing computational cost
 
-   * use :func:`~thrmfem.func_base.felupe_solver`
+   * use :func:`~thrmfem.func_base.felupe_solver` with parameters consistent with short run times
 
    * use :func:`~thrmfem.func_utility.postprocess`
 

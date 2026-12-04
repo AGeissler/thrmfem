@@ -12,10 +12,10 @@ Simple test wall construction
      geometry and materials.
 
    * use :func:`~thrmfem.func_base.build_felupe_model` to set up FEM model based on
-     :py:func:`thrmfem.load_data.fem_models` entry
+     :py:func:`thrmfem.load_data.fem_models` entry using default parameters
 
    * use :func:`~thrmfem.func_base.felupe_solver` to run model in mode 'steady-state'
-     and in mode 'transient'
+     and in mode 'transient', both using default parameters
 
    * access :py:func:`thrmfem.load_data.the_db` for comparison values calculated
      according to 'ISO 13786' using `pyiso13786 <https://pyiso13786.readthedocs.io/>`_
