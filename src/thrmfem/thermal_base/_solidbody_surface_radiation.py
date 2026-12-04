@@ -6,15 +6,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # This file is part of thrmFEM.
-import numpy as np
 from scipy.constants import sigma
-from scipy.sparse import csr_matrix
 
-from felupe import IntegralForm
-from felupe.mechanics import Assemble, Results, UpdateItem
+from ._solidbody_surface_base import _SolidBodySurfaceTransferBase
 
 
-class SolidBodySurfaceRadiation:
+class SolidBodySurfaceRadiation(_SolidBodySurfaceTransferBase):
     r"""Long wave radiative heat transfer on the surface of a thermal solid body.
 
     Parameters
@@ -39,6 +36,10 @@ class SolidBodySurfaceRadiation:
 
     The heat flux at the boundary is calculated according to Eq.
     :eq:`long-wave-radiation-flux` where 'T' denotes temperatures in K.
+
+    ``results.radiation_coefficient`` is initially evaluated at the surrounding
+    temperature. During active matrix assembly it is updated to the tangent
+    coefficient :math:`4\epsilon\sigma_B T_s^3` at the surface temperature.
     
     .. math::
        :label: long-wave-radiation-flux
@@ -109,87 +110,26 @@ class SolidBodySurfaceRadiation:
     """
 
     def __init__(self, field, emissivity, temperature):
-        self.field = field
-        self.time_step = None
-
-        self.results = Results()
-        self.results.temperature = temperature  # ambient temperature in °C
+        super().__init__(field, temperature)
         self.results.emissivity = emissivity
         self.results.radiation_coefficient =\
                           4 * emissivity * sigma * (temperature + 273.15) ** 3
 
         self._sigma = sigma  # Stefan-Boltzmann constant
 
-        self.assemble = Assemble(
-            vector=self._vector, matrix=self._matrix, multiplier=-1.0
-        )
-
-    def __getitem__(self, key):
-        return UpdateItem(self, key)
-
-    def update(self, temperature):
-        self._update_temperature(temperature)
-
-    def _update_temperature(self, temperature):
-        self.results.temperature = temperature
-
     def _update_emissivity(self, emissivity):
         self.results.emissivity = emissivity
 
-    def _vector(self, field=None, **kwargs):
-        if field is not None:
-            self.field = field
-
-        if self.time_step is not None and self.time_step == 0:  # inactive time step
-            return csr_matrix(
-                ([0.0], ([0], [0])),
-                shape=(1, 1),
-                dtype=self.field[0].values.dtype,
-            )
-
-        temperature = self.field.extract(grad=False)[0]
-        fun = [
+    def _surface_flux(self, temperature):
+        return (
             -self.results.emissivity
             * self._sigma
             * ((temperature + 273.15) ** 4 - (self.results.temperature + 273.15) ** 4)
-        ]
+        )
 
-        self.results.force = IntegralForm(
-            fun=fun, v=self.field, dV=self.field.region.dV, grad_v=[False]
-        ).assemble(**kwargs)
-
-        return self.results.force
-
-    def _matrix(self, field=None, **kwargs):
-        if field is not None:
-            self.field = field
-
-        if self.time_step is not None and self.time_step == 0:  # inactive time step
-            return csr_matrix(
-                ([0.0], ([0], [0])),
-                shape=(1, 1),
-                dtype=self.field[0].values.dtype,
-            )
-
-        dim = self.field[0].dim
+    def _surface_tangent(self):
         temperature = self.field.extract(grad=False)[0]
-        self.results.radiation_coefficient = 4 * self.results.emissivity\
-            * self._sigma\
-            * (temperature + 273.15) ** 3
-            # * ((temperature + self.results.temperature)/2 + 273.15) ** 3
-
-        fun = [
-            -self.results.radiation_coefficient
-            * np.eye(dim, dtype=self.field[0].values.dtype).reshape(dim, dim, 1, 1)
-        ]
-
-        self.results.stiffness = IntegralForm(
-            fun=fun,
-            v=self.field,
-            u=self.field,
-            dV=self.field.region.dV,
-            grad_v=[False],
-            grad_u=[False],
-        ).assemble(**kwargs)
-
-        return self.results.stiffness
+        self.results.radiation_coefficient = (
+            4 * self.results.emissivity * self._sigma * (temperature + 273.15) ** 3
+        )
+        return self.results.radiation_coefficient

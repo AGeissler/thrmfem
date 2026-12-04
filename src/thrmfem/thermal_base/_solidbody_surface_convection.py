@@ -6,14 +6,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # This file is part of thrmFEM.
-import numpy as np
-from scipy.sparse import csr_matrix
-
-from felupe import IntegralForm
-from felupe.mechanics import Assemble, Results
+from ._solidbody_surface_base import _SolidBodySurfaceTransferBase
 
 
-class SolidBodySurfaceConvection:
+class SolidBodySurfaceConvection(_SolidBodySurfaceTransferBase):
     r"""Convective heat transfer on the surface of a thermal solid body.
 
     Parameters
@@ -36,6 +32,10 @@ class SolidBodySurfaceConvection:
 
     The the heat flux at the boundary is calculated according to Eq.
     :eq:`convective-flux`.
+
+    A callable coefficient is evaluated at initialization and when ``update``
+    is called. It is held constant during vector and matrix assembly. Updating
+    ``convection["temperature"]`` changes only the ambient temperature.
 
     Eq. :eq:`example-horizontal-plate` [1]_ gives an example for the detailed
     calculation of the convective heat transfer coefficient for a warm
@@ -211,36 +211,16 @@ class SolidBodySurfaceConvection:
 
     """
 
+    _inactive_matrix_uses_field_dtype = False
+
     def __init__(self, field, convection_coefficient, temperature):
-        self.field = field
-        self.convection_coefficient = convection_coefficient  # value or callable
-        self.time_step = None
-
-        self.results = Results()
-        self.results.temperature = temperature  # ambient temperature in °C
-
-        if callable(convection_coefficient):
-            self.results.convection_coefficient =\
-                convection_coefficient(
-                    self.field.extract(grad=False)[0],  # ts
-                    temperature  # tamb
-                )
-        else:
-            self.results.convection_coefficient = convection_coefficient
-
-        self.assemble = Assemble(
-            vector=self._vector, matrix=self._matrix, multiplier=-1.0
-        )
-
-    def __getitem__(self, key):
-        return UpdateItem(self, key)
+        super().__init__(field, temperature)
+        self.convection_coefficient = convection_coefficient
+        self._update_convection_coefficient()
 
     def update(self, temperature):
         self._update_temperature(temperature)
         self._update_convection_coefficient()  # adapt hc using cur. temp.
-
-    def _update_temperature(self, temperature):
-        self.results.temperature = temperature
 
     def _update_convection_coefficient(self):
         if callable(self.convection_coefficient):
@@ -252,50 +232,11 @@ class SolidBodySurfaceConvection:
         else:
             self.results.convection_coefficient = self.convection_coefficient
 
-    def _vector(self, field=None, **kwargs):
-        if field is not None:
-            self.field = field
-
-        if self.time_step is not None and self.time_step == 0:  # inactive time step
-            return csr_matrix(
-                ([0.0], ([0], [0])),
-                shape=(1, 1),
-                dtype=self.field[0].values.dtype,
-            )
-
-        temperature = self.field.extract(grad=False)[0]
-        fun = [
+    def _surface_flux(self, temperature):
+        return (
             -self.results.convection_coefficient
             * (temperature - self.results.temperature)
-        ]
+        )
 
-        self.results.force = IntegralForm(
-            fun=fun, v=self.field, dV=self.field.region.dV, grad_v=[False]
-        ).assemble(**kwargs)
-
-        return self.results.force
-
-    def _matrix(self, field=None, **kwargs):
-        if field is not None:
-            self.field = field
-
-        if self.time_step is not None and self.time_step == 0:  # inactive time step
-            return csr_matrix(([0.0], ([0], [0])), shape=(1, 1))
-
-        dim = self.field[0].dim
-        # temperature = self.field.extract(grad=False)[0]
-        fun = [
-            -self.results.convection_coefficient
-            * np.eye(dim, dtype=self.field[0].values.dtype).reshape(dim, dim, 1, 1)
-        ]
-
-        self.results.stiffness = IntegralForm(
-            fun=fun,
-            v=self.field,
-            u=self.field,
-            dV=self.field.region.dV,
-            grad_v=[False],
-            grad_u=[False],
-        ).assemble(**kwargs)
-
-        return self.results.stiffness
+    def _surface_tangent(self):
+        return self.results.convection_coefficient

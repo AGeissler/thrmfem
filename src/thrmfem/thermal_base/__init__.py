@@ -26,9 +26,8 @@ Extended classes (thrmfem-specific)
 SolidBodySurfaceConvection
     Convective heat transfer with temperature-dependent convection coefficient.
 SolidBodySurfaceRadiation
-    Radiative heat transfer based on Stefan-Boltzmann law. Basically a copy of the
-    thermal class SolidBodySurfaceRadiation from felupe extended by an export of the
-    radiation coefficient as result object.
+    Radiative heat transfer based on the Stefan-Boltzmann law, with the
+    radiation coefficient available in the results object.
 
 Notes
 -----
@@ -38,8 +37,8 @@ avoid code duplication.
 
 TimeStep is imported from felupe.mechanics.
 
-Only extensions and new functionality specific to thrmfem are defined in this
-module.
+The convection and radiation implementations share their assembly mechanics;
+their heat flux and tangent calculations remain specific to each mechanism.
 
 For free convection calculations based on empirical correlations, see
 :class:`thrmfem.FreeConvection`.
