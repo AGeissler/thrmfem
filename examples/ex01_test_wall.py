@@ -127,7 +127,7 @@ ce_no_h = the_result_no_h[CON_NAME]["c_ext Wh/m2"]
 
 print("Construction 'test_wall'/'FElupe_test'")
 print("w/o heat transfer, Wh/(m2 K)")
-print("Case\tISO 13786\tthrmFEM\tdivergence")
+print("Case\tISO 13786\tthrmFEM\tdivergence (%)")
 print(f"c_i:\t{round(ci_iso_no_h, 2)}\t\t{round(ci_no_h, 2)}\t{round(100*(ci_no_h/ci_iso_no_h-1), 1)}")
 print(f"c_e:\t{round(ce_iso_no_h, 2)}\t\t{round(ce_no_h, 2)}\t{round(100*(ce_no_h/ce_iso_no_h-1), 1)}")
 
