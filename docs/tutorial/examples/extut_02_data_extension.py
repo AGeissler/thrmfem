@@ -8,7 +8,7 @@ Extending thrmFEM Data
 
 Package users can extend the built-in material and construction data by adding custom
 CSV files. The database management and data structure used is from
-:class:`~ISO_13786.database.Database`.
+:class:`~pyiso13786.database.Database`.
 """
 # %%
 # How to Add Custom Data
@@ -33,7 +33,7 @@ thrmfem.create_user_data_dir()
 #
 #|  ~/.thrmfem/data/
 #|  ├── materials.csv          # Custom materials
-#|  ├── constructions.csv      # Custom constructions
+#|  ├── constructions.csv      # Custom construction systems
 #|  ├── layers.csv            # Custom layers
 #|  └── spaces.csv            # Custom spaces
 #
@@ -80,7 +80,7 @@ if len(all_dirs) > 1:
 #
 # This allows you to:
 #
-# - Add completely new materials and constructions
+# - Add completely new materials and construction systems
 # - Override or supplement built-in data
 # - Maintain your custom data across package updates
 #

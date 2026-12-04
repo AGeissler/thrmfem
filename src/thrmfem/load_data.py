@@ -38,7 +38,8 @@ if USER_DATA_DIR.exists():
 DATA_DIR = PACKAGE_DATA_DIR
 
 the_db = Database.get_instance(data_dir=DATA_DIR)
-r"""Singleton database instance for [ISO_13786]_ package data found in `DATA_DIR`."""
+r"""Singleton `~pyiso13786.database.Database` instance using `thrmfem` package data
+found in `DATA_DIR`."""
 
 # %%
 # Type definition for FEM model construction system dictionaries.
