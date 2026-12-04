@@ -5,6 +5,7 @@
 
 # This file is part of thrmFEM.
 from pathlib import Path
+from typing import TypedDict
 import numpy as np
 
 # %%
@@ -40,8 +41,20 @@ the_db = Database.get_instance(data_dir=DATA_DIR)
 r"""Singleton database instance for [ISO_13786]_ package data found in `DATA_DIR`."""
 
 # %%
+# Type definition for FEM model construction system dictionaries.
+class FEMModelData(TypedDict):
+    """Structure of FEM construction system model dictionary."""
+    type: str
+    xmin: float
+    ymin: float
+    dx: list[float]
+    dy: list[float]
+    material_matrix: np.ndarray
+    materials: list[str]
+
+# %%
 # Definition of FEM construction system models as dicts.
-fem_models = {
+fem_models: dict[str, FEMModelData] = {
     "test_wall" : {
         "type": "wall",  # boundary cnd's "left" and "right"
         "xmin": 0.0,
