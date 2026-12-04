@@ -60,7 +60,7 @@ flx_dat, res_df, dt = thf.felupe_solver(flp_model, transient=False, num_days=3,
 
 final = res_df[-1:]
 
-d = sum(thf.fem_models[CON_NAME]['dy'])  # m
+d = sum(thf.fem_models[CON_NAME].get('dy', ()))  # m
 lam = round(abs(final['q_int_avg (W/m2)'].values[0])*d/10,4)
 
 print(f"Average thermal conductivity found: lam = {lam} W/(m K).")
