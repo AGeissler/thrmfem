@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://thrmfem.readthedocs.io/en/latest/?badge=latest"><img src="https://github.com/user-attachments/assets/0baae1fd-f2d7-441b-90a5-5ec0e3505916" height="80"></a>
-  <p align="center"><i>Finite element analysis for thermal solid bodies in the building domain.</i></p>
+  <p align="center"><i>Finite element analysis in the thermal domain of the built environment.</i></p>
 </p>
 
 thrmFEM is an open, Python-based finite element analysis package using [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html) as FEM-engine and focusing on the thermal domain in the built environment.

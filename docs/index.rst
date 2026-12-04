@@ -1,11 +1,10 @@
 thrmFEM documentation
 =====================
 
-thrmFEM is a Python 3.11+ 'frontend' kind of package for the finite element
-analysis package 'FElupe' focusing on the formulation and numerical solution
-of problems in the thermal domain of the built environment.
-This package is intended for research, but is also aimed at supporting
-thermal FEM simulations in general.
+thrmFEM is a Python 3.11+ 'frontend' kind of package for the finite element analysis
+package 'FElupe' focusing on the formulation and numerical solution of problems in
+the thermal domain of the built environment. This package is intended for experimenting
+and research, but is also aimed at supporting thermal FEM simulations in general.
 
 .. grid::
 
@@ -14,14 +13,16 @@ thermal FEM simulations in general.
       :link-type: ref
 
       New to thrmFEM? The Tutorials describe the required installation
-      and give an overview of how to add materials to the database.
+      and give an overview of how to add materials to the database. See
+      the examples for practical usage.
 
    .. grid-item-card:: 📖 API reference
       :link: thrmfem-api
       :link-type: ref
 
       The reference guide contains a detailed description of the thrmFEM API.
-      It describes how the methods work and which parameters can be used.
+      The method documentation describes how the methods work and which parameters
+      can be used.
 
 .. grid::
 

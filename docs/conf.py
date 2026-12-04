@@ -100,8 +100,7 @@ intersphinx_mapping = {
     "pyvista": ("https://docs.pyvista.org/", None),
     "scipy": ("https://docs.scipy.org/doc/scipy/", None),
     "pyiso13786": ("https://pyiso13786.readthedocs.io/en/latest/", None),
-    # "pyiso13786": ("../../../../pyiso13786/docs/_build/html/",
-    #                "../../pyiso13786/docs/_build/html/objects.inv"),
+    "felupe": ("https://felupe.readthedocs.io/en/latest/", None),
 }
 
 # Add any paths that contain templates here, relative to this directory.
@@ -145,8 +144,8 @@ html_theme_options = {
     ],
     "logo": {
         "text": "thrmFEM",
-        "image_light": "_static/re_model.svg",
-        "image_dark": "_static/re_model.svg",
+        "image_light": "_static/_logo_picture.png",
+        "image_dark": "_static/_logo_picture.png",
     },
     "use_edit_page_button": True,
 }

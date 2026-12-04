@@ -8,8 +8,8 @@ Detailed Surface Convection
 
 .. topic:: Slab with detailed surface convection on top.
 
-   * use :class:`fem.Rectangle` and :class:`fem.RegionQuad` for mesh and
-     region definition
+   * use :class:`~felupe.Rectangle` and :class:`~felupe.RegionQuad` for mesh and
+     :class:`~felupe.RegionQuadBoundary` for boundary region definition
 
    * use :class:`~thrmfem.thermal_base.SolidBodyThermal` and
      :class:`~thrmfem.thermal_base.SolidBodySurfaceConvection`

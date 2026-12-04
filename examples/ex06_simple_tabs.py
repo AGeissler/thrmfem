@@ -8,8 +8,8 @@ TABS system - simple setup
 
 .. topic:: Analysis of a thermally activated slab setup.
 
-   * use :class:`fem.Rectangle` and :class:`fem.MeshContainer` for geometry
-     and :class:`fem.RegionQuad` for mesh and region definition
+   * use :class:`~felupe.Rectangle` and :class:`~felupe.MeshContainer` for geometry
+     and :class:`~felupe.RegionQuad` for mesh and region definition
 
    * use :class:`~thrmfem.thermal_base.SolidBodyThermal`,
      :class:`~thrmfem.thermal_base.SolidBodyHeatFlux`,
