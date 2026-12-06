@@ -3,9 +3,9 @@
   <p align="center"><i>Finite element analysis in the thermal domain of the built environment.</i></p>
 </p>
 
-thrmFEM is an open, Python-based finite element analysis package using [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html) as FEM-engine and focusing on the thermal domain in the built environment.
+[![REUSE status](https://api.reuse.software/badge/github.com/AGeissler/thrmfem)](https://api.reuse.software/info/github.com/AGeissler/thrmfem) [![Documentation Status](https://readthedocs.org/projects/felupe/badge/?version=stable)](https://thrmfem.readthedocs.io/en/stable/?badge=stable)
 
-[![REUSE status](https://api.reuse.software/badge/github.com/AGeissler/thrmfem)](https://api.reuse.software/info/github.com/AGeissler/thrmfem)
+thrmFEM is an open, Python-based finite element analysis package using [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html) as FEM-engine and focusing on the thermal domain in the built environment.
 
 ## ✨ Highlights
 - ✅ pure Python package based on [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html)
