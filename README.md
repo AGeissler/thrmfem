@@ -5,6 +5,8 @@
 
 thrmFEM is an open, Python-based finite element analysis package using [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html) as FEM-engine and focusing on the thermal domain in the built environment.
 
+[![REUSE status](https://api.reuse.software/badge/github.com/AGeissler/thrmfem)](https://api.reuse.software/info/github.com/AGeissler/thrmfem)
+
 ## ✨ Highlights
 - ✅ pure Python package based on [FElupe](https://felupe.readthedocs.io/en/latest/felupe.html)
 - ✅ transient problem capable
