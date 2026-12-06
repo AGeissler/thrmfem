@@ -90,8 +90,8 @@ License
 -------
 .. include:: ../README.md
    :parser: myst_parser.sphinx_
-   :start-line: 49
-   :end-line: 50
+   :start-line: 51
+   :end-line: 52
 
 Indices and tables
 ==================
